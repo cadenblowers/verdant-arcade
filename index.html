@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verdant Arcade — free games that fund nature</title>
+<meta name="claude:search" content="A dark-mode browser gaming portal with seven playable games: a pixel-art adventure, tower defense, hack and slash, real-time strategy, arcade and puzzle. Ad revenue funds environmental charities, with a money tracker, donor leaderboard, impact dashboard and vetted charity list. Prototype with sample data, similar to Poki or CrazyGames with a charity mission.">
+<meta name="description" content="Free browser games. Ads keep them free, and 90% of ad revenue goes to vetted environmental charities. Every dollar is published.">
+<meta name="theme-color" content="#0b0f0d">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌿</text></svg>">
+</head>
+<body>
+
+<div class="demo-banner" id="demoBanner">
+  <div class="wrap">
+    <span>🧪 <b>Preview.</b> We're not raising money yet, so the real totals are $0. Tap "Sample data" to see how the tracker will look. The charities listed haven't endorsed this site; we've asked for their permission.</span>
+    <span class="toggle" id="modeToggle"><button data-mode="live">Live (real)</button><button data-mode="sample">Sample data</button></span>
+  </div>
+</div>
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="logo" href="#home"><span class="logo-mark">🌿</span><span>Verdant<span style="color:var(--leaf)">Arcade</span></span></a>
+    <nav class="nav" id="nav">
+      <a href="#games">Games</a>
+      <a href="#leaderboard">Leaderboard</a>
+      <a href="#tracker">Money tracker</a>
+      <a href="#impact">Impact</a>
+      <a href="#charities">Charities</a>
+      <a href="#why">AI &amp; the planet</a>
+      <a href="#help">Help out</a>
+    </nav>
+    <span class="pill hide-m" id="topTotal">🌍 <b>$0</b> to nature</span>
+    <button class="acct" id="acctBtn">Sign in</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- HOME -->
+  <div class="view" id="view-home">
+    <section class="hero">
+      <div class="hero-grid">
+        <div>
+          <span class="eyebrow">● Free games · real-world impact</span>
+          <h1>Play free games.<br><span class="grad">Fund the planet.</span></h1>
+          <p class="lead">Strategy, action and arcade games that run in your browser with no installs or accounts. Ads keep them free, and <b style="color:var(--text)">90% of the ad revenue we receive</b> goes to vetted environmental charities. We publish every dollar.</p>
+          <div class="hero-ctas">
+            <button class="btn btn-primary" data-play="meadow-forager">▶ Play Meadow Forager</button>
+            <a class="btn btn-ghost" href="#games">Browse all games</a>
+          </div>
+        </div>
+        <div class="hero-card" data-play="thornblade">
+          <canvas data-thumb="thornblade"></canvas>
+          <div class="overlay"><div class="tag">Featured · Action</div><h3>Thornblade</h3></div>
+        </div>
+      </div>
+      <div class="stats" id="homeStats"></div>
+    </section>
+
+    <div class="ad-leader" data-ad="leaderboard"></div>
+
+    <section>
+      <div class="section-head"><div><h2>Popular right now</h2><div class="sub">Tap any game to play instantly</div></div><a href="#games" class="btn btn-ghost btn-sm">See all →</a></div>
+      <div class="grid" id="homeGrid"></div>
+    </section>
+
+    <section>
+      <div class="panel">
+        <div class="section-head" style="margin-bottom:8px"><h2>How your play becomes impact</h2></div>
+        <div class="flow">
+          <span class="node">🎮 You play</span><span class="arrow">→</span>
+          <span class="node">📺 Ads are shown</span><span class="arrow">→</span>
+          <span class="node">💵 Ad network pays us</span><span class="arrow">→</span>
+          <span class="node">🔧 10% hosting &amp; ops</span><span class="arrow">+</span>
+          <span class="node" style="border-color:var(--leaf)">🌳 90% to charity</span><span class="arrow">→</span>
+          <span class="node">🧾 Receipts published</span>
+        </div>
+        <p class="note" style="margin-top:12px">Your play time is tracked anonymously under a nickname, so you can see roughly how much revenue <i>you</i> generated and which cause it went to. <a href="#leaderboard">See the leaderboard →</a></p>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head"><div><h2>Where the money will go</h2><div class="sub">Independently rated charities · permission requested</div></div><a href="#charities" class="btn btn-ghost btn-sm">How we vet →</a></div>
+      <div class="three" id="homeCharities"></div>
+    </section>
+  </div>
+
+  <!-- GAMES -->
+  <div class="view" id="view-games">
+    <section>
+      <div class="section-head"><div><h2>Game library</h2><div class="sub" id="gameCount"></div></div></div>
+      <div class="filters">
+        <label class="search">🔍<input id="q" placeholder="Search games, genres…" autocomplete="off"></label>
+        <div class="chips" id="cats"></div>
+      </div>
+      <div class="grid" id="libGrid"></div>
+      <div class="panel" style="margin-top:18px"><p class="note"><b>Coming soon:</b> more games get added through a simple registry (one file per game). Indie developers will be able to submit games and choose to share revenue.</p></div>
+    </section>
+  </div>
+
+  <!-- LEADERBOARD -->
+  <div class="view" id="view-leaderboard">
+    <section>
+      <div class="section-head"><div><h2>Impact leaderboard</h2><div class="sub">Ranked by total money each player has sent to nature: ad revenue from their play plus direct donations</div></div></div>
+      <div class="two" style="margin-bottom:16px">
+        <div class="panel">
+          <h3 style="font-size:17px">Your profile</h3>
+          <label class="lbl" for="nick">Nickname (shown publicly)</label>
+          <input class="field" id="nick" maxlength="18" placeholder="Pick a nickname">
+          <label class="lbl">Your cause (your ad revenue goes here)</label>
+          <select class="field" id="causeSel"></select>
+          <div class="stats" style="grid-template-columns:repeat(3,1fr);margin-top:14px" id="meStats"></div>
+        </div>
+        <div class="panel">
+          <h3 style="font-size:17px">How per-player revenue is counted</h3>
+          <p class="note">Ad networks pay us one lump sum per month, not per person. So we count the ads shown during your sessions (<b>impressions</b>) and give you your share of that month's actual revenue:</p>
+          <p class="note" style="background:var(--panel2);padding:10px 12px;border-radius:10px;font-family:monospace;color:var(--text)">your revenue = your impressions ÷ all impressions × month's ad revenue</p>
+          <p class="note">Until a month closes, the figure is an <b>estimate</b> (shown with ~). Direct donations only count once the donation platform confirms them, so nobody can fake their way up the board.</p>
+        </div>
+      </div>
+      <div class="panel" style="overflow-x:auto">
+        <table id="lbTable">
+          <thead><tr>
+            <th>#</th><th>Player</th><th class="hide-s">Cause</th>
+            <th class="num" data-sort="adRevenue">Ad revenue ~</th>
+            <th class="num" data-sort="donated">Donated</th>
+            <th class="num" data-sort="toNature">To nature ▼</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="ad-leader" data-ad="leaderboard" style="margin-top:16px"></div>
+    </section>
+  </div>
+
+  <!-- TRACKER -->
+  <div class="view" id="view-tracker">
+    <section>
+      <div class="section-head"><div><h2>Money tracker</h2><div class="sub">Every dollar in and every dollar out, updated monthly</div></div></div>
+      <div class="stats" id="trkStats" style="margin-top:0"></div>
+      <div class="two" style="margin-top:16px">
+        <div class="panel">
+          <h3 style="font-size:17px">The split: 90% to nature, 10% to run the site</h3>
+          <div class="split"><i style="width:90%;background:var(--leaf)"></i><i style="width:10%;background:var(--sun)"></i></div>
+          <div class="legend"><span style="--c:var(--leaf)">90% donated to charities</span><span style="--c:var(--sun)">10% operating costs</span></div>
+          <p class="note" style="margin-top:12px"><b>10% of the ad revenue we receive</b> covers the costs of running Verdant Arcade: domain, hosting overages, game licences and accounting. The other <b>90%</b> is donated. "Revenue we receive" means what the ad network actually pays us after it keeps its own share, which is the only money we control.</p>
+          <p class="note"><b>Direct donations</b> never pass through us. They go from you straight to the charity, so 100% (minus the card processor's fee) reaches them.</p>
+        </div>
+        <div class="panel">
+          <h3 style="font-size:17px">Given to each charity</h3>
+          <div id="trkCharities" style="display:flex;flex-direction:column;gap:12px;margin-top:12px"></div>
+        </div>
+      </div>
+      <div class="panel" style="margin-top:16px;overflow-x:auto">
+        <h3 style="font-size:17px;margin-bottom:8px">Monthly ledger</h3>
+        <table id="ledger"><thead><tr><th>Month</th><th class="num hide-s">Impressions</th><th class="num">Ad revenue</th><th class="num">10% ops</th><th class="num">90% to donate</th><th class="num">Paid out</th><th>Receipts</th></tr></thead><tbody></tbody></table>
+        <p class="note" style="margin-top:10px">Ad networks pay about a month after the month ends, so the newest month always shows "awaiting payout". Each receipt links to the charity's donation confirmation.</p>
+      </div>
+    </section>
+  </div>
+
+  <!-- IMPACT -->
+  <div class="view" id="view-impact">
+    <section>
+      <div class="section-head"><div><h2>Environmental impact dashboard</h2><div class="sub">Only outcomes the charities themselves report, with links</div></div></div>
+      <div class="stats" id="impStats" style="margin-top:0"></div>
+      <div class="grid" id="impGrid" style="margin-top:16px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))"></div>
+      <div class="two" style="margin-top:16px">
+        <div class="panel">
+          <h3 style="font-size:17px">✅ What we claim</h3>
+          <ul class="note"><li>Exactly how much money we sent, to whom and when, with receipts.</li><li>Outcomes the charity itself reports for its programmes, linked to their report.</li></ul>
+        </div>
+        <div class="panel">
+          <h3 style="font-size:17px">🚫 What we don't claim</h3>
+          <ul class="note"><li>That this site, or your AI use, is "carbon neutral" or "offset".</li><li>That a specific tree, acre or animal exists because of you, unless the charity says so.</li><li>Our own estimates of tonnes of CO₂ avoided.</li></ul>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- CHARITIES -->
+  <div class="view" id="view-charities">
+    <section>
+      <div class="section-head"><div><h2>Vetted charities</h2><div class="sub">Every organisation must pass all of these checks</div></div></div>
+      <div class="panel" style="margin-bottom:16px"><ol class="note" id="criteria" style="margin:0;padding-left:20px"></ol></div>
+      <div class="grid" id="chGrid" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))"></div>
+      <p class="note warn" style="margin-top:14px">We've contacted each charity to ask permission to list them. None of them has endorsed or partnered with Verdant Arcade yet, and we won't send or advertise donations to any charity that says no. Ratings were checked in December 2026 and are re-checked every year. A charity that fails any check is removed and its share goes to the others.</p>
+    </section>
+  </div>
+
+  <!-- WHY -->
+  <div class="view" id="view-why">
+    <section class="article">
+      <span class="eyebrow">The mission</span>
+      <h2 style="font-size:34px;margin:10px 0 6px">AI runs on electricity. We think it should help pay the bill.</h2>
+      <p>Every AI chat, image and recommendation runs in a data centre. According to the International Energy Agency, data centres used about <b>415 TWh</b> of electricity in 2024, around <b>1.5%</b> of all electricity used worldwide, and that has grown about 12% a year. In its base case, demand roughly <b>doubles to about 945 TWh by 2030</b> (just under 3% of global electricity), with AI as the biggest driver. The IEA also projects that emissions linked to data centres rise from about 180 to 300 million tonnes of CO₂.</p>
+      <div class="callout"><b>Context matters:</b> even at 3%, data centres stay a small share of global electricity, and the IEA notes that AI could also help cut emissions elsewhere, for example in grids and in materials research. The impact is real and growing, but it isn't the whole climate story.</div>
+      <h3>What we do about it</h3>
+      <p>We can't make AI carbon-free, and we won't pretend to. What we can do is turn attention, the thing ad networks pay for, into steady funding for groups doing proven work:</p>
+      <ul>
+        <li><b>Clean power &amp; climate policy</b> (Clean Air Task Force, Giving Green Fund), the work most directly tied to the electricity AI uses.</li>
+        <li><b>Forests</b> (Rainforest Trust): protecting standing forest that stores carbon and shelters wildlife.</li>
+        <li><b>Wildlife</b> (Wildlife Conservation Society) and <b>oceans</b> (Ocean Conservancy).</li>
+      </ul>
+      <h3>The business model, in full</h3>
+      <ul>
+        <li>The site is free to play. No accounts, paywalls or loot boxes.</li>
+        <li>Ads are the only income. We use a few non-intrusive slots and one short ad break before a game starts. We never ask you to click ads.</li>
+        <li><b>10%</b> of ad revenue covers operating costs. <b>90%</b> is donated every month.</li>
+        <li>Everything is published on the <a href="#tracker">money tracker</a>.</li>
+      </ul>
+      <h3>Honest limits</h3>
+      <p>Playing games uses a little energy too. A few minutes of browser gaming draws far less power than streaming video, but it isn't zero. We'd rather tell you that than overclaim.</p>
+      <p class="sources">Sources: IEA (2025), <a href="https://www.iea.org/reports/energy-and-ai" target="_blank" rel="noopener">Energy and AI</a>, CC BY 4.0.</p>
+    </section>
+  </div>
+
+  <!-- HELP -->
+  <div class="view" id="view-help">
+    <section>
+      <div class="section-head"><div><h2>Help out</h2><div class="sub">Three ways to multiply your impact</div></div></div>
+      <div class="three">
+        <div class="panel">
+          <h3 style="font-size:18px">📣 Share</h3>
+          <p class="note">More players means more ad revenue for nature. Sharing is the single biggest thing you can do.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+            <button class="btn btn-primary btn-sm" id="shareBtn">Share Verdant Arcade</button>
+            <button class="btn btn-ghost btn-sm" id="copyBtn">Copy link</button>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px" id="shareLinks"></div>
+        </div>
+        <div class="panel">
+          <h3 style="font-size:18px">💚 Donate directly</h3>
+          <p class="note">Gives straight to the charity: we never touch the money. Donations made through our link get credited to your nickname on the leaderboard.</p>
+          <div id="donateLinks" style="display:flex;flex-direction:column;gap:8px;margin-top:10px"></div>
+        </div>
+        <div class="panel">
+          <h3 style="font-size:18px">🎮 Just play</h3>
+          <p class="note">Every session you play earns ad revenue for your chosen cause. Pick your cause on the <a href="#leaderboard">leaderboard</a>.</p>
+          <a class="btn btn-ghost btn-sm" href="#games" style="margin-top:10px">Find a game</a>
+          <div style="margin-top:16px;border-top:1px dashed var(--line);padding-top:12px">
+            <div class="note warn"><b>Prototype test:</b> log a pretend donation to see the leaderboard update. Real donations get verified by the donation platform.</div>
+            <div style="display:flex;gap:8px;margin-top:8px"><input class="field" id="demoAmt" type="number" min="1" value="10" style="width:100px"><button class="btn btn-ghost btn-sm" id="demoDon">Log test donation</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="ad-rect" data-ad="rectangle" style="max-width:336px;margin:20px auto 0"></div>
+    </section>
+  </div>
+  <!-- PROFILE -->
+  <div class="view" id="view-profile">
+    <section>
+      <div class="profile-head panel">
+        <div class="ring" id="pfRing"><span id="pfLevel">1</span></div>
+        <div style="flex:1;min-width:0">
+          <div class="eyebrow" id="pfKind">Guest</div>
+          <h2 id="pfName" style="font-size:28px;margin:4px 0 6px">Guest</h2>
+          <div class="xpbar"><i id="pfXp"></i></div>
+          <div class="note" id="pfXpText" style="margin-top:6px"></div>
+        </div>
+        <div id="pfActions" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+      </div>
+      <div class="panel guest-cta" id="pfGuest" style="margin-top:16px">
+        <div><h3 style="font-size:18px">Save your progress</h3><p class="note" style="margin:6px 0 0">Make a free account to keep your levels, best scores and badges, and to appear on the leaderboard under your own name. Your guest progress comes with you.</p></div>
+        <button class="btn btn-primary" data-auth="signup">Create free account</button>
+      </div>
+      <div class="stats" id="pfStats"></div>
+      <div class="section-head" style="margin-top:28px"><div><h2>Best scores</h2><div class="sub">Your personal records in every game</div></div></div>
+      <div class="grid" id="pfGames" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))"></div>
+      <div class="section-head" style="margin-top:28px"><div><h2>Badges</h2><div class="sub" id="pfBadgeCount"></div></div></div>
+      <div class="badges" id="pfBadges"></div>
+      <div class="two" style="margin-top:28px">
+        <div class="panel">
+          <h3 style="font-size:17px">Profile settings</h3>
+          <label class="lbl" for="pfNick">Nickname (shown publicly)</label>
+          <input class="field" id="pfNick" maxlength="18" autocomplete="nickname">
+          <label class="lbl" for="pfCause">Your cause (your ad revenue goes here)</label>
+          <select class="field" id="pfCause"></select>
+        </div>
+        <div class="panel">
+          <h3 style="font-size:17px">Your data</h3>
+          <p class="note" id="pfDataNote"></p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+            <button class="btn btn-ghost btn-sm" id="pfSignOut">Sign out</button>
+            <button class="btn btn-ghost btn-sm" id="pfDelete" style="color:var(--coral)">Delete account</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- PRIVACY -->
+  <div class="view" id="view-privacy">
+    <section class="article">
+      <span class="eyebrow">Draft for review</span>
+      <h2 style="font-size:32px;margin:10px 0 6px">Privacy</h2>
+      <p class="note warn">This is a plain-English draft. Have it checked before launch, and use a privacy policy generator or lawyer for the final version.</p>
+      <h3>What we collect</h3>
+      <ul>
+        <li><b>Without an account:</b> nothing personal. Your scores and progress stay in your own browser.</li>
+        <li><b>With an account:</b> your email, a nickname, your game progress (scores, play time, badges) and which cause you picked. We store that you're 13 or older, not your birthday.</li>
+        <li><b>Ads:</b> our ad partner (Google AdSense) uses cookies to show and measure ads. You can choose non-personalised ads in the cookie banner.</li>
+      </ul>
+      <h3>Kids under 13</h3>
+      <p>Everyone can play every game. We don't create accounts for under-13s or knowingly collect their personal information. If you think a child has made an account, contact us and we'll delete it.</p>
+      <h3>What we never do</h3>
+      <ul><li>Sell your data.</li><li>Show your email publicly. Only your nickname appears on the leaderboard.</li></ul>
+      <h3>Your choices</h3>
+      <p>You can change your nickname or delete your account and all its data at any time from your <a href="#profile">profile</a>.</p>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>🌿 Verdant Arcade · 90% of ad revenue to nature · <a href="#tracker">See every dollar</a></div>
+    <div>Prototype build · Not affiliated with the charities listed · <a href="#why">Our honesty policy</a> · <a href="#privacy">Privacy</a></div>
+  </div>
+</footer>
+
+<!-- Game player -->
+<div class="player" id="player">
+  <div class="player-top">
+    <button class="btn btn-ghost btn-sm" id="closePlayer">← Back</button>
+    <h3 id="pTitle">Game</h3>
+    <span class="hud-score" id="pScore">0</span>
+  </div>
+  <div class="player-body">
+    <div class="stage" id="stage"><canvas id="gameCanvas"></canvas></div>
+    <aside class="side-ad">
+      <div class="ad-rect" data-ad="rectangle"></div>
+      <div class="panel"><div class="note" id="pCause"></div></div>
+    </aside>
+  </div>
+</div>
+
+
+<!-- Account dialog -->
+<div class="modal" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <div class="modal-card">
+    <button class="modal-x" id="authClose" aria-label="Close">✕</button>
+    <div class="logo-mark" style="width:44px;height:44px;font-size:22px;margin-bottom:10px">🌿</div>
+    <h3 id="authTitle" style="font-size:22px">Create your account</h3>
+    <p class="note" id="authSub" style="margin:4px 0 12px">Track levels, best scores and badges on any device.</p>
+    <div class="tabs" id="authTabs"><button data-tab="signup" class="on">Create account</button><button data-tab="signin">Sign in</button></div>
+    <form id="authForm" autocomplete="on"></form>
+    <p class="note" style="margin-top:12px;font-size:12px">By continuing you agree to our <a href="#privacy" data-close>privacy policy</a>. We never show your email publicly.</p>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="js/config.js"></script>
+<script src="js/data.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/ads.js"></script>
+<script src="js/games/engine.js"></script>
+<script src="js/games/meadow-forager.js"></script>
+<script src="js/games/grove-guardians.js"></script>
+<script src="js/games/thornblade.js"></script>
+<script src="js/games/rootwar.js"></script>
+<script src="js/games/arcade.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
