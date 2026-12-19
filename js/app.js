@@ -221,6 +221,8 @@
   ["fullscreenchange", "webkitfullscreenchange"].forEach(ev => document.addEventListener(ev, () => { if (!fsEl() && $("#player").classList.contains("fs")) exitFS(); else reflow(); }));
   window.addEventListener("orientationchange", reflow);
   window.addEventListener("pagehide", () => D.saveGames());
+  document.addEventListener("visibilitychange", () => { if (document.hidden) D.saveGames(); });
+  setInterval(() => { if (current) D.saveGames(); }, 30000);
   window.addEventListener("gamepadconnected", () => { if (current) toast("🎮 Controller connected"); });
 
   /* ---------------- player ---------------- */
@@ -244,7 +246,7 @@
         score: n => { $("#pScore").textContent = n; },
         over: n => {
           const secs = (performance.now() - sessionStart) / 1000; sessionStart = performance.now();
-          const r = D.recordPlay(g.id, n, secs);
+          const r = D.recordPlay(g.id, n, secs); setTimeout(() => D.saveGames(), 300);
           toast(`Game over · ${n} points · +${r.xp} XP`);
           if (r.levelUp) levelUp(r.levelUp);
         }

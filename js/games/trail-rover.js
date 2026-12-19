@@ -10,7 +10,7 @@
   const store = s => { try { localStorage.setItem(SAVE, JSON.stringify(s)); } catch (e) {} };
   const CARS = {
     rover: { n: "Solar Rover", wr: 15, wb: 70, ht: 30, sp: 500, acc: 1350, air: 1.9, grip: 0.9, fuel: 1, need: 0, col: "#16a34a", col2: "#86efac", desc: "Balanced and steady" },
-    monster: { n: "Mud Monster", wr: 22, wb: 74, ht: 34, sp: 455, acc: 1750, air: 1.6, grip: 1, fuel: 1.25, need: 15, col: "#b45309", col2: "#fcd34d", desc: "Huge wheels, big fuel tank" },
+    monster: { n: "Mud Monster", wr: 22, wb: 74, ht: 34, sp: 470, acc: 2150, air: 1.7, grip: 1.06, fuel: 1.25, need: 15, col: "#b45309", col2: "#fcd34d", desc: "Huge wheels, big fuel tank" },
     buggy: { n: "Dune Buggy", wr: 13, wb: 62, ht: 24, sp: 640, acc: 1500, air: 2.4, grip: 0.85, fuel: 0.85, need: 40, col: "#2563eb", col2: "#93c5fd", desc: "Light and very fast" }
   };
   const UPG = [
@@ -30,10 +30,10 @@
   ];
 
   /* ---------------- level generation ---------------- */
-  // layouts + par times verified by a simulated careful driver with the upgrades a player would
+  // layouts + par times verified by a simulated careful driver (Solar Rover AND Mud Monster) with the upgrades a player would
   // typically have by then; par is 85% of its time, so you have to drive boldly for the star
-  const SEEDS = [0, 0, 0, 0, 0, 1, 0, 0, 21, 2, 0, 31, 27, 0, 26, 54, 74, 9, 61, 13, 66, 13, 17, 83, 84, 55, 61, 52, 49, 73, 38];
-  const PARS = [0, 14, 12, 13, 15, 15, 16, 16, 15, 21, 21, 19, 23, 12, 21, 25, 31, 41, 28, 41, 30, 29, 40, 34, 42, 46, 33, 40, 38, 45, 44];
+  const SEEDS = [0, 0, 0, 0, 0, 1, 0, 2, 21, 2, 0, 31, 41, 8, 26, 95, 88, 63, 61, 13, 66, 38, 17, 108, 84, 76, 82, 52, 855, 207, 235];
+  const PARS = [0, 14, 12, 13, 15, 15, 16, 16, 15, 21, 21, 19, 25, 21, 21, 27, 26, 33, 28, 41, 30, 31, 40, 33, 42, 35, 48, 40, 41, 39, 46];
   function buildLevel(L, off) {
     const r = GG.seeded(L * 7919 + 13 + (off != null ? off : SEEDS[L] || 0) * 101), rr = (a, b) => a + r() * (b - a);
     const chunks = [], ceil = [], litter = [], coins = [], cans = [], oil = [], deco = [], feat = [];
