@@ -291,7 +291,8 @@
       }
       function nearest(x, y, n, range = 600, exclude) {
         const out = [];
-        const consider = e => { if (e.dead || (exclude && exclude.has(e))) return; const d = (e.x - x) ** 2 + (e.y - y) ** 2; if (d > range * range) return; let i = out.length; while (i > 0 && out[i - 1].d > d) i--; if (i < n) { out.splice(i, 0, { e, d }); if (out.length > n) out.pop(); } };
+        const vw = W() / 2 - 8, vh = H() / 2 - 8;
+        const consider = e => { if (e.dead || (exclude && exclude.has(e))) return; if (Math.abs(e.x - R.p.x) > vw || Math.abs(e.y - R.p.y) > vh) return; const d = (e.x - x) ** 2 + (e.y - y) ** 2; if (d > range * range) return; let i = out.length; while (i > 0 && out[i - 1].d > d) i--; if (i < n) { out.splice(i, 0, { e, d }); if (out.length > n) out.pop(); } };
         R.enemies.forEach(consider); if (R.boss) consider(R.boss);
         return out.map(o => o.e);
       }
@@ -301,15 +302,15 @@
       function hpScale() { return 1 + R.t / 140 + Math.pow(R.t / 360, 2); }
       function spawn(type, x, y, elite) {
         const d = ET[type];
-        if (x == null) { const a = Math.random() * TAU, rr = Math.hypot(W(), H()) / 2 + 40 + Math.random() * 60; x = R.p.x + Math.cos(a) * rr; y = R.p.y + Math.sin(a) * rr; }
+        if (x == null) { const a = Math.random() * TAU, ex = W() / 2 + 30, ey = H() / 2 + 30, k = 1 / Math.max(Math.abs(Math.cos(a)) / ex, Math.abs(Math.sin(a)) / ey), rr = k + Math.random() * 40; x = R.p.x + Math.cos(a) * rr; y = R.p.y + Math.sin(a) * rr; }
         const hp = d.hp * hpScale() * (elite ? 14 : 1);
         R.enemies.push({ id: R.eid++, type, x, y, hp, mhp: hp, sp: d.sp * (elite ? 0.85 : 1) * (1 + R.t / 1800), r: d.r * (elite ? 1.6 : 1), dmg: d.dmg * (elite ? 1.6 : 1) * (1 + R.t / 600), xp: d.xp * (elite ? 10 : 1), elite, kx: 0, ky: 0, flash: 0, slow: 0, shot: 1 + Math.random() * 2, cdO: 0, cdA: 0 });
       }
       function spawnRing(type, n) { for (let i = 0; i < n; i++) { const a = i / n * TAU, rr = Math.max(W(), H()) * 0.62; spawn(type, R.p.x + Math.cos(a) * rr, R.p.y + Math.sin(a) * rr); } banner = { s: "⚠ They're surrounding you!", t: 2.2, c: "#fca5a5" }; }
       function spawning(dt) {
-        const target = Math.min(340, 8 + R.t * 0.42 + Math.max(0, R.t - 120) * 0.08) * (R.boss ? 0.45 : 1);
+        const target = Math.min(340, 16 + R.t * 0.45 + Math.max(0, R.t - 120) * 0.08) * (R.boss ? 0.45 : 1);
         const alive = R.enemies.length;
-        R.spawnAcc += dt * (1.1 + R.t / 45) * (alive < target ? 1 : 0.12);
+        R.spawnAcc += dt * (1.8 + R.t / 40) * (alive < target ? 1 : 0.12);
         const p = pool();
         while (R.spawnAcc >= 1) { R.spawnAcc--; spawn(p[Math.floor(Math.random() * p.length)]); }
         if (R.t >= R.nextElite) { R.nextElite += 60; spawn(p[Math.floor(Math.random() * p.length)], null, null, true); }
