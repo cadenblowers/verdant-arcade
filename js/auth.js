@@ -77,7 +77,7 @@
         if (nick.length >= 2) sb.from("profiles").update({ nickname: nick, cause: me.cause }).eq("id", user.id).then(r => r.error && console.warn("Profile save failed", r.error));
       }, 1500); };
       // upload right away, so progress carried over from playing as a guest is saved to the account
-      D.me.saves = Object.keys(D.me.saves || {}).length ? D.me.saves : D.me.saves; D.saveGames(); D.sync(D.me);
+      D.saveGames(); D.sync(D.me);
       this.emit();
     },
 
