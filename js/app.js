@@ -318,11 +318,13 @@
     if (tab === "signup") {
       f.innerHTML = `<label class="lbl" for="aNick">Nickname (shown on the leaderboard)</label><input class="field" id="aNick" maxlength="18" required autocomplete="nickname" value="${D.me.name === "Guest" ? "" : esc(D.me.name)}">
         ${real ? `<label class="lbl" for="aEmail">Email</label><input class="field" id="aEmail" type="email" required autocomplete="email">
+        <label class="lbl" for="aEmail2">Type your email again</label><input class="field" id="aEmail2" type="email" required autocomplete="off">
+        <p class="note warn" style="font-size:12px;margin:6px 0 0">⚠️ Please double-check your email. You'll use it to sign in, and if it has a typo we can't recover your account.</p>
         <label class="lbl" for="aPass">Password (8+ characters)</label><input class="field" id="aPass" type="password" minlength="8" required autocomplete="new-password">` : ""}
         ${birthFields()}
         <div class="err" id="aErr"></div>
         <button class="btn btn-primary" style="width:100%;margin-top:6px" type="submit">Create account</button>
-        ${real ? (C.supabase.google ? `<div class="divider">or</div><button type="button" class="btn btn-google" id="aGoogle">Continue with Google</button>` : `<p class="note" style="font-size:12px;margin-top:10px">We'll email you a link to confirm your address.</p>`) : `<p class="note warn" style="font-size:12px;margin-top:10px">Prototype: accounts are saved on this device until the database is switched on. No email or password is needed yet.</p>`}`;
+        ${real ? (C.supabase.google ? `<div class="divider">or</div><button type="button" class="btn btn-google" id="aGoogle">Continue with Google</button>` : "") : `<p class="note warn" style="font-size:12px;margin-top:10px">Prototype: accounts are saved on this device until the database is switched on. No email or password is needed yet.</p>`}`;
     } else if (real) {
       f.innerHTML = `<label class="lbl" for="aEmail">Email</label><input class="field" id="aEmail" type="email" required autocomplete="email">
         <label class="lbl" for="aPass">Password</label><input class="field" id="aPass" type="password" required autocomplete="current-password">
@@ -341,7 +343,7 @@
       try { await A.google(); } catch (e) { $("#aErr").textContent = e.message; }
     };
     const fg = $("#aForgot");
-    if (fg) fg.onclick = async () => { const em = $("#aEmail").value.trim(); if (!em) { $("#aErr").textContent = "Type your email first."; return; } try { await A.resetPassword(em); $("#aErr").textContent = "Check your email for a reset link."; } catch (e) { $("#aErr").textContent = e.message; } };
+    if (fg) fg.onclick = async () => { if (!C.supabase.emails) { $("#aErr").textContent = "Password reset emails aren't switched on yet, so double-check your password. This is coming soon!"; return; } const em = $("#aEmail").value.trim(); if (!em) { $("#aErr").textContent = "Type your email first."; return; } try { await A.resetPassword(em); $("#aErr").textContent = "Check your email for a reset link."; } catch (e) { $("#aErr").textContent = e.message; } };
     const ts = $("#toSignup"); if (ts) ts.onclick = e => { e.preventDefault(); tab = "signup"; renderAuth(); };
     f.querySelectorAll("[data-switch]").forEach(b => b.onclick = () => { A.demoSwitch(b.dataset.switch); closeAuth(); toast("Signed in as " + D.me.name); });
   }
@@ -361,11 +363,14 @@
         if (nick.length < 2) { err.textContent = "Pick a nickname with at least 2 characters."; return; }
         if (!ageCheck()) return;
         if (A.mode === "supabase") {
+          const em = $("#aEmail").value.trim(), em2 = $("#aEmail2").value.trim();
+          if (em.toLowerCase() !== em2.toLowerCase()) { err.textContent = "The two emails don't match. Please check for typos."; return; }
+          if ($("#aPass").value.length < 8) { err.textContent = "Your password needs at least 8 characters."; return; }
           btn.disabled = true; btn.textContent = "Creating…";
           const r = await A.signUp({ nickname: nick, email: $("#aEmail").value.trim(), password: $("#aPass").value });
           if (r === "check-email") { $("#authForm").innerHTML = `<div class="panel"><p class="note" style="margin:0">Almost there! We sent a confirmation link to your email. Open it on this device to finish.</p></div>`; return; }
         } else A.demoCreate(nick);
-        closeAuth(); toast(`Welcome, ${D.me.name}! Your progress is now saved.`); location.hash = "profile";
+        closeAuth(); toast(A.mode === "supabase" ? `Welcome, ${D.me.name}! You're signed in as ${(D.account && D.account.email) || "you"}.` : `Welcome, ${D.me.name}! Your progress is now saved.`); location.hash = "profile";
       } else {
         btn.disabled = true; btn.textContent = "Signing in…";
         await A.signIn({ email: $("#aEmail").value.trim(), password: $("#aPass").value });
