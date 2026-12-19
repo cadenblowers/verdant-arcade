@@ -1,0 +1,10 @@
+// Cloudflare deploy settings. Workers Builds reads this when GitHub is connected:
+// every push to main republishes the site to verdantarcade.com.
+{
+  "name": "verdant-arcade",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "."
+  },
+  "routes": [{ "pattern": "verdantarcade.com", "custom_domain": true }]
+}
