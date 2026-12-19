@@ -182,7 +182,7 @@ let W=30,H=40,mat,blocked,wall,cover,ground,objs,mushes,enemies,shots,chest,play
 let level=1,hearts=3,got=0,need=0,state='title',shake=0,parts=[],ghosts=[],extras=[],msg='',msgT=0,sub='',subT=0,score=0,levelT=0;
 let PL={kind:'outdoor',layout:'classic',boss:null},LT=null,lastLT='classic',mushStyle=3;
 let ups=0,amb=[],camX=0,camY=0,flashT=0;const SW={dmg:1,reach:1,speed:1,dashCd:.9};
-const maxH=()=>Math.min(8,3+Math.floor(level/10));
+const maxH=()=>Math.min(10,3+Math.floor(level/10)+(MFX.heart||0));
 const biome=()=>Math.floor((level-1)/3)%5;
 const LAYOUTS={classic:{name:'',tree:.05,bush:.012,ponds:0,hedge:0,night:0,extra:0,ruins:0},
   thicket:{name:'Dense Thicket',tree:.09,bush:.022,ponds:-1,hedge:0,night:0,extra:0,ruins:0},
@@ -193,12 +193,15 @@ const LAYOUTS={classic:{name:'',tree:.05,bush:.012,ponds:0,hedge:0,night:0,extra
   night:{name:'Nightfall',tree:.05,bush:.012,ponds:0,hedge:0,night:1,extra:-1,ruins:0},
   river:{name:'River Crossing',tree:.045,bush:.012,ponds:-2,hedge:0,night:0,extra:0,ruins:0,river:1},
   storm:{name:'Thunderstorm',tree:.05,bush:.012,ponds:1,hedge:0,night:0,extra:1,ruins:0,rain:1},
-  blossom:{name:'Blossom Glade',tree:.03,bush:.008,ponds:0,hedge:0,night:0,extra:-1,ruins:0,blossom:1}};
+  blossom:{name:'Blossom Glade',tree:.03,bush:.008,ponds:0,hedge:0,night:0,extra:-1,ruins:0,blossom:1},
+  camp:{name:'Goblin Camp',tree:.035,bush:.01,ponds:-1,hedge:0,night:0,extra:1,ruins:0,camp:1},
+  grove:{name:'Giant Mushroom Grove',tree:.03,bush:.01,ponds:0,hedge:0,night:0,extra:0,ruins:0,grove:1}};
 function planLevel(L){
+  if(L%15==0)return{kind:'outdoor',layout:'camp',boss:'gobchief'};
   if(L%5==0)return (L/5)%2==0?{kind:'dungeon',layout:'dungeon',boss:'boneking'}:{kind:'outdoor',layout:'classic',boss:'kingslime'};
   if(L==1)return{kind:'outdoor',layout:'classic',boss:null};
   if(L%5==3)return{kind:'dungeon',layout:'dungeon',boss:null,cave:L%10==8};
-  const ks=Object.keys(LAYOUTS).filter(k=>k!=lastLT&&!(k=='night'&&L<4)&&!(k=='storm'&&L<3)&&!(k=='classic'&&Math.random()<.6));
+  const ks=Object.keys(LAYOUTS).filter(k=>k!=lastLT&&!(k=='night'&&L<4)&&!(k=='storm'&&L<3)&&!(k=='camp'&&L<4)&&!(k=='classic'&&Math.random()<.6));
   return{kind:'outdoor',layout:ks[R(ks.length)],boss:null}}
 
 /* ---------------- map generation ---------------- */
@@ -537,7 +540,7 @@ function updateEnemy(s,dt){const ss0=Math.min(26+level*3,52),dx=player.x-s.x,dy=
   if(d<(s.boss?17:s.k=='bat'?9:10)&&s.hurt<=0&&!(s.k=='beetle'&&s.st=='stun'))hurtPlayer(s.x,s.y)}
 function update(dt){
   if(state!='play')return;
-  const[ix,iy]=inputVec(),sp=72;
+  const[ix,iy]=inputVec(),sp=72*(MFX.speed||1);
   if(ix||iy){player.anim+=dt*8;if(Math.abs(ix)>Math.abs(iy))player.dir=ix>0?2:3;else player.dir=iy>0?0:1}else player.anim=0;
   player.swCd=Math.max(0,player.swCd-dt);player.dashCd=Math.max(0,player.dashCd-dt);
   if(player.dash>0){player.dash-=dt;for(let k=0;k<2;k++)move(player,player.dvx*230*dt/2,player.dvy*230*dt/2,5,4);ghosts.push({x:player.x,y:player.y,f:player.dir*2,t:.22})}
@@ -545,7 +548,7 @@ function update(dt){
   player.kx*=.85;player.ky*=.85;
   if(player.swing>0){player.swing-=dt;if(player.swing>.06)hitCheck()}
   player.inv=Math.max(0,player.inv-dt);levelT+=dt;
-  for(let i=mushes.length-1;i>=0;i--){const m=mushes[i];if(Math.hypot(m.x-player.x,m.y-player.y)<11){mushes.splice(i,1);got++;score+=10;beep(660+got*30,.09,'triangle',.08);
+  for(let i=mushes.length-1;i>=0;i--){const m=mushes[i];if(Math.hypot(m.x-player.x,m.y-player.y)<11+(MFX.reach||0)){mushes.splice(i,1);got++;score+=10;beep(660+got*30,.09,'triangle',.08);
     for(let k=0;k<6;k++)parts.push({x:m.x,y:m.y-6,vx:(Math.random()-.5)*60,vy:-20-Math.random()*40,t:.6});
     if(got==need){if(bossAlive()){msg='Defeat the '+MOB[PL.boss].name+'!';msgT=2.5}else{msg='Chest unlocked!';msgT=2.5;beep(880,.25,'triangle',.08)}}}}
   for(let i=extras.length-1;i>=0;i--){const x=extras[i];if(Math.hypot(x.x-player.x,x.y-player.y)<11){extras.splice(i,1);
@@ -641,8 +644,8 @@ function draw(time){
   for(const s of enemies)list.push({y:s.k=='bat'?s.y+8:s.y,d:()=>{if(s.k!='bat')shd(s.x,s.y+1,s.boss?12:6);drawEnemy(s,time)}});
   for(const g of ghosts)list.push({y:g.y-.1,d:()=>{ctx.globalAlpha=Math.max(0,g.t*2);spr(g.f*T,112,g.x-8,g.y-15);ctx.globalAlpha=1}});
   list.push({y:player.y,d:()=>{shd(player.x,player.y+1,5);if(player.dir==1)drawSword();if(!(player.inv>0&&Math.floor(time/80)%2)){const f=player.dir*2+(player.anim?Math.floor(player.anim)%2:0);spr(f*T,112,player.x-8,player.y-15)}if(player.dir!=1)drawSword()}});
-  list.sort((a,b)=>a.y-b.y);for(const e of list)e.d();
-  for(const s of shots){if(s.kind=='bone'){ctx.save();ctx.translate(Math.round(s.x),Math.round(s.y));ctx.rotate(s.t*14);ctx.fillStyle='#222034';ctx.fillRect(-4,-2,8,4);ctx.fillStyle='#ece6d2';ctx.fillRect(-3,-1,6,2);ctx.restore()}
+  for(const e of (MFX.drawList||[]))list.push(e);list.sort((a,b)=>a.y-b.y);for(const e of list)e.d();
+  for(const s of shots){if(s.kind=='spear'){ctx.save();ctx.translate(Math.round(s.x),Math.round(s.y));ctx.rotate(Math.atan2(s.vy,s.vx));ctx.fillStyle='#222034';ctx.fillRect(-7,-2,14,4);ctx.fillStyle='#8a6a4a';ctx.fillRect(-6,-1,9,2);ctx.fillStyle='#d8dde6';ctx.fillRect(3,-1,4,2);ctx.restore()}else if(s.kind=='bone'){ctx.save();ctx.translate(Math.round(s.x),Math.round(s.y));ctx.rotate(s.t*14);ctx.fillStyle='#222034';ctx.fillRect(-4,-2,8,4);ctx.fillStyle='#ece6d2';ctx.fillRect(-3,-1,6,2);ctx.restore()}
     else{ctx.fillStyle='#222034';ctx.fillRect(Math.round(s.x-2),Math.round(s.y-2),4,4);ctx.fillStyle='#a8d860';ctx.fillRect(Math.round(s.x-1),Math.round(s.y-1),2,2)}}
   for(const p of parts){ctx.fillStyle=p.c||'#fff3b0';ctx.fillRect(Math.round(p.x),Math.round(p.y),p.z||1,p.z||1)}
   drawAmb(time);
@@ -669,7 +672,7 @@ function draw(time){
   txt(got+'/'+need,sw-44,5);txt(score+' pts',5,20);if(ups){ctx.fillStyle=blade()[0];ctx.font='10px "Pixelify Sans",sans-serif';txt('Sword +'+ups,5,34);ctx.font='12px "Pixelify Sans",sans-serif'}
   const B=enemies.find(s=>s.boss);
   ctx.textAlign='center';txt('Level '+level,sw/2,5);
-  if(B){const bw=Math.min(120,sw-110),bx=(sw-bw)/2,by=21;ctx.fillStyle='#0a140e';ctx.fillRect(bx-1,by-1,bw+2,7);ctx.fillStyle='#3a2a4a';ctx.fillRect(bx,by,bw,5);ctx.fillStyle=B.k=='boneking'?'#ece6d2':'#b58cff';ctx.fillRect(bx,by,bw*Math.max(0,B.hp)/B.max,5)}
+  if(B){const bw=Math.min(120,sw-110),bx=(sw-bw)/2,by=21;ctx.fillStyle='#0a140e';ctx.fillRect(bx-1,by-1,bw+2,7);ctx.fillStyle='#3a2a4a';ctx.fillRect(bx,by,bw,5);ctx.fillStyle=B.k=='boneking'?'#ece6d2':B.k=='gobchief'?'#7cc04a':'#b58cff';ctx.fillRect(bx,by,bw*Math.max(0,B.hp)/B.max,5)}
   const wrap=(t,max)=>{if(ctx.measureText(t).width<=max)return[t];const w=t.split(' ');let out=[t];for(let i=1;i<w.length;i++){const a=w.slice(0,i).join(' '),b=w.slice(i).join(' ');if(ctx.measureText(a).width<=max&&ctx.measureText(b).width<=max){out=[a,b];if(ctx.measureText(a).width>=ctx.measureText(b).width)break}}return out};
   const mw=sw-16;let ly=B?32:34;
   if(msgT>0){ctx.globalAlpha=Math.min(1,msgT);for(const l of wrap(msg,mw)){txt(l,sw/2,ly);ly+=13}ctx.globalAlpha=1}else ly+=13;
@@ -684,6 +687,317 @@ function draw(time){
   bDash.classList.toggle('cd',player.dashCd>0);bSword.classList.toggle('cd',player.swCd>0)}
 let last=performance.now();
 let lastSent=-1;function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;pollPad();update(dt);draw(t);musicTick();if(score!==lastSent){lastSent=score;vaPost({t:'score',score})}requestAnimationFrame(loop)}
+/* ===== expansion ===== */
+window._mfx={get st(){return state},get lvl(){return level},set lvl(v){level=v},get en(){return enemies},get pl(){return player},get PL(){return PL},get meta(){return META},get pet(){return pet},get decor(){return decor},get stones(){return stones},beginLevel:()=>beginLevel(),shopCard:()=>shopCard(),journalCard:()=>journalCard()};
+/* ================= Meadow Forager expansion =================
+ * Lore (intro story, Whisperstones, a journal), coins, Pip's shop (permanent upgrades,
+ * tonics, pets), goblins + the Goblin Warlord, and richer level decoration.
+ * Lives inside the game's main block so it can hook the existing functions. */
+var MFX = { heart: 0, speed: 1, reach: 0 };
+const MSAVE = 'mf_meta';
+let META = (() => { const d = { coins: 0, up: {}, pets: {}, pet: null, lore: [], intro: 0 }; try { return Object.assign(d, JSON.parse(LS.get(MSAVE, '{}'))) } catch (e) { return d } })();
+const saveMeta = () => LS.set(MSAVE, JSON.stringify(META));
+const applyMeta = () => { const u = META.up; MFX.heart = u.heart || 0; MFX.speed = 1 + .1 * (u.boots || 0); MFX.reach = 5 * (u.satchel || 0) };
+applyMeta();
+
+/* ---------- lore ---------- */
+const STORY = [
+  ['The Meadow', 'Long ago the Meadow was kept by the Mycel Circle: foragers who tended the spore-lights, tiny glowing mushrooms whose light holds back the Gloom.'],
+  ['The Gloom', 'One autumn the Circle vanished. The spore-lights scattered into the wild, and the Gloom crept out of the Hollow: slimes from poisoned ponds, bats from blackened caves, and goblins who hoard light for themselves.'],
+  ['Your task', 'You are the last apprentice of the Circle. Gather the spore-lights, open the old reliquary chests, and carry the light deeper, down to wherever the Gloom is born.']
+];
+const LORE = [
+  'The Circle kept seven lanterns. Six went dark the night the Hollow opened.',
+  'A spore-light picked with gentle hands glows twice as long. Remember that, apprentice.',
+  'The slimes were frogs once, before the ponds turned black.',
+  'Old Brannoc carved these stones so no forager would ever walk alone.',
+  'Goblins cannot make light. They steal it, and it rots in their hands.',
+  'The chests are not treasure boxes. They are reliquaries: they keep the light safe until the Circle returns.',
+  'In the autumn woods the leaves fall red because the trees are remembering a fire.',
+  'Snow came to the Meadow only after the Gloom. Before that, winter was just a rumour.',
+  'The desert was a lake. Dig deep enough and you will still find shells.',
+  'Swamp spores are not poison. They are seeds that forgot how to grow.',
+  'The King Slime is not cruel, only hungry. It eats light because it was born without any.',
+  'The Bone King was the Circle\'s gatekeeper. The Gloom kept his duty and ate his heart.',
+  'Pip the peddler has traded with every side of every war. Nobody knows what Pip trades for coins.',
+  'The Goblin Warlord wears a crown of stolen lanterns. Each one was a forager\'s.',
+  'Crystal caverns grow where spore-light sinks into stone. They are the Meadow\'s memory.',
+  'If you hear singing at night, follow it. The fireflies are the last of the Circle\'s messengers.',
+  'The Hollow is not a place. It is the absence of a place: where the Meadow forgot itself.',
+  'The last stone says only this: "We did not vanish. We went ahead to light the way."'
+];
+const BIOME_LORE = ['The Meadow: where the Circle once lived.', 'The Autumn Woods: the trees still remember a fire.', 'The Frostlands: winter came with the Gloom.', 'The Sunbaked Desert: once a great lake.', 'The Misty Swamp: spores that forgot how to grow.'];
+
+/* ---------- shop ---------- */
+const SHOP = {
+  heart: { n: 'Heartroot Charm', d: '+1 heart slot and starting heart', c: [80, 220], i: '❤' },
+  blade: { n: 'Old Whetstone', d: '+1 sword damage, every run', c: [150, 400], i: '⚔' },
+  boots: { n: 'Mossy Boots', d: '+10% walk speed', c: [50, 110, 200], i: '👢' },
+  feather: { n: 'Dash Feather', d: 'Dash recharges 15% faster', c: [70, 170], i: '🪶' },
+  satchel: { n: 'Spore Satchel', d: 'Pick up mushrooms from further away', c: [40, 100], i: '🎒' },
+  lantern: { n: 'Glow Lantern', d: 'See further at night and underground', c: [90], i: '🏮' },
+  luck: { n: 'Four-Leaf Pouch', d: '+50% coins from monsters', c: [120, 260], i: '🍀' }
+};
+const PETS = {
+  fox: { n: 'Ember the Fox', d: 'Fetches nearby mushrooms for you', c: 160 },
+  owl: { n: 'Hoot the Owl', d: 'Swoops at monsters and lights the dark', c: 220 },
+  hedgehog: { n: 'Bristle the Hedgehog', d: 'Spiky! Hurts monsters that get close', c: 180 },
+  turtle: { n: 'Shelby the Turtle', d: 'Shields you from one hit each level', c: 260 },
+  firefly: { n: 'Lumi the Firefly', d: 'Shoots sparks and glows in the dark', c: 130 }
+};
+const PIP = ['"Coins, coins, lovely coins! What\'ll it be, forager?"', '"Everything here is fair trade. Mostly."', '"Pets love a hero. Well, they love snacks. Same thing."', '"I found that whetstone in a goblin\'s boot. Don\'t ask."', '"Back again? The Gloom is good for business, sadly."'];
+let pet = null, shield = 0, coinDrops = [], stones = [], decor = [], fires = [];
+const addCoins = n => { META.coins += n; saveMeta() };
+
+/* ---------- extra overlay buttons ---------- */
+const btns = ob.parentElement;
+const mkBtn = (txt, fn) => { const b = document.createElement('button'); b.className = 'sec'; b.textContent = txt; b.hidden = true; b.onclick = () => { initAudio(); beep(520, .05); fn() }; btns.append(b); return b };
+const shopB = mkBtn('🛒 Pip\'s Shop', () => shopCard());
+const loreB = mkBtn('📜 Journal', () => journalCard());
+const showExtra = (shop, lore) => { shopB.hidden = !shop; loreB.hidden = !lore };
+let backTo = 'title';
+const _card = card;
+card = function (t, x, b, o = {}) { showExtra(0, 0); return _card(t, x, b, o) };
+const _titleCard = titleCard;
+titleCard = function () { _titleCard(); showExtra(1, 1); $('bestLine').textContent += ' · 🪙 ' + META.coins + ' coins' };
+const _overCard = overCard;
+overCard = function () { _overCard(); showExtra(1, 1); op.textContent += ' You have ' + META.coins + ' coins to spend at Pip\'s shop.' };
+
+function choiceBtn(title, desc, fn, dis) {
+  const b = document.createElement('button'); b.className = 'choice'; const t = document.createElement('b'); t.textContent = title; const d = document.createElement('span'); d.textContent = desc; b.append(t, d);
+  if (dis) b.style.opacity = '.55'; b.onclick = fn; choices.append(b); return b
+}
+function shopCard(msgLine) {
+  if (state != 'shop') backTo = state; state = 'shop';
+  const inRun = backTo == 'clear';
+  _card('Pip\'s Wandering Shop', (msgLine || PIP[R(PIP.length)]) + '  You have 🪙 ' + META.coins + ' coins.', 'Back', { choices: 1 });
+  showExtra(0, 0);
+  if (inRun) { const c = 25; choiceBtn('🫐 Berry Tonic: ' + c + ' coins', hearts < maxH() ? 'Restore 1 heart right now' : 'Your hearts are already full', () => { if (hearts >= maxH()) return shopCard('"You\'re already in fine shape!"'); if (META.coins < c) return shopCard('"Not enough coins, friend."'); addCoins(-c); hearts++; beep(784, .2, 'triangle', .08); shopCard('"Drink up!"') }, hearts >= maxH() || META.coins < c) }
+  for (const k in SHOP) {
+    const it = SHOP[k], lv = META.up[k] || 0, max = it.c.length, cost = it.c[lv];
+    choiceBtn(it.i + ' ' + it.n + (lv ? ' (' + lv + '/' + max + ')' : '') + (lv >= max ? ': OWNED' : ': ' + cost + ' coins'), it.d, () => {
+      if (lv >= max) return; if (META.coins < cost) return shopCard('"Come back with ' + (cost - META.coins) + ' more coins!"');
+      addCoins(-cost); META.up[k] = lv + 1; saveMeta(); applyMeta(); beep(988, .15, 'triangle', .08); setTimeout(() => beep(1318, .2, 'triangle', .07), 90);
+      if (inRun) { if (k == 'heart') hearts = Math.min(maxH(), hearts + 1); if (k == 'blade') SW.dmg++; if (k == 'feather') SW.dashCd *= .85 }
+      shopCard('"Pleasure doing business!"')
+    }, lv >= max || META.coins < cost)
+  }
+  for (const k in PETS) {
+    const p = PETS[k], own = META.pets[k], eq = META.pet == k;
+    choiceBtn((eq ? '✅ ' : '🐾 ') + p.n + (own ? (eq ? ': with you' : ': tap to bring along') : ': ' + p.c + ' coins'), p.d, () => {
+      if (!own) { if (META.coins < p.c) return shopCard('"' + p.n.split(' ')[0] + ' is waiting for you. ' + (p.c - META.coins) + ' more coins!"'); addCoins(-p.c); META.pets[k] = 1 }
+      META.pet = eq ? null : k; saveMeta(); if (player) makePet(); beep(880, .15, 'triangle', .08); shopCard(eq ? '"Taking a break, are they?"' : '"' + p.n.split(' ')[0] + ' looks happy!"')
+    }, !own && META.coins < p.c)
+  }
+  setTimeout(() => choices.firstChild && choices.firstChild.focus(), 0)
+}
+function journalCard() {
+  if (state != 'journal') backTo = state; state = 'journal';
+  _card('Forager\'s Journal', 'Whisperstones found: ' + META.lore.length + ' of ' + LORE.length + '. Touch the glowing stones on your travels to learn what happened to the Mycel Circle.', 'Back', { choices: 1 });
+  showExtra(0, 0);
+  choiceBtn('📖 The story so far', STORY.map(s => s[1]).join(' '), () => {});
+  [...META.lore].sort((a, b) => a - b).forEach(i => choiceBtn('Whisperstone ' + (i + 1), LORE[i], () => {}));
+}
+function storyCard(i, then) {
+  state = 'story'; storyNext = () => i + 1 < STORY.length ? storyCard(i + 1, then) : then();
+  _card(STORY[i][0], STORY[i][1], i + 1 < STORY.length ? 'Next' : 'Begin', {}); showExtra(0, 0)
+}
+let storyNext = null;
+const _obClick = ob.onclick;
+ob.onclick = () => {
+  if (state == 'story') { initAudio(); beep(520, .08); return storyNext() }
+  if (state == 'shop' || state == 'journal') { beep(520, .05); state = backTo; if (backTo == 'title') return titleCard(); if (backTo == 'over') return overCard(); if (backTo == 'clear') return clearCard(); return titleCard() }
+  return _obClick()
+};
+const _startRun = startRun;
+startRun = function () {
+  if (!META.intro && cleanTag(tagIn.value)) { META.intro = 1; saveMeta(); return storyCard(0, () => { state = 'title'; _startRun(); afterStart() }) }
+  _startRun(); afterStart()
+};
+function afterStart() { if (state != 'play') return; const u = META.up; SW.dmg += u.blade || 0; SW.dashCd *= Math.pow(.85, u.feather || 0); hearts = Math.min(maxH(), 3 + MFX.heart); makePet() }
+let clearText = null;
+function clearCard() { if (!clearText) return titleCard(); state = 'clear'; _card(clearText[0], clearText[1], clearText[2]); showExtra(1, 1) }
+
+/* ---------- pets ---------- */
+function makePet() { pet = META.pet ? { k: META.pet, x: player.x - 12, y: player.y, cd: 1, t: 0, tx: 0, ty: 0, act: 0, face: 1 } : null; shield = META.pet == 'turtle' ? 1 : 0 }
+function hurtE(i, dmg, fromX, fromY) {
+  const s = enemies[i]; if (!s) return; s.hp -= dmg; s.hurt = s.boss ? .2 : .28;
+  const dx = s.x - fromX, dy = s.y - fromY, l = Math.hypot(dx, dy) || 1, kb = s.boss ? 40 : 160; s.kx = dx / l * kb; s.ky = dy / l * kb;
+  if (s.hp <= 0) killEnemy(i); else beep(300, .06, 'square', .04)
+}
+function nearestEnemy(x, y, r) { let bi = -1, bd = r; enemies.forEach((s, i) => { const d = Math.hypot(s.x - x, s.y - y); if (d < bd) { bd = d; bi = i } }); return bi }
+function updatePet(dt) {
+  if (!pet || !player) return; pet.t += dt; pet.cd -= dt; pet.act = Math.max(0, pet.act - dt);
+  let tx = player.x - 14 * (player.dir == 2 ? 1 : player.dir == 3 ? -1 : .6), ty = player.y + (player.dir == 1 ? 10 : -2);
+  if (pet.k == 'fox') { let bm = null, bd = 60; for (const m of mushes) { const d = Math.hypot(m.x - player.x, m.y - player.y); if (d < bd) { bd = d; bm = m } } if (bm) { tx = bm.x; ty = bm.y; if (Math.hypot(bm.x - pet.x, bm.y - pet.y) < 8) { bm.x = player.x; bm.y = player.y; pet.act = .4 } } }
+  if (pet.k == 'owl' || pet.k == 'firefly') { ty -= 14 + Math.sin(pet.t * 3) * 3 }
+  if (pet.k == 'owl' && pet.cd <= 0) { const i = nearestEnemy(player.x, player.y, 80); if (i >= 0) { pet.cd = 3.5; pet.dive = { e: enemies[i], t: .35 } } }
+  if (pet.dive) { const s = enemies.includes(pet.dive.e) ? pet.dive.e : null; pet.dive.t -= dt; if (s) { pet.x += (s.x - pet.x) * Math.min(1, dt * 14); pet.y += (s.y - 8 - pet.y) * Math.min(1, dt * 14); if (Math.hypot(s.x - pet.x, s.y - 8 - pet.y) < 8) { hurtE(enemies.indexOf(s), 1, pet.x, pet.y); pet.dive = null } } if (pet.dive && pet.dive.t <= 0) pet.dive = null }
+  if (pet.k == 'firefly' && pet.cd <= 0) { const i = nearestEnemy(player.x, player.y, 90); if (i >= 0) { pet.cd = 2.6; const s = enemies[i]; sparks.push({ x: pet.x, y: pet.y, tx: s, t: 0 }); beep(1200, .05, 'triangle', .03) } }
+  if (pet.k == 'hedgehog') { for (let i = enemies.length - 1; i >= 0; i--) { const s = enemies[i]; if (Math.hypot(s.x - pet.x, s.y - pet.y) < 12 && pet.cd <= 0 && s.hurt <= 0) { pet.cd = 1.6; pet.act = .5; hurtE(i, 1, pet.x, pet.y) } } }
+  if (!pet.dive) { const sp = pet.k == 'fox' ? 6 : 4; pet.x += (tx - pet.x) * Math.min(1, dt * sp); pet.y += (ty - pet.y) * Math.min(1, dt * sp) }
+  if (Math.abs(tx - pet.x) > 1) pet.face = tx > pet.x ? 1 : -1
+}
+let sparks = [];
+function updateSparks(dt) { for (let k = sparks.length - 1; k >= 0; k--) { const p = sparks[k], s = p.tx; p.t += dt; if (!enemies.includes(s) || p.t > 1.5) { sparks.splice(k, 1); continue } const dx = s.x - p.x, dy = s.y - 8 - p.y, d = Math.hypot(dx, dy); if (d < 5) { hurtE(enemies.indexOf(s), 1, p.x, p.y); sparks.splice(k, 1); continue } p.x += dx / d * 150 * dt; p.y += dy / d * 150 * dt } }
+function drawPet(time) {
+  if (!pet) return; const X = Math.round(pet.x), Y = Math.round(pet.y), f = pet.face < 0, k = pet.k, b = Math.sin(time / 120) > 0 ? 1 : 0;
+  const R_ = (c, x, y, w, h) => { ctx.fillStyle = c; ctx.fillRect(f ? X - x - w : X + x, Y + y, w, h) };
+  ctx.fillStyle = 'rgba(0,0,0,.2)'; if (k != 'owl' && k != 'firefly') ctx.fillRect(X - 4, Y, 8, 2);
+  if (k == 'fox') { R_('#222034', -5, -7, 11, 6); R_('#e8792c', -4, -6, 9, 4); R_('#fff4dc', 2, -4, 3, 2); R_('#e8792c', 3, -9, 4, 4); R_('#222034', 6, -8, 1, 1); R_('#e8792c', 3, -11, 1, 2); R_('#e8792c', 6, -11, 1, 2); R_('#e8792c', -8, -8 + b, 4, 3); R_('#fff4dc', -9, -8 + b, 2, 2); R_('#222034', -3, -2, 1, 2 - b); R_('#222034', 2, -2, 1, 1 + b) }
+  else if (k == 'hedgehog') { const r = pet.act > 0; R_('#222034', -5, -6, 10, 6); R_(r ? '#a0704a' : '#6b4a2a', -4, -6, 8, 5); for (let i = 0; i < 4; i++) R_('#3a2a18', -4 + i * 2, -8, 1, 2); if (!r) { R_('#e8c9a0', 3, -4, 3, 3); R_('#222034', 5, -4, 1, 1) } }
+  else if (k == 'turtle') { R_('#222034', -5, -7, 10, 7); R_('#3f8f3a', -4, -7, 8, 5); R_('#78c850', -2, -6, 4, 2); R_('#a8d860', 4, -4, 3, 3); R_('#222034', 6, -4, 1, 1); R_('#a8d860', -4, -2, 2, 2); R_('#a8d860', 2, -2, 2, 2); if (shield) { ctx.globalAlpha = .25 + .15 * Math.sin(time / 200); ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(Math.round(player.x), Math.round(player.y - 7), 11, 0, 7); ctx.stroke(); ctx.globalAlpha = 1 } }
+  else if (k == 'owl') { R_('#222034', -4, -9, 9, 9); R_('#8a6a4a', -3, -8, 7, 7); R_('#e8d6b0', -2, -6, 5, 4); R_('#ffd84a', -2, -7, 2, 2); R_('#ffd84a', 1, -7, 2, 2); R_('#222034', -1, -7, 1, 1); R_('#222034', 2, -7, 1, 1); R_('#6b4a2a', -5 - b, -6, 2, 4); R_('#6b4a2a', 4 + b, -6, 2, 4) }
+  else { const g = .6 + .4 * Math.sin(time / 150); ctx.globalAlpha = g * .35; ctx.fillStyle = '#e6ff8a'; ctx.beginPath(); ctx.arc(X, Y - 3, 6, 0, 7); ctx.fill(); ctx.globalAlpha = 1; R_('#3a3a2a', -1, -4, 3, 3); R_('#f0ff9a', -1, -2, 3, 2); R_('rgba(220,240,255,.8)', -3, -6 + b, 2, 2); R_('rgba(220,240,255,.8)', 2, -6 + b, 2, 2) }
+  for (const p of sparks) { ctx.fillStyle = '#f0ff9a'; ctx.fillRect(Math.round(p.x) - 1, Math.round(p.y) - 1, 2, 2) }
+}
+
+/* ---------- goblins ---------- */
+Object.assign(MOB, { goblin: { hp: 2, pts: 45 }, gobspear: { hp: 2, pts: 50 }, gobchief: { hp: 0, pts: 450, boss: 1, name: 'Goblin Warlord' } });
+const _rollMob = rollMob;
+rollMob = function () { const k = _rollMob(); const dn = PL.kind == 'dungeon'; const ch = LT && LT.camp ? .75 : dn ? (level >= 7 ? .15 : 0) : level >= 4 ? .22 : 0; return Math.random() < ch ? (Math.random() < .6 ? 'goblin' : 'gobspear') : k };
+const _updateEnemy = updateEnemy;
+updateEnemy = function (s, dt) {
+  if (s.k != 'goblin' && s.k != 'gobspear' && s.k != 'gobchief') return _updateEnemy(s, dt);
+  const ss0 = Math.min(26 + level * 3, 52), dx = player.x - s.x, dy = player.y - s.y, d = Math.hypot(dx, dy) || 1; s.ph += dt * 7; s.t -= dt; s.cd -= dt;
+  s.hurt = Math.max(0, s.hurt - dt); const boss = s.k == 'gobchief', hw = boss ? 9 : 5, hh = boss ? 6 : 4;
+  if (s.hurt > 0) { move(s, s.kx * dt, s.ky * dt, hw, hh); s.kx *= .85; s.ky *= .85; return }
+  if (Math.abs(dx) > 2) s.face = dx > 0 ? 1 : -1;
+  if (s.k == 'goblin') {
+    if (s.st == 'lunge') { s.sT -= dt; move(s, s.vx * 170 * dt, s.vy * 170 * dt, hw, hh); if (s.sT <= 0) { s.st = ''; s.cd = 1.4 } }
+    else if (d < T * 8) { const side = Math.sin(s.ph * .5) * .6, sp = ss0 * 1.15; s.vx = dx / d - dy / d * side; s.vy = dy / d + dx / d * side; const l = Math.hypot(s.vx, s.vy); move(s, s.vx / l * sp * dt, s.vy / l * sp * dt, hw, hh); if (d < T * 2.6 && s.cd <= 0) { s.st = 'lunge'; s.sT = .28; s.vx = dx / d; s.vy = dy / d; beep(240, .08, 'square', .04) } }
+    else if (s.t <= 0) { s.t = 1 + Math.random(); const a = Math.random() * 6.28; s.vx = Math.cos(a); s.vy = Math.sin(a) } else move(s, s.vx * 14 * dt, s.vy * 14 * dt, hw, hh)
+  } else if (s.k == 'gobspear') {
+    const sp = ss0 * .9; let mx = 0, my = 0;
+    if (d < T * 4) { mx = -dx / d; my = -dy / d } else if (d < T * 9 && d > T * 6) { mx = dx / d; my = dy / d } else if (d >= T * 9 && s.t <= 0) { s.t = 1.5; const a = Math.random() * 6.28; s.vx = Math.cos(a) * .4; s.vy = Math.sin(a) * .4 }
+    if (!mx && !my) { mx = s.vx || 0; my = s.vy || 0 } move(s, mx * sp * dt, my * sp * dt, hw, hh);
+    if (d < T * 8 && s.cd <= 0) { s.cd = Math.max(1.6, 2.6 - level * .03); s.sT = .3; fire(s.x, s.y - 8, player.x, player.y - 6, 95, 'spear'); beep(380, .07, 'triangle', .05) }
+  } else {
+    const sp = ss0 * .62 * (1 + .08 * ups);
+    if (s.st == 'charge') { s.sT -= dt; if (move(s, s.vx * 175 * dt, s.vy * 175 * dt, hw, hh) || s.sT <= 0) { s.st = 'stun'; s.sT = .8; shake = Math.max(shake, .15) } }
+    else if (s.st == 'stun') { s.sT -= dt; if (s.sT <= 0) s.st = '' }
+    else { move(s, dx / d * sp * dt, dy / d * sp * dt, hw, hh);
+      if (s.cd <= 0 && d < T * 11) { s.cd = Math.max(1.6, 3.4 - .3 * ups); const a = Math.atan2(dy, dx), nb = 5 + Math.min(ups, 3); for (let k = 0; k < nb; k++) { const aa = a + (k - (nb - 1) / 2) * .22; fire(s.x, s.y - 14, s.x + Math.cos(aa) * 100, s.y - 14 + Math.sin(aa) * 100, 88 + ups * 5, 'spear') } beep(150, .15, 'square', .06) }
+      s.spawnT -= dt; if (s.spawnT <= 0 && enemies.length < 9) { s.spawnT = Math.max(4, 7 - .5 * ups); for (let k = 0; k < 2; k++) { const e = { k: 'goblin', x: s.x + rnd(-14, 14), y: s.y + 8, hp: 2, max: 2, vx: 0, vy: 0, t: 0, ph: 0, hurt: .4, kx: 0, ky: 0, st: '', sT: 0, cd: 1, hitBy: -1, face: 1, minion: 1 }; if (!boxHit(e.x, e.y, 5, 4)) enemies.push(e) } beep(200, .12, 'square', .05) }
+      s.ch = (s.ch || 5) - dt; if (s.ch <= 0 && d < T * 7) { s.ch = 6; s.st = 'charge'; s.sT = .9; s.vx = dx / d; s.vy = dy / d; beep(110, .3, 'sawtooth', .06) } }
+  }
+  if (d < (boss ? 17 : 10) && s.st != 'stun') hurtPlayer(s.x, s.y)
+};
+const _drawEnemy = drawEnemy;
+drawEnemy = function (s, time) {
+  if (s.k != 'goblin' && s.k != 'gobspear' && s.k != 'gobchief') return _drawEnemy(s, time);
+  if (s.hurt > 0 && Math.floor(time / 50) % 2) return;
+  const boss = s.k == 'gobchief', z = boss ? 2 : 1, fl = s.face < 0, X = Math.round(s.x), Y = Math.round(s.y), step = Math.floor(s.ph) % 2;
+  const P = (c, x, y, w, h) => { ctx.fillStyle = c; ctx.fillRect(fl ? X - (x + w) * z : X + x * z, Y + y * z, w * z, h * z) };
+  P('#222034', -5, -13, 10, 13); P('#5fa040', -4, -12, 8, 6); P('#78c850', -4, -12, 8, 2);
+  P('#5fa040', -7, -11, 3, 2); P('#5fa040', 4, -11, 3, 2); P('#ff5d4a', -2, -10, 1, 1); P('#ff5d4a', 1, -10, 1, 1); P('#fff4dc', -1, -8, 2, 1);
+  P(boss ? '#7a2a2a' : '#8a6a4a', -4, -6, 8, 5); P('#4a3a22', -4, -3, 8, 1);
+  P('#3a2a18', -3, -1, 2, 1 + step); P('#3a2a18', 1, -1, 2, 2 - step);
+  if (s.k == 'gobspear' || boss) { P('#8a6a4a', 5, -16, 1, 14); P('#d8dde6', 4, -18, 3, 3) } else { P('#a0a8b8', 5, -9, 4, 1); P('#6b4a2a', 4, -9, 1, 2) }
+  if (boss) crown(X, Y - 28);
+};
+const _killEnemy = killEnemy;
+killEnemy = function (i) {
+  const s = enemies[i]; _killEnemy(i); if (!s) return;
+  const base = s.boss ? 40 : Math.max(1, Math.round(MOB[s.k].pts / 15)), v = Math.round(base * (1 + .5 * (META.up.luck || 0)));
+  const n = s.boss ? 8 : 1; for (let k = 0; k < n; k++) coinDrops.push({ x: s.x + rnd(-10, 10), y: s.y + rnd(-6, 6), v: Math.ceil(v / n), vy: -rnd(20, 50), z: 6, t: 0 });
+  if (s.boss && s.k == 'gobchief') { msg = 'The Warlord\'s stolen lanterns go free!'; msgT = 3 }
+};
+const _hurtPlayer = hurtPlayer;
+hurtPlayer = function (fx, fy) {
+  if (shield > 0 && player.inv <= 0 && player.dash <= 0) { shield = 0; player.inv = 1; beep(900, .15, 'triangle', .06); msg = 'Shelby blocked the hit!'; msgT = 1.5; for (let k = 0; k < 10; k++) parts.push({ x: player.x, y: player.y - 8, vx: rnd(-60, 60), vy: rnd(-60, 10), t: .5, c: '#7dd3fc' }); return }
+  return _hurtPlayer(fx, fy)
+};
+
+/* ---------- richer levels ---------- */
+const _gen = gen;
+gen = function () {
+  _gen(); stones = []; decor = []; fires = []; coinDrops = []; sparks = [];
+  if (!player) return;
+  const sx = Math.floor(player.x / T), sy = Math.floor(player.y / T), { dist, q } = bfs(sx, sy);
+  const busy = [...mushes, chest].filter(Boolean); const free = q.filter(i => { if (dist[i] < 5 || cover[i]) return false; const x = (i % W) * T + 8, y = ((i / W) | 0) * T + 8; return !busy.some(m => Math.abs(m.x - x) < 24 && Math.abs(m.y - y) < 24) });
+  const tile = i => ({ x: (i % W) * T + 8, y: ((i / W) | 0) * T + 13 });
+  if (PL.kind == 'outdoor') {
+    const g = ground.getContext('2d'), bi = biome();
+    const flowers = [['#ffd84a', '#f08ab0', '#ffffff', '#9ad8ff'], ['#e8792c', '#d2452c', '#f2b134'], ['#e0f2ff', '#ffffff', '#bfdbfe'], ['#f2b134', '#e8c9a0', '#d97745'], ['#a8d860', '#c4b5fd', '#78c850']][bi];
+    // flower meadows and grass tufts painted onto the ground
+    for (let k = 0; k < W * H / 14; k++) { const x = R(W), y = R(H); if (mat[y * W + x] || blocked[y * W + x]) continue; const X = x * T + R(12) + 2, Y = y * T + R(12) + 2;
+      if (Math.random() < .5) { g.fillStyle = flowers[R(flowers.length)]; g.fillRect(X, Y, 2, 2); g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(X, Y + 2, 2, 1) } else { g.fillStyle = 'rgba(20,60,30,.35)'; g.fillRect(X, Y, 1, 3); g.fillRect(X + 2, Y + 1, 1, 2) } }
+    // fairy rings of tiny mushrooms
+    for (let r = 0; r < 2 + R(2); r++) { const i = free[R(free.length)]; if (i == null) break; const c = tile(i); for (let k = 0; k < 9; k++) { const a = k / 9 * 6.28, X = Math.round(c.x + Math.cos(a) * 11), Y = Math.round(c.y - 6 + Math.sin(a) * 7); g.fillStyle = '#efe4c8'; g.fillRect(X, Y + 1, 1, 2); g.fillStyle = k % 2 ? '#d94b5a' : '#c98bd8'; g.fillRect(X - 1, Y, 3, 1) } }
+    // little stone paths near the start
+    for (let k = 0; k < 6; k++) { const X = player.x + rnd(-30, 30), Y = player.y + rnd(-20, 20); g.fillStyle = 'rgba(160,150,130,.55)'; g.fillRect(Math.round(X), Math.round(Y), 4, 2); g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(Math.round(X), Math.round(Y), 3, 1) }
+    // campfire near the start (lights the night)
+    if (LT.night || LT.camp || Math.random() < .35) { const i = q.find(j => dist[j] == 3) ; if (i != null) { const c = tile(i); fires.push({ x: c.x, y: c.y - 4 }); lights.push({ x: c.x, y: c.y - 6, r: 46, f: Math.random() * 6 }) } }
+    // goblin camp: tents, banners and extra fires
+    if (LT.camp) for (let k = 0; k < 4; k++) { const i = free[R(free.length)]; if (i == null) break; const c = tile(i); decor.push({ t: 'tent', x: c.x, y: c.y, c: ['#8a3a2a', '#6b4a2a', '#5a5468'][k % 3] }); if (k % 2) { fires.push({ x: c.x + 18, y: c.y - 2 }); lights.push({ x: c.x + 18, y: c.y - 4, r: 40, f: k }) } }
+    // giant mushrooms (scenery)
+    const nGiant = LT.grove ? 9 : 2; for (let k = 0; k < nGiant; k++) { const i = free[R(free.length)]; if (i == null) break; const c = tile(i); decor.push({ t: 'giant', x: c.x, y: c.y, c: ['#d94b5a', '#c98bd8', '#e8a03a', '#5ad8ff'][R(4)], s: rnd(.8, 1.3) }); if (LT.grove) lights.push({ x: c.x, y: c.y - 14, r: 30, f: k }) }
+    // signpost with the area name at the start
+    decor.push({ t: 'sign', x: player.x + 18, y: player.y - 2, text: LT.name || BIOMES[biome()] });
+  }
+  // Whisperstone (lore)
+  const unseen = LORE.map((_, i) => i).filter(i => !META.lore.includes(i));
+  if (unseen.length && (Math.random() < (PL.kind == 'outdoor' ? .7 : .4) || level == 1)) { const far = free.filter(i => dist[i] >= 10); const i = (far.length ? far : free)[R((far.length ? far : free).length)]; if (i != null) { const c = tile(i); stones.push({ x: c.x, y: c.y, idx: level == 1 ? Math.min(...unseen) : unseen[R(unseen.length)], read: false }); lights.push({ x: c.x, y: c.y - 8, r: 22, f: 1 }) } }
+  if (META.pet && player) makePet();
+  if (META.up.lantern) lights.push(playerLight = { x: player.x, y: player.y, r: 70, f: 0 }); else playerLight = null;
+};
+let playerLight = null;
+const _beginLevel = beginLevel;
+beginLevel = function () {
+  _beginLevel();
+  if (PL.kind == 'outdoor' && (level == 1 || level % 3 == 1)) { sub = BIOME_LORE[biome()] + (LT.name ? ' · ' + LT.name : ''); subT = 4.5 }
+  if (PL.boss == 'gobchief') { msg = 'The Goblin Warlord blocks the way!'; sub = 'He wears a crown of stolen lanterns. Take them back.'; subT = 4 }
+  if (META.pet == 'turtle') shield = 1;
+};
+
+/* ---------- per-frame additions ---------- */
+let wasState = state, lastGot = 0;
+const _update = update;
+update = function (dt) {
+  const before = state, g0 = got, goldN = extras ? extras.filter(x => x.t == 'gold').length : 0;
+  _update(dt);
+  if (state == 'play' || before == 'play') {
+    if (got > g0) addCoins(got - g0);
+    if (extras && extras.filter(x => x.t == 'gold').length < goldN) { addCoins(10); msg = 'Golden mushroom! +50 pts · +10 coins' }
+    updatePet(dt); updateSparks(dt);
+    if (playerLight && player) { playerLight.x = player.x; playerLight.y = player.y - 8 }
+    for (let k = coinDrops.length - 1; k >= 0; k--) { const c = coinDrops[k]; c.t += dt; if (c.z > 0) { c.z += c.vy * dt; c.vy += 160 * dt; if (c.z < 0) c.z = 0 }
+      const d = Math.hypot(c.x - player.x, c.y - player.y); if (d < 34 + MFX.reach * 2 && c.t > .3) { c.x += (player.x - c.x) * Math.min(1, dt * 9); c.y += (player.y - c.y) * Math.min(1, dt * 9) }
+      if (d < 8 && c.t > .3) { coinDrops.splice(k, 1); addCoins(c.v); beep(1400 + R(300), .05, 'triangle', .04) } }
+    for (const st of stones) if (!st.read && Math.hypot(st.x - player.x, st.y - player.y) < 16) { st.read = true; const fresh = !META.lore.includes(st.idx); if (fresh) { META.lore.push(st.idx); addCoins(5) } msg = 'Whisperstone: "' + LORE[st.idx] + '"'; msgT = 6; beep(660, .3, 'sine', .06); setTimeout(() => beep(990, .4, 'sine', .05), 200) }
+  }
+  if (before == 'play' && state == 'clear') { const bonus = 5 + level; addCoins(bonus); clearText = [ot.textContent, op.textContent + ' +' + bonus + ' coins (you have ' + META.coins + '). Visit Pip\'s shop to spend them!', ob.textContent]; op.textContent = clearText[1]; showExtra(1, 1) }
+};
+const _draw = draw;
+function drawFire(f, time) { const X = Math.round(f.x), Y = Math.round(f.y), fl = Math.sin(time / 80 + f.x); ctx.fillStyle = '#4a3220'; ctx.fillRect(X - 5, Y + 2, 10, 2); ctx.fillStyle = '#6b4a2a'; ctx.fillRect(X - 4, Y + 1, 8, 1); ctx.fillStyle = '#e0485a'; ctx.fillRect(X - 3, Y - 3 + fl * .5, 6, 4); ctx.fillStyle = '#ffb84a'; ctx.fillRect(X - 2, Y - 5 + fl, 4, 5); ctx.fillStyle = '#fff3b0'; ctx.fillRect(X - 1, Y - 2, 2, 2); if (state == 'play' && Math.random() < .15) parts.push({ x: X + rnd(-2, 2), y: Y - 6, vx: rnd(-6, 6), vy: -rnd(20, 40), t: .5, c: 'rgba(150,140,130,.6)' }) }
+function drawDecor(d, time) {
+  const X = Math.round(d.x), Y = Math.round(d.y);
+  if (d.t == 'tent') { ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(X - 11, Y - 1, 22, 3); ctx.fillStyle = '#222034'; ctx.beginPath(); ctx.moveTo(X - 12, Y); ctx.lineTo(X, Y - 18); ctx.lineTo(X + 12, Y); ctx.fill(); ctx.fillStyle = d.c; ctx.beginPath(); ctx.moveTo(X - 10, Y - 1); ctx.lineTo(X, Y - 16); ctx.lineTo(X + 10, Y - 1); ctx.fill(); ctx.fillStyle = '#1a1424'; ctx.beginPath(); ctx.moveTo(X - 3, Y - 1); ctx.lineTo(X, Y - 8); ctx.lineTo(X + 3, Y - 1); ctx.fill(); ctx.fillStyle = '#8a6a4a'; ctx.fillRect(X, Y - 22, 1, 6); ctx.fillStyle = '#d94b5a'; ctx.fillRect(X + 1, Y - 22 + Math.round(Math.sin(time / 300)), 4, 2) }
+  else if (d.t == 'giant') { const s = d.s; ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(X, Y, 9 * s, 3 * s, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#efe4c8'; ctx.fillRect(Math.round(X - 3 * s), Math.round(Y - 14 * s), Math.round(6 * s), Math.round(14 * s)); ctx.fillStyle = '#d8ccb0'; ctx.fillRect(Math.round(X + 1 * s), Math.round(Y - 14 * s), Math.round(2 * s), Math.round(14 * s)); ctx.fillStyle = '#222034'; ctx.beginPath(); ctx.ellipse(X, Y - 15 * s, 13 * s, 7 * s, 0, Math.PI, 0); ctx.fill(); ctx.fillStyle = d.c; ctx.beginPath(); ctx.ellipse(X, Y - 15 * s, 12 * s, 6 * s, 0, Math.PI, 0); ctx.fill(); ctx.fillStyle = '#fff4dc'; ctx.fillRect(Math.round(X - 6 * s), Math.round(Y - 18 * s), 2, 2); ctx.fillRect(Math.round(X + 3 * s), Math.round(Y - 19 * s), 2, 2); ctx.fillRect(Math.round(X - 1 * s), Math.round(Y - 20 * s), 2, 1) }
+  else if (d.t == 'sign') { ctx.fillStyle = '#4a3220'; ctx.fillRect(X - 1, Y - 10, 2, 10); ctx.fillStyle = '#222034'; ctx.fillRect(X - 7, Y - 15, 14, 7); ctx.fillStyle = '#a0703c'; ctx.fillRect(X - 6, Y - 14, 12, 5); ctx.fillStyle = '#6b4423'; ctx.fillRect(X - 4, Y - 12, 8, 1) }
+}
+function drawStone(st, time) { const X = Math.round(st.x), Y = Math.round(st.y), gl = .5 + .5 * Math.sin(time / 260 + st.x); ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(X - 6, Y, 12, 2); ctx.fillStyle = '#222034'; ctx.fillRect(X - 5, Y - 16, 10, 16); ctx.fillStyle = '#7d7a8c'; ctx.fillRect(X - 4, Y - 15, 8, 15); ctx.fillStyle = '#9c99ab'; ctx.fillRect(X - 4, Y - 15, 8, 2); ctx.globalAlpha = st.read ? .4 : gl; ctx.fillStyle = '#7dffb0'; ctx.fillRect(X - 1, Y - 12, 2, 6); ctx.fillRect(X - 3, Y - 10, 6, 1); ctx.globalAlpha = 1; if (!st.read) { ctx.globalAlpha = .3 * gl; ctx.fillStyle = '#7dffb0'; ctx.beginPath(); ctx.arc(X, Y - 9, 10, 0, 7); ctx.fill(); ctx.globalAlpha = 1 } }
+function drawCoin(c, time) { const X = Math.round(c.x), Y = Math.round(c.y - c.z), w = Math.abs(Math.cos(time / 150 + c.x)) > .5 ? 4 : 2; ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(Math.round(c.x) - 2, Math.round(c.y) + 1, 4, 1); ctx.fillStyle = '#7a5a10'; ctx.fillRect(X - w / 2 - 1, Y - 3, w + 2, 6); ctx.fillStyle = '#ffd84a'; ctx.fillRect(X - w / 2, Y - 2, w, 4); ctx.fillStyle = '#fff3b0'; ctx.fillRect(X - w / 2, Y - 2, 1, 2) }
+draw = function (time) {
+  const L = [];
+  if (player) {
+    for (const f of fires) L.push({ y: f.y + 3, d: () => drawFire(f, time) });
+    for (const d of decor) L.push({ y: d.y, d: () => drawDecor(d, time) });
+    for (const st of stones) L.push({ y: st.y, d: () => drawStone(st, time) });
+    for (const c of coinDrops) L.push({ y: c.y, d: () => drawCoin(c, time) });
+    if (pet) L.push({ y: pet.y + (pet.k == 'owl' || pet.k == 'firefly' ? 20 : 0), d: () => drawPet(time) });
+  }
+  MFX.drawList = L;
+  _draw(time);
+  if (!player || !ground) return;
+  // HUD: coins + pet + shield
+  const hs = Math.max(2, sc); ctx.setTransform(hs, 0, 0, hs, 0, 0);
+  ctx.font = '12px "Pixelify Sans",sans-serif'; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
+  const y0 = ups ? 46 : 34; ctx.fillStyle = '#7a5a10'; ctx.fillRect(5, y0 + 1, 8, 9); ctx.fillStyle = '#ffd84a'; ctx.fillRect(6, y0 + 2, 6, 7); ctx.fillStyle = '#0a140e'; ctx.fillText(META.coins, 17, y0 + 1); ctx.fillStyle = '#ffe27a'; ctx.fillText(META.coins, 16, y0);
+  if (shield) { ctx.fillStyle = '#7dd3fc'; ctx.fillText('🛡', 5, y0 + 13) }
+};
+
 img.onload=()=>{buildAlt();buildBiomes();level=1;gen();resize();titleCard();requestAnimationFrame(loop)};
 }
 
