@@ -36,6 +36,7 @@
           sb.auth.onAuthStateChange(async (ev, session) => {
             if (ev === "SIGNED_IN" && session) await this.loadRemote(session.user);
             if (ev === "SIGNED_OUT") { D.signOutLocal(); this.emit(); }
+            if (ev === "PASSWORD_RECOVERY") this.recovering = true, this.emit(), this.onRecovery && this.onRecovery();
           });
         } catch (e) { console.error("Supabase failed to load; falling back to demo accounts", e); this.mode = "demo"; }
       }
@@ -59,6 +60,7 @@
     },
     async signIn({ email, password }) { const { error } = await sb.auth.signInWithPassword({ email, password }); if (error) throw error; },
     async google() { const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } }); if (error) throw error; },
+    async updatePassword(password) { const { error } = await sb.auth.updateUser({ password }); if (error) throw error; this.recovering = false; },
     async resetPassword(email) { const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }); if (error) throw error; },
 
     async loadRemote(user) {
@@ -69,8 +71,10 @@
       // debounced save of progress whenever it changes
       let t = 0;
       D.sync = me => { clearTimeout(t); t = setTimeout(() => {
-        sb.from("player_progress").upsert({ user_id: user.id, stats: me, updated_at: new Date().toISOString() });
-        sb.from("profiles").update({ nickname: me.name, cause: me.cause }).eq("id", user.id);
+        // (supabase-js only sends a request once it is awaited / .then()'d)
+        sb.from("player_progress").upsert({ user_id: user.id, stats: me, updated_at: new Date().toISOString() }).then(r => r.error && console.warn("Progress save failed", r.error));
+        const nick = (me.name || "Player").slice(0, 18);
+        if (nick.length >= 2) sb.from("profiles").update({ nickname: nick, cause: me.cause }).eq("id", user.id).then(r => r.error && console.warn("Profile save failed", r.error));
       }, 1500); };
       this.emit();
     },

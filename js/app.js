@@ -301,9 +301,15 @@
   $("#authTabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; renderAuth(); } });
   document.addEventListener("click", e => { const b = e.target.closest("[data-auth]"); if (b) openAuth(b.dataset.auth); });
 
+  A.onRecovery = () => { tab = "newpass"; renderAuth(); $("#authModal").classList.add("open"); };
   function renderAuth() {
     $$("#authTabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
     const real = A.mode === "supabase", f = $("#authForm");
+    if (tab === "newpass") {
+      $("#authTitle").textContent = "Choose a new password";
+      f.innerHTML = `<label class="lbl" for="aNew">New password (8+ characters)</label><input class="field" id="aNew" type="password" minlength="8" required autocomplete="new-password"><div class="err" id="aErr"></div><button class="btn btn-primary" style="width:100%;margin-top:6px" type="submit">Save password</button>`;
+      return;
+    }
     $("#authTitle").textContent = tab === "signup" ? "Create your account" : "Welcome back";
     if (tab === "signup" && A.blocked()) {
       f.innerHTML = `<div class="panel" style="margin-top:8px"><p class="note" style="margin:0">Accounts are for players aged 13 and up. You can still play every game, and your progress is saved on this device.</p></div><button type="button" class="btn btn-primary" style="width:100%;margin-top:12px" data-close>Keep playing</button>`;
@@ -316,14 +322,14 @@
         ${birthFields()}
         <div class="err" id="aErr"></div>
         <button class="btn btn-primary" style="width:100%;margin-top:6px" type="submit">Create account</button>
-        ${real ? `<div class="divider">or</div><button type="button" class="btn btn-google" id="aGoogle">Continue with Google</button>` : `<p class="note warn" style="font-size:12px;margin-top:10px">Prototype: accounts are saved on this device until the database is switched on. No email or password is needed yet.</p>`}`;
+        ${real ? (C.supabase.google ? `<div class="divider">or</div><button type="button" class="btn btn-google" id="aGoogle">Continue with Google</button>` : `<p class="note" style="font-size:12px;margin-top:10px">We'll email you a link to confirm your address.</p>`) : `<p class="note warn" style="font-size:12px;margin-top:10px">Prototype: accounts are saved on this device until the database is switched on. No email or password is needed yet.</p>`}`;
     } else if (real) {
       f.innerHTML = `<label class="lbl" for="aEmail">Email</label><input class="field" id="aEmail" type="email" required autocomplete="email">
         <label class="lbl" for="aPass">Password</label><input class="field" id="aPass" type="password" required autocomplete="current-password">
         <div class="err" id="aErr"></div>
         <button class="btn btn-primary" style="width:100%;margin-top:6px" type="submit">Sign in</button>
         <button type="button" class="btn btn-ghost btn-sm" id="aForgot" style="margin-top:8px">Forgot password?</button>
-        <div class="divider">or</div><button type="button" class="btn btn-google" id="aGoogle">Continue with Google</button>`;
+        ${C.supabase.google ? `<div class="divider">or</div><button type="button" class="btn btn-google" id="aGoogle">Continue with Google</button>` : ""}`;
     } else {
       const list = A.deviceAccounts();
       f.innerHTML = list.length ? `<p class="note">Accounts on this device:</p><div class="acct-list">${list.map(a => `<button type="button" class="btn btn-ghost" style="justify-content:flex-start" data-switch="${esc(a.id)}">🌿 ${esc(a.name)}</button>`).join("")}</div>`
@@ -349,6 +355,7 @@
     e.preventDefault();
     const err = $("#aErr"), btn = e.target.querySelector("[type=submit]");
     try {
+      if (tab === "newpass") { btn.disabled = true; await A.updatePassword($("#aNew").value); closeAuth(); toast("Password updated. You're signed in."); return; }
       if (tab === "signup") {
         const nick = $("#aNick").value.trim();
         if (nick.length < 2) { err.textContent = "Pick a nickname with at least 2 characters."; return; }
