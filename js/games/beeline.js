@@ -97,7 +97,7 @@
         }
       });
       function die(why) {
-        over = true; overAt = performance.now(); fx.shake(10); fx.flash("#ef4444");
+        over = true; overAt = performance.now(); GG.sfx("crash"); fx.shake(10); fx.flash("#ef4444");
         body.forEach(b => fx.burst({ x: cx(b), y: cy(b), n: 3, c: ["#facc15", "#1c1917", "#fff"], sp: 120, life: 0.7, size: 2.5 }));
         if (score > best) { best = score; GG.store.set("bestBee", best); }
         api.over(score);
@@ -117,7 +117,7 @@
               const fi = food.findIndex(f => f.x === h.x && f.y === h.y);
               if (fi >= 0) {
                 const f = food.splice(fi, 1)[0], pts = f.gold ? 30 : 10; score += pts; if (f.gold) golds++;
-                fx.burst({ x: cx(h), y: cy(h), n: 14, c: [f.col[0], f.col[1], "#fde047"], sp: 110, life: 0.6, shape: "leaf", size: 3 });
+                GG.sfx("pop", { pitch: 0.9 + Math.random() * 0.3 }); fx.burst({ x: cx(h), y: cy(h), n: 14, c: [f.col[0], f.col[1], "#fde047"], sp: 110, life: 0.6, shape: "leaf", size: 3 });
                 fx.text(cx(h), cy(h) - 12, "+" + pts, f.gold ? "#fde047" : "#fff", f.gold ? 20 : 15);
                 speed = Math.max(0.07, 0.17 - body.length * 0.0022);
                 addFood(); if (food.length < 3) addFood();

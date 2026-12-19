@@ -62,6 +62,16 @@
   ].map(([id, icon, title, desc, test]) => ({ id, icon, title, desc, test }));
   function total(o) { return Object.values(o || {}).reduce((a, b) => a + b, 0); }
 
+  /* ---- per-game saves ----
+   * Each game keeps its own progress in localStorage (va_overgrowth, va_trailrover, mf_best, ...).
+   * We copy those into the player's profile (me.saves) so progress belongs to the account:
+   * it follows you when you sign in on another device and is swapped out when someone else signs in. */
+  const SITE_KEYS = /^va_(mode2|account|me:|audio|agegate)/;
+  const isGameKey = k => (k.startsWith("va_") && !SITE_KEYS.test(k)) || k.startsWith("mf_");
+  function captureSaves() { const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && isGameKey(k)) o[k] = localStorage.getItem(k); } } catch (e) {} return o; }
+  function restoreSaves(saves) { try { const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && isGameKey(k)) ks.push(k); } ks.forEach(k => localStorage.removeItem(k)); Object.entries(saves || {}).forEach(([k, v]) => { if (isGameKey(k)) localStorage.setItem(k, v); }); } catch (e) {} }
+  const sameSaves = (a, b) => JSON.stringify(a || {}) === JSON.stringify(b || {});
+
   const fresh = (name = "Guest") => ({ id: "guest", name, cause: "giving-green-fund", causePicked: false, impressions: 0, donated: 0, plays: {}, best: {}, xp: 0, playSeconds: 0, achievements: {}, joined: Date.now() });
 
   class LocalProvider {
@@ -81,18 +91,23 @@
     // ---- accounts ----
     signedIn() { return !!this.account; }
     // Called by auth.js after sign-in or sign-up. Guest progress carries over the first time.
+    // Snapshot the games' saves into the current profile (call after a game closes).
+    saveGames() { const s = captureSaves(); if (!sameSaves(s, this.me.saves)) { this.me.saves = s; this.emit(); } }
     useAccount(acc, remote) {
+      this.me.saves = captureSaves(); store.set(this.key(), this.me);
       const guest = this.account ? null : this.me;
       this.account = acc; store.set("account", acc);
       let me = Object.assign(fresh(acc.name), store.get(this.key(), {}), remote || {});
       if (guest && total(me.plays) === 0 && total(guest.plays) > 0) {
-        me = Object.assign(me, { plays: guest.plays, best: guest.best, xp: guest.xp, playSeconds: guest.playSeconds, achievements: guest.achievements, impressions: guest.impressions, cause: guest.cause, causePicked: guest.causePicked });
+        me = Object.assign(me, { plays: guest.plays, best: guest.best, xp: guest.xp, playSeconds: guest.playSeconds, achievements: guest.achievements, impressions: guest.impressions, cause: guest.cause, causePicked: guest.causePicked, saves: guest.saves });
         store.del("me:guest");
       }
       me.id = acc.id; me.name = acc.name || me.name;
+      // newest wins: a fresh device with no saves takes the account's; otherwise keep what's here
+      if (me.saves && Object.keys(me.saves).length) restoreSaves(me.saves); else me.saves = captureSaves();
       this.me = me; this.emit();
     }
-    signOutLocal() { this.account = null; store.del("account"); this.me = this.load(); this.emit(); }
+    signOutLocal() { this.me.saves = captureSaves(); store.set(this.key(), this.me); this.account = null; store.del("account"); this.me = this.load(); restoreSaves(this.me.saves || {}); this.emit(); }
 
     // ---- player ----
     setName(n) { this.me.name = (n || "Guest").slice(0, 18); if (this.account) { this.account.name = this.me.name; store.set("account", this.account); } this.emit(); }
@@ -117,7 +132,9 @@
     // ---- derived ----
     level(xp = this.me.xp) { const l = levelOf(xp); return { level: l, into: xp - xpFor(l), need: xpFor(l + 1) - xpFor(l) }; }
     achievements() { return ACH.map(a => Object.assign({}, a, { at: this.me.achievements[a.id] || 0 })); }
-    estRevenue(p) { return p.impressions * rate; }
+    // Real ads aren't serving until AdSense is approved and switched on: until then nobody earns anything.
+    get adsLive() { return C.ads.provider !== "placeholder"; }
+    estRevenue(p) { return p.sample || this.adsLive ? p.impressions * rate : 0; }
     impactOf(p) { return this.estRevenue(p) * C.split.donations + p.donated; }
 
     players() {

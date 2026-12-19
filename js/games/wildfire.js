@@ -89,7 +89,7 @@
       }
       function rain() {
         cloud = null; let n = 0;
-        cells.forEach(k => { if (k.fire > 0) { k.fire = 0; n++; const p = cellXY(k.c, k.r); fx.burst({ x: p.x, y: p.y, n: 10, c: ["#bae6fd", "#e0f2fe", "#94a3b8"], sp: 90, life: 0.6, size: 3, up: 30 }); } });
+        GG.sfx("splash", { pitch: 0.7 }); cells.forEach(k => { if (k.fire > 0) { k.fire = 0; n++; const p = cellXY(k.c, k.r); fx.burst({ x: p.x, y: p.y, n: 10, c: ["#bae6fd", "#e0f2fe", "#94a3b8"], sp: 90, life: 0.6, size: 3, up: 30 }); } });
         putOut += n; score += n * 10; fx.text(W / 2, OY + ROWS * CS / 2, n ? `RAIN! ${n} fires out` : "RAIN!", "#bae6fd", 26); fx.flash("#bae6fd");
       }
       function tap(p) {
@@ -128,15 +128,15 @@
                 const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => at(k.c + a, k.r + b)).filter(n => n && n.state === "tree" && n.fire <= 0);
                 if (nb.length) nb[Math.floor(Math.random() * nb.length)].fire = 0.08;
               }
-              if (k.fire >= 1) { k.state = "ash"; k.fire = 0; k.t = 0; fx.burst({ x: p.x, y: p.y, n: 16, c: ["#fb923c", "#57534e", "#fde047"], sp: 120, life: 0.7, size: 3, up: 30 }); fx.shake(3); }
+              if (k.fire >= 1) { GG.sfx("boom", { pitch: 1.6 }); k.state = "ash"; k.fire = 0; k.t = 0; fx.burst({ x: p.x, y: p.y, n: 16, c: ["#fb923c", "#57534e", "#fde047"], sp: 120, life: 0.7, size: 3, up: 30 }); fx.shake(3); }
             } else if (k.state === "ash" && k.t > 12) { k.state = "sapling"; k.t = 0; }
-            else if (k.state === "sapling" && k.t > 9) { k.state = "tree"; k.t = 0; const p = cellXY(k.c, k.r); fx.burst({ x: p.x, y: p.y, n: 8, c: ["#4ade80", "#86efac"], sp: 60, life: 0.7, shape: "leaf", size: 3, up: 40 }); }
+            else if (k.state === "sapling" && k.t > 9) { GG.sfx("pickup", { gap: 200 }); k.state = "tree"; k.t = 0; const p = cellXY(k.c, k.r); fx.burst({ x: p.x, y: p.y, n: 8, c: ["#4ade80", "#86efac"], sp: 60, life: 0.7, shape: "leaf", size: 3, up: 40 }); }
           }
           for (const sp of splashes) {
             sp.y += 700 * dt;
             if (sp.y >= sp.ty) {
               sp.done = true; const k = sp.cell;
-              fx.burst({ x: sp.x, y: sp.ty, n: 14, c: ["#60a5fa", "#bae6fd", "#e0f2fe"], sp: 140, life: 0.5, size: 2.5, g: 200 });
+              GG.sfx("splash"); fx.burst({ x: sp.x, y: sp.ty, n: 14, c: ["#60a5fa", "#bae6fd", "#e0f2fe"], sp: 140, life: 0.5, size: 2.5, g: 200 });
               if (k.state === "tree" && k.fire > 0) { k.fire -= 0.6; if (k.fire <= 0) { k.fire = 0; putOut++; score += 10; fx.text(sp.x, sp.ty - 30, "+10", "#bae6fd", 16); } }
             }
           }
@@ -146,7 +146,7 @@
           if (cloud) { cloud.x += cloud.vx * dt; cloud.y = 70 + Math.sin(t * 2) * 4; if (cloud.x > W + 60) cloud = null; }
           const total = score + Math.floor(time);
           api.score(total);
-          if (health() < 0.4) { over = true; overAt = performance.now(); if (total > best) { best = total; GG.store.set("bestFire", best); } api.over(total); fx.flash("#ef4444"); }
+          if (health() < 0.4) { over = true; overAt = performance.now(); GG.sfx("lose"); if (total > best) { best = total; GG.store.set("bestFire", best); } api.over(total); fx.flash("#ef4444"); }
         }
         // draw
         fx.begin(ctx, dt);

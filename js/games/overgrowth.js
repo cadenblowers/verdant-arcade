@@ -207,7 +207,7 @@
   /* ---------------- tiny synth ---------------- */
   function Sfx(save) {
     let ac = null, last = {};
-    const ok = () => { if (!save.sound) return null; if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } } if (ac.state === "suspended") ac.resume(); return ac; };
+    const ok = () => { if (!save.sound || (GG.audio && !GG.audio.pref.sfx)) return null; if (GG.audio) return (ac = GG.audio.ctx()); if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } } if (ac.state === "suspended") ac.resume(); return ac; };
     function tone(f, d, type = "sine", v = 0.05, f2 = null, key = null, gap = 0.04) {
       const a = ok(); if (!a) return; const n = a.currentTime;
       if (key) { if (last[key] && n - last[key] < gap) return; last[key] = n; }

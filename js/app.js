@@ -78,7 +78,7 @@
       stat("Donation share", "90%", "of ad revenue · 10% runs the site", "sun");
     $("#trkStats").innerHTML =
       stat("Total generated", money(T.totalRaised), "ads + direct donations") +
-      stat("Ad revenue received", money(T.adRevenue), T.impressions.toLocaleString() + " ad impressions", "sky") +
+      stat("Ad revenue received", money(T.adRevenue), D.adsLive || D.mode === "sample" ? T.impressions.toLocaleString() + " ad impressions" : "ads aren't live yet", "sky") +
       stat("Operating costs (10%)", money(T.ops), "hosting, domain, licences", "sun") +
       stat("Donated from ads (90%)", money(T.adDonations), money(T.pending) + " awaiting payout", "leaf") +
       stat("Direct donations", money(T.direct), "donor → charity directly", "leaf") +
@@ -139,12 +139,12 @@
       return `<tr class="${p.isMe ? "me" : ""}"><td class="rank ${i < 3 ? "r" + (i + 1) : ""}">${i + 1}</td>
         <td><span class="avatar" style="background:${colors[p.name.length % colors.length]}">${esc(p.name[0] || "?").toUpperCase()}</span>${esc(p.name)}<span class="lvl-tag">Lv ${p.level}</span>${p.isMe ? ' <span class="badge">you</span>' : ""}</td>
         <td class="hide-s" title="${ch.name}">${ch.icon} ${ch.cause}</td>
-        <td class="num">~${money(p.adRevenue)}</td><td class="num">${money(p.donated)}</td>
+        <td class="num">${p.sample || D.adsLive ? "~" + money(p.adRevenue) : "—"}</td><td class="num">${money(p.donated)}</td>
         <td class="num" style="color:var(--leaf);font-weight:600">${money(p.toNature)}</td></tr>`;
     }).join("");
     $$("#lbTable th[data-sort]").forEach(th => th.textContent = th.textContent.replace(/ ▼$/, "") + (th.dataset.sort === sortKey ? " ▼" : ""));
     const me = P.find(p => p.isMe), rank = P.indexOf(me) + 1;
-    $("#meStats").innerHTML = stat("Rank", "#" + rank, "of " + P.length, "sky") + stat("Ad revenue", "~" + money(me.adRevenue), me.impressions + " impressions", "") + stat("To nature", money(me.toNature), "", "leaf");
+    $("#meStats").innerHTML = stat("Rank", "#" + rank, "of " + P.length, "sky") + (D.adsLive || D.mode === "sample" ? stat("Ad revenue", "~" + money(me.adRevenue), me.impressions + " impressions", "") : stat("Ad revenue", "—", "Ads aren't live yet", "")) + stat("To nature", money(me.toNature), "", "leaf");
     $("#nick").value = D.me.name === "Guest" ? "" : D.me.name;
     $("#causeSel").value = D.me.cause;
   }
@@ -213,11 +213,14 @@
     try { screen.orientation && screen.orientation.unlock && screen.orientation.unlock(); } catch (e) {}
     reflow();
   }
+  const sndLabel = () => { $("#sndBtn").textContent = GG.audio.label(); $("#sndBtn").title = GG.audio.title(); };
+  sndLabel(); $("#sndBtn").onclick = () => { GG.audio.cycle(); sndLabel(); toast(GG.audio.title()); };
   $("#fsBtn").onclick = () => $("#player").classList.contains("fs") ? exitFS() : enterFS();
   let fsMoreT = 0;
   $("#fsMore").onclick = () => { const p = $("#player"); p.classList.add("fs-open"); clearTimeout(fsMoreT); fsMoreT = setTimeout(() => p.classList.remove("fs-open"), 5000); };
   ["fullscreenchange", "webkitfullscreenchange"].forEach(ev => document.addEventListener(ev, () => { if (!fsEl() && $("#player").classList.contains("fs")) exitFS(); else reflow(); }));
   window.addEventListener("orientationchange", reflow);
+  window.addEventListener("pagehide", () => D.saveGames());
   window.addEventListener("gamepadconnected", () => { if (current) toast("🎮 Controller connected"); });
 
   /* ---------------- player ---------------- */
@@ -258,6 +261,7 @@
       if (current && secs > 5) { const r = D.recordPlay(current.id, null, secs); if (r.levelUp) levelUp(r.levelUp); }
     }
     $("#player").classList.remove("open"); document.body.style.overflow = "";
+    setTimeout(() => D.saveGames(), 50);
     current = null;
   }
   $("#closePlayer").onclick = () => { closeGame(); history.back(); };
@@ -382,7 +386,7 @@
     $("#pfGuest").style.display = signed ? "none" : "";
     const plays = Object.values(m.plays).reduce((a, b) => a + b, 0), got = D.achievements().filter(a => a.at).length;
     $("#pfStats").innerHTML = stat("Games played", plays.toLocaleString(), "", "sky") + stat("Time played", fmtTime(m.playSeconds), "", "") +
-      stat("Badges", `${got} / ${D.achievements().length}`, "", "sun") + stat("Your ad revenue", "~" + money(D.estRevenue(m)), m.impressions.toLocaleString() + " impressions", "") +
+      stat("Badges", `${got} / ${D.achievements().length}`, "", "sun") + (D.adsLive ? stat("Your ad revenue", "~" + money(D.estRevenue(m)), m.impressions.toLocaleString() + " impressions", "") : stat("Your ad revenue", "—", "Ads aren't live yet: waiting on Google AdSense approval", "")) +
       stat("Sent to nature", money(D.impactOf(m)), charity(m.cause).icon + " " + charity(m.cause).name, "leaf");
     $("#pfGames").innerHTML = GG.games.map(g => `<div class="panel gstat card" data-play="${g.id}"><canvas data-thumb="${g.id}"></canvas><div style="min-width:0"><div class="note" style="margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(g.title)}</div><b>${m.best[g.id] ? m.best[g.id].toLocaleString() : "—"}</b><div class="note" style="margin:0;font-size:12px">${m.plays[g.id] || 0} play${(m.plays[g.id] || 0) === 1 ? "" : "s"}</div></div></div>`).join("");
     $$("#pfGames canvas[data-thumb]").forEach(bindThumb);

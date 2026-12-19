@@ -60,7 +60,7 @@
         if (over || cool > 0) return;
         const r = T[cur][1], x = U.clamp(aim, L + r, R - r);
         balls.push({ id: id++, x, y: TOP - 18, px: x, py: TOP - 20, t: cur, age: 0, rot: 0 });
-        cur = next; next = rollNext(); cool = 0.55;
+        cur = next; next = rollNext(); cool = 0.55; GG.sfx("pop", { pitch: 0.8 });
       }
       const offPtr = GG.pointer(canvas, api, {
         down(p) { if (over) { if (overT > 0.8) reset(); return; } ptrDown = true; aim = p.x; },
@@ -94,7 +94,7 @@
       function merge(a, b) {
         a.dead = b.dead = true;
         const x = (a.x + b.x) / 2, y = (a.y + b.y) / 2, t = a.t;
-        combo = comboT > 0 ? combo + 1 : 1; comboT = 0.6;
+        combo = comboT > 0 ? combo + 1 : 1; comboT = 0.6; GG.sfx("merge", { pitch: Math.pow(1.12, t), gap: 30 });
         const pts = PTS[t] * 2 * combo; score += pts; api.score(score);
         fx.burst({ x, y, n: 10 + t * 3, c: [T[t][2], "#fff", T[Math.min(10, t + 1)][2]], sp: 120 + t * 20, life: 0.6, shape: "leaf" });
         fx.text(x, y - 10, `+${pts}${combo > 1 ? ` ×${combo}` : ""}`, "#fde047", 16 + Math.min(10, t * 2));
@@ -115,7 +115,7 @@
           for (let i = 0; i < 4; i++) physics(dt / 4);
           const high = balls.some(b => b.age > 1 && b.y - T[b.t][1] < LINE);
           dangerT = high ? dangerT + dt : Math.max(0, dangerT - dt * 2);
-          if (dangerT > 2.2) { over = true; overT = 0; if (score > best) { best = score; localStorage.setItem("va_bestSeedDrop", best); } api.over(score); }
+          if (dangerT > 2.2) { over = true; overT = 0; GG.sfx("lose"); if (score > best) { best = score; localStorage.setItem("va_bestSeedDrop", best); } api.over(score); }
         } else overT += dt;
         // draw
         fx.begin(ctx, dt);

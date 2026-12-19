@@ -174,7 +174,7 @@
       function mk(team, type, x, y) {
         const d = team === "g" || type === "base" || type === "gatherer" ? DEF[type] : ENEMY[type];
         const o = { id: uid++, team, type, x, y, hp: d.hp, max: d.hp, sp: d.sp, range: d.range, dmg: d.dmg, rate: d.rate, r: d.r, cd: 0, target: null, order: null, carry: 0, gT: 0, hitT: 0, atkT: 0, face: team === "g" ? 1 : -1, moving: false };
-        if (type === "base") bases.push(o); else { units.push(o); fx.burst({ x, y, n: 10, c: team === "g" ? ["#86efac", "#4ade80"] : ["#78716c", "#a8a29e"], sp: 70, life: 0.5, size: 3, shape: team === "g" ? "leaf" : "circle" }); }
+        if (type === "base") bases.push(o); else { units.push(o); if (team === "g") GG.sfx("build"); fx.burst({ x, y, n: 10, c: team === "g" ? ["#86efac", "#4ade80"] : ["#78716c", "#a8a29e"], sp: 70, life: 0.5, size: 3, shape: team === "g" ? "leaf" : "circle" }); }
         return o;
       }
       function reset() {
@@ -262,7 +262,7 @@
         if (o.cd <= 0) {
           o.cd = o.rate; o.atkT = 0.2;
           if (o.range > 30) shots.push({ x: o.x, y: o.y - 8, t, dmg: o.dmg, team: o.team, base: o.type === "base" });
-          else { t.hp -= o.dmg; t.hitT = 0.08; fx.burst({ x: (t.x + o.x) / 2, y: (t.y + o.y) / 2, n: 5, c: ["#fff", "#fde68a"], sp: 120, life: 0.2, shape: "spark", size: 2 }); }
+          else { t.hp -= o.dmg; t.hitT = 0.08; GG.sfx("hit", { gap: 90 }); fx.burst({ x: (t.x + o.x) / 2, y: (t.y + o.y) / 2, n: 5, c: ["#fff", "#fde68a"], sp: 120, life: 0.2, shape: "spark", size: 2 }); }
         }
         return true;
       }
@@ -306,14 +306,14 @@
             if (u.hp > 0) return true;
             if (u.team === "e") kills++;
             sel.delete(u);
-            fx.burst({ x: u.x, y: u.y, n: 14, c: u.team === "g" ? ["#4ade80", "#86efac", "#a16207"] : ["#57534e", "#a8a29e", "#f97316"], sp: 140, life: 0.6, size: 3, shape: u.team === "g" ? "leaf" : "circle", g: 120 });
+            GG.sfx("pop", { gap: 80 }); fx.burst({ x: u.x, y: u.y, n: 14, c: u.team === "g" ? ["#4ade80", "#86efac", "#a16207"] : ["#57534e", "#a8a29e", "#f97316"], sp: 140, life: 0.6, size: 3, shape: u.team === "g" ? "leaf" : "circle", g: 120 });
             return false;
           });
           bases.forEach(b => { if (b.team === "e" && Math.random() < 0.3) fx.burst({ x: b.x + (Math.random() < 0.5 ? -20 : 15), y: b.y - 64, n: 1, c: "rgba(87,83,78,.45)", sp: 15, life: 2, size: 10, up: 25, drag: 0.97 }); });
           const score = kills * 15 + Math.floor(time);
           api.score(score);
-          if (bases[1].hp <= 0) { over = true; won = true; fx.burst({ x: bases[1].x, y: bases[1].y, n: 60, c: ["#f97316", "#fde047", "#57534e"], sp: 260, life: 1, size: 5, glow: true }); fx.shake(14); api.over(score + 1000); }
-          else if (bases[0].hp <= 0) { over = true; fx.shake(14); api.over(score); }
+          if (bases[1].hp <= 0) { over = true; won = true; GG.sfx("win"); fx.burst({ x: bases[1].x, y: bases[1].y, n: 60, c: ["#f97316", "#fde047", "#57534e"], sp: 260, life: 1, size: 5, glow: true }); fx.shake(14); api.over(score + 1000); }
+          else if (bases[0].hp <= 0) { over = true; GG.sfx("lose"); fx.shake(14); api.over(score); }
         }
         // draw
         fx.begin(ctx, dt);

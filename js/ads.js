@@ -26,7 +26,7 @@
         el.setAttribute("data-ad-done", "1");
         const type = el.getAttribute("data-ad");
         (A.provider === "adsense" ? adsense : placeholder)(el, type);
-        GG.data.recordImpression(1);
+        if (A.provider === "adsense") GG.data.recordImpression(1);
       });
     },
 
@@ -41,7 +41,7 @@
         <div class="note">Ads keep every game free. 90% of what they earn funds nature.</div>
         <button class="btn btn-ghost btn-sm" disabled>Starting in ${t}…</button></div>`;
       stageEl.appendChild(box);
-      GG.data.recordImpression(1);
+      if (A.provider === "adsense") GG.data.recordImpression(1);
       const btn = box.querySelector("button");
       const iv = setInterval(() => {
         t--;

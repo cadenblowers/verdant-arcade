@@ -113,7 +113,7 @@
     if (G.waveT > 0) { bonus = Math.round(G.waveT * 2); G.gold += bonus; }
     const groups = G.waves[G.wave];
     groups.forEach(gr => { for (let i = 0; i < gr.n; i++) G.spawnQ.push({ t: G.t + gr.at + i * gr.gap, type: gr.type, path: gr.path }); });
-    G.wave++; G.waveT = G.wave < G.waves.length ? 26 : -1;
+    G.wave++; G.waveT = G.wave < G.waves.length ? 26 : -1; if (GG.sfx) GG.sfx("roar");
     return bonus;
   }
   function spawn(G, type, pi) {
@@ -125,7 +125,7 @@
     if (e.dead) return;
     const red = kind === "phys" ? e.d.armor : kind === "magic" ? e.d.mr : 0;
     const d = amt * (1 - red); e.hp -= d; e.flash = 0.08;
-    if (e.hp <= 0) { e.dead = true; G.gold += Math.round(e.d.gold * 1.35); G.kills++; G.fx.push({ k: "pop", x: e.x, y: e.y, t: 0, c: e.d.boss ? 2 : 1 }); heroXp(G, e.d.gold); }
+    if (e.hp <= 0) { if (GG.sfx) GG.sfx("pop", { gap: 70, pitch: 0.8 + Math.random() * 0.4 }); e.dead = true; G.gold += Math.round(e.d.gold * 1.35); G.kills++; G.fx.push({ k: "pop", x: e.x, y: e.y, t: 0, c: e.d.boss ? 2 : 1 }); heroXp(G, e.d.gold); }
   }
   function heroXp(G, n) { const h = G.hero; if (h.lvl >= 5) return; h.xp += n; const need = 40 + h.lvl * 50; if (h.xp >= need) { h.xp -= need; h.lvl++; h.mhp += 60; h.hp = h.mhp; h.dmg = [h.dmg[0] + 5, h.dmg[1] + 6]; G.fx.push({ k: "txt", x: h.x, y: h.y - 30, s: "Level up!", c: "#fde047", t: 0 }); } }
   const tstat = (tw, key) => { const T = TOWERS[tw.type]; if (tw.spec) { const s = T.spec[tw.spec]; return s[key] != null ? s[key] : Array.isArray(T[key]) ? T[key][2] : T[key]; } return Array.isArray(T[key]) ? T[key][tw.lvl - 1] : T[key]; };
@@ -137,7 +137,7 @@
   function towerRange(G, tw) { return tstat(tw, "range") + (tw.type === "archer" && G.meta.archer ? 10 : 0); }
   function build(G, pad, type) {
     const c = TOWERS[type].cost[0]; if (pad.tower || G.gold < c) return false;
-    G.gold -= c; pad.tower = { type, lvl: 1, spec: null, cd: 0.4, spent: c, x: pad.x, y: pad.y, aim: 0, fireT: 0 };
+    if (GG.sfx) GG.sfx("build"); G.gold -= c; pad.tower = { type, lvl: 1, spec: null, cd: 0.4, spent: c, x: pad.x, y: pad.y, aim: 0, fireT: 0 };
     if (type === "den") setupDen(G, pad);
     G.fx.push({ k: "build", x: pad.x, y: pad.y, t: 0 });
     return true;
@@ -168,7 +168,7 @@
     const sp = G.spells[i]; if (sp.cd > 0) return false;
     if (sp.id === "rain") { const n = 6 + (G.meta.rain ? 2 : 0); for (let k = 0; k < n; k++) G.shots.push({ k: "rain", x: x + rnd(-45, 45), y: y + rnd(-35, 35), t: -k * 0.12, dmg: 38 * (1 + G.si * 0.12), done: false }); }
     else { const n = nearest(G.paths, x, y); for (let k = 0; k < 3; k++) G.soldiers.push({ owner: null, kind: "sapling", temp: 20, x: n.x + rnd(-20, 20), y: n.y - 30, rx: n.x + (k - 1) * 16, ry: n.y + rnd(-6, 6), hp: 140, mhp: 140, dmg: [7, 11], armor: 0.1, rate: 1, cd: 0, target: null, dead: false, respawn: 0, speed: 70, r: 9 }); }
-    sp.cd = sp.max; return true;
+    sp.cd = sp.max; if (GG.sfx) GG.sfx(sp.id === "rain" ? "magic" : "build"); return true;
   }
   function moveHero(G, x, y) { const h = G.hero; if (h.dead) return; const n = nearest(G.paths, x, y); h.tx = n.d < 120 ? n.x : x; h.ty = n.d < 120 ? n.y : y; h.target = null; h.moving = true; }
   function inRange(e, x, y, r) { return (e.x - x) ** 2 + (e.y - y) ** 2 <= r * r; }
@@ -192,7 +192,7 @@
       if (e.frozen > 0) continue;
       e.s += e.d.sp * (1 - e.slow) * dt;
       const p = G.paths[e.pi];
-      if (e.s >= p.total) { e.dead = true; G.lives -= e.d.lives; G.fx.push({ k: "leak", t: 0 }); if (G.lives <= 0) { G.lives = 0; G.over = "lose"; } continue; }
+      if (e.s >= p.total) { e.dead = true; G.lives -= e.d.lives; G.fx.push({ k: "leak", t: 0 }); if (GG.sfx) GG.sfx("hurt"); if (G.lives <= 0) { G.lives = 0; G.over = "lose"; } continue; }
       const q = posAt(p, e.s); e.x = q.x - Math.sin(q.a) * e.off; e.y = q.y + Math.cos(q.a) * e.off; e.dir = Math.cos(q.a) >= 0 ? 1 : -1;
     }
     // soldiers + hero (melee units)
@@ -235,10 +235,10 @@
       const dmg = towerDmg(G, tw);
       if (tw.type === "archer") {
         if (tw.spec === "pine") { const crit = Math.random() < 0.15; damage(G, tgt, dmg * (crit ? 3 : 1), "phys"); G.fx.push({ k: "beam", x1: tw.x, y1: tw.y - 34, x2: tgt.x, y2: tgt.y, t: 0, c: crit ? "#fde047" : "#d9f99d" }); if (crit) G.fx.push({ k: "txt", x: tgt.x, y: tgt.y - 20, s: "CRIT!", c: "#fde047", t: 0 }); }
-        else G.shots.push({ k: "arrow", x: tw.x, y: tw.y - 30, tgt, dmg, sp: 560, kind: "phys", thorn: tw.spec === "storm" });
+        else { if (GG.sfx) GG.sfx("arrow", { gap: 60 }); } if (tw.spec !== "pine") G.shots.push({ k: "arrow", x: tw.x, y: tw.y - 30, tgt, dmg, sp: 560, kind: "phys", thorn: tw.spec === "storm" });
       } else if (tw.type === "mist") {
-        if (tw.spec === "stormfern") { let cur = tgt; const used = new Set(), pts = [[tw.x, tw.y - 36]]; let d = dmg; for (let c = 0; c <= 4 && cur; c++) { used.add(cur); pts.push([cur.x, cur.y]); damage(G, cur, d, "magic"); d *= 0.85; let nx = null, nd = 110; for (const e of G.enemies) if (!e.dead && !used.has(e)) { const dd = Math.hypot(e.x - cur.x, e.y - cur.y); if (dd < nd) { nd = dd; nx = e; } } cur = nx; } G.fx.push({ k: "bolt", pts, t: 0 }); }
-        else { G.shots.push({ k: "orb", x: tw.x, y: tw.y - 36, tgt, dmg, sp: 300, kind: "magic", slow: 0.3 + (G.meta.mist ? 0.15 : 0) }); if (tw.spec === "lotus") { tw.fz = (tw.fz || 0) + 1; if (tw.fz % 3 === 0) { G.fx.push({ k: "frost", x: tgt.x, y: tgt.y, t: 0 }); G.enemies.forEach(e => { if (!e.dead && inRange(e, tgt.x, tgt.y, 60)) { e.frozen = 1.3; damage(G, e, 30, "magic"); } }); } } }
+        if (tw.spec === "stormfern") { let cur = tgt; const used = new Set(), pts = [[tw.x, tw.y - 36]]; let d = dmg; for (let c = 0; c <= 4 && cur; c++) { used.add(cur); pts.push([cur.x, cur.y]); damage(G, cur, d, "magic"); d *= 0.85; let nx = null, nd = 110; for (const e of G.enemies) if (!e.dead && !used.has(e)) { const dd = Math.hypot(e.x - cur.x, e.y - cur.y); if (dd < nd) { nd = dd; nx = e; } } cur = nx; } G.fx.push({ k: "bolt", pts, t: 0 }); if (GG.sfx) GG.sfx("zap"); }
+        else { if (GG.sfx) GG.sfx("magic", { gap: 90 }); G.shots.push({ k: "orb", x: tw.x, y: tw.y - 36, tgt, dmg, sp: 300, kind: "magic", slow: 0.3 + (G.meta.mist ? 0.15 : 0) }); if (tw.spec === "lotus") { tw.fz = (tw.fz || 0) + 1; if (tw.fz % 3 === 0) { G.fx.push({ k: "frost", x: tgt.x, y: tgt.y, t: 0 }); G.enemies.forEach(e => { if (!e.dead && inRange(e, tgt.x, tgt.y, 60)) { e.frozen = 1.3; damage(G, e, 30, "magic"); } }); } } }
       } else if (tw.type === "oak") {
         const aoe = tstat(tw, "aoe") * (G.meta.oak ? 1.2 : 1), bombs = tw.spec === "cluster" ? 4 : 1;
         for (let b = 0; b < bombs; b++) { const lead = tgt.d.sp * (1 - tgt.slow) * 1.0, q = posAt(G.paths[tgt.pi], tgt.s + (tgt.block || tgt.frozen > 0 ? 0 : lead)); G.shots.push({ k: "boulder", x0: tw.x, y0: tw.y - 30, x: tw.x, y: tw.y, tx: q.x + (bombs > 1 ? rnd(-40, 40) : 0), ty: q.y + (bombs > 1 ? rnd(-30, 30) : 0), t: -b * 0.12, dur: 1, dmg, aoe, kind: "phys", big: tw.spec === "mortar" }); }
@@ -254,7 +254,7 @@
       } else if (sh.k === "boulder") {
         sh.t += dt; if (sh.t < 0) continue; const f = Math.min(1, sh.t / sh.dur);
         sh.x = sh.x0 + (sh.tx - sh.x0) * f; sh.y = sh.y0 + (sh.ty - sh.y0) * f - Math.sin(f * Math.PI) * 90;
-        if (f >= 1) { sh.done = true; G.fx.push({ k: "boom", x: sh.tx, y: sh.ty, t: 0, r: sh.aoe }); G.enemies.forEach(e => { if (!e.dead && !e.d.fly && inRange(e, sh.tx, sh.ty, sh.aoe)) damage(G, e, sh.dmg * (inRange(e, sh.tx, sh.ty, sh.aoe * 0.5) ? 1 : 0.6), "phys"); }); }
+        if (f >= 1) { sh.done = true; if (GG.sfx) GG.sfx("boom", { pitch: 1.4, gap: 80 }); G.fx.push({ k: "boom", x: sh.tx, y: sh.ty, t: 0, r: sh.aoe }); G.enemies.forEach(e => { if (!e.dead && !e.d.fly && inRange(e, sh.tx, sh.ty, sh.aoe)) damage(G, e, sh.dmg * (inRange(e, sh.tx, sh.ty, sh.aoe * 0.5) ? 1 : 0.6), "phys"); }); }
       } else if (sh.k === "rain") {
         sh.t += dt; if (sh.t >= 0.6 && !sh.done) { sh.done = true; G.fx.push({ k: "boom", x: sh.x, y: sh.y, t: 0, r: 55, green: 1 }); G.enemies.forEach(e => { if (!e.dead && inRange(e, sh.x, sh.y, 55)) damage(G, e, sh.dmg, "true"); }); }
       }

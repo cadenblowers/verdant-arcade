@@ -98,14 +98,14 @@
               if (!it.life && Math.random() < 0.08) fx.burst({ x: it.x, y: it.y - 10, n: 1, c: "rgba(224,242,254,.7)", sp: 10, life: 0.8, size: 2, up: 50 });
               if (it.y > NETY - 6 && it.y < NETY + 24 && Math.abs(it.x - px) < (wide > 0 ? 96 : 58)) {
                 it.dead = true;
-                if (it.star) { wide = 8; fx.text(it.x, it.y - 10, "GIANT NET!", "#fde047", 22); fx.burst({ x: it.x, y: NETY, n: 24, c: ["#fde047", "#fff"], sp: 160, life: 0.7, glow: true, size: 3 }); }
-                else if (it.life) { lives--; streak = 0; fx.text(it.x, it.y, "-1 ❤", "#fb7185", 20); fx.shake(8); fx.flash("#ef4444"); }
-                else { streak++; const pts = 10 + Math.min(streak, 10); score += pts; fx.text(it.x, it.y - 10, "+" + pts, "#4ade80", 18); fx.burst({ x: it.x, y: NETY, n: 10, c: ["#e0f2fe", "#bae6fd", "#fff"], sp: 100, life: 0.5, size: 2.5, up: 60 }); }
-              } else if (it.y > H + 10) { it.dead = true; if (!it.life) { reef -= 8; streak = 0; fx.text(it.x, H - 70, "reef −8", "#fbbf24", 16); fx.burst({ x: it.x, y: 600, n: 10, c: ["#a8a29e", "#78716c"], sp: 60, life: 0.8, size: 4, up: 30 }); } }
+                if (it.star) { GG.sfx("star"); wide = 8; fx.text(it.x, it.y - 10, "GIANT NET!", "#fde047", 22); fx.burst({ x: it.x, y: NETY, n: 24, c: ["#fde047", "#fff"], sp: 160, life: 0.7, glow: true, size: 3 }); }
+                else if (it.life) { GG.sfx("hurt"); lives--; streak = 0; fx.text(it.x, it.y, "-1 ❤", "#fb7185", 20); fx.shake(8); fx.flash("#ef4444"); }
+                else { GG.sfx("coin", { pitch: 1 + Math.min(streak, 10) * 0.03 }); streak++; const pts = 10 + Math.min(streak, 10); score += pts; fx.text(it.x, it.y - 10, "+" + pts, "#4ade80", 18); fx.burst({ x: it.x, y: NETY, n: 10, c: ["#e0f2fe", "#bae6fd", "#fff"], sp: 100, life: 0.5, size: 2.5, up: 60 }); }
+              } else if (it.y > H + 10) { it.dead = true; if (!it.life) { GG.sfx("splash"); reef -= 8; streak = 0; fx.text(it.x, H - 70, "reef −8", "#fbbf24", 16); fx.burst({ x: it.x, y: 600, n: 10, c: ["#a8a29e", "#78716c"], sp: 60, life: 0.8, size: 4, up: 30 }); } }
             }
             items = items.filter(i => !i.dead);
             api.score(score);
-            if (lives <= 0 || reef <= 0) { over = true; overAt = performance.now(); api.over(score); }
+            if (lives <= 0 || reef <= 0) { over = true; overAt = performance.now(); GG.sfx("lose"); api.over(score); }
           }
           fx.begin(ctx, dt);
           sea(ctx, t);

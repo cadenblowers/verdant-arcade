@@ -11,6 +11,7 @@
  * ------------------------------------------------------------------ */
 (function () {
   GG.games = [];
+  GG.sfx = GG.sfx || function () {};
   GG.registerGame = g => g.featured ? GG.games.splice(GG.games.filter(x => x.featured).length, 0, g) : GG.games.push(g);
 
   GG.util = {
@@ -209,6 +210,8 @@
       }
     };
     apiRef = api;
+    const mood = game.music || { Action: "action", Strategy: "mystic", Puzzle: "puzzle", Arcade: "calm" }[game.category];
+    if (GG.audio && mood) GG.audio.music(mood);
     let inst = null;
     inst = game.create(canvas, ctx, api);
     return function stop() {
@@ -216,6 +219,7 @@
       window.removeEventListener("keydown", kd); window.removeEventListener("keyup", ku);
       window.removeEventListener("resize", onResize);
       pad.release();
+      if (GG.audio) GG.audio.stop();
       inst && inst.destroy && inst.destroy();
     };
   };

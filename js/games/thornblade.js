@@ -210,7 +210,7 @@
           if (d < 62 + e.r && da < 1.05) {
             const crit = Math.random() < 0.15, dmg = crit ? 2 : 1;
             e.hp -= dmg; e.hit = 0.1; e.kx = Math.cos(ang) * (e.kind === "brute" ? 160 : 300); e.ky = Math.sin(ang) * (e.kind === "brute" ? 160 : 300);
-            fx.burst({ x: e.x, y: e.y, n: 8, c: ["#e9d5ff", "#a78bfa", "#fff"], sp: 220, life: 0.3, shape: "spark", size: 2.5, angle: ang, spread: 1.4 });
+            GG.sfx("slash"); fx.burst({ x: e.x, y: e.y, n: 8, c: ["#e9d5ff", "#a78bfa", "#fff"], sp: 220, life: 0.3, shape: "spark", size: 2.5, angle: ang, spread: 1.4 });
             fx.text(e.x, e.y - e.r - 6, crit ? "CRIT " + dmg : String(dmg), crit ? "#fde047" : "#fff", crit ? 20 : 15);
             hitAny = true;
           }
@@ -219,7 +219,7 @@
         bolts = bolts.filter(b => { const hit = Math.hypot(b.x - p.x, b.y - p.y) < 58; if (hit) fx.burst({ x: b.x, y: b.y, n: 8, c: ["#86efac", "#fff"], sp: 120, life: 0.3, glow: true, size: 2 }); return !hit; });
       }
       function dash() { if (p.dashCd > 0 || over) return; p.dash = 0.16; p.dashCd = 0.9; p.inv = Math.max(p.inv, 0.25); fx.burst({ x: p.x, y: p.y + 10, n: 10, c: "rgba(187,247,208,.6)", sp: 80, life: 0.4, size: 5 }); }
-      function hurt(n) { p.hp -= n; p.inv = 0.7; combo = 0; fx.shake(9); fx.flash("#ef4444"); fx.burst({ x: p.x, y: p.y, n: 12, c: ["#f87171", "#fecaca"], sp: 160, life: 0.4, size: 3 }); }
+      function hurt(n) { GG.sfx("hurt"); p.hp -= n; p.inv = 0.7; combo = 0; fx.shake(9); fx.flash("#ef4444"); fx.burst({ x: p.x, y: p.y, n: 12, c: ["#f87171", "#fecaca"], sp: 160, life: 0.4, size: 3 }); }
 
       const off = GG.pointer(canvas, api, {
         down(pt, e) {
@@ -255,7 +255,7 @@
             e.tx = dx / d; e.ty = dy / d;
             let s = e.sp;
             if (e.kind === "titan") {
-              if (e.cd <= 0) { e.cd = 3.4; shocks.push({ x: e.x, y: e.y + 10, r: 10, hit: false }); fx.shake(7); fx.burst({ x: e.x, y: e.y + 20, n: 20, c: ["#78716c", "#a8a29e", "#65a30d"], sp: 200, life: 0.5, size: 4 }); }
+              if (e.cd <= 0) { e.cd = 3.4; GG.sfx("boom", { pitch: 0.6 }); shocks.push({ x: e.x, y: e.y + 10, r: 10, hit: false }); fx.shake(7); fx.burst({ x: e.x, y: e.y + 20, n: 20, c: ["#78716c", "#a8a29e", "#65a30d"], sp: 200, life: 0.5, size: 4 }); }
               e.kx *= 0.5; e.ky *= 0.5;
             }
             if (e.kind === "spitter") {
@@ -276,22 +276,22 @@
             kills++; combo++; comboT = 2.2;
             if (Math.random() < 0.14) drops.push({ x: e.x, y: e.y, t: 8 });
             const col = e.kind === "brute" ? ["#78716c", "#a8a29e", "#65a30d"] : e.kind === "spitter" ? ["#be185d", "#f472b6", "#4d7c0f"] : ["#7c3aed", "#a78bfa", "#c4b5fd"];
-            fx.burst({ x: e.x, y: e.y, n: 18, c: col, sp: 220, life: 0.6, size: 4 });
+            fx.burst({ x: e.x, y: e.y, n: 18, c: col, sp: 220, life: 0.6, size: 4 }); GG.sfx("pop", { pitch: 0.8 + Math.random() * 0.4 });
             fx.burst({ x: e.x, y: e.y, n: 6, c: ["#4ade80", "#86efac"], sp: 90, life: 1, shape: "leaf", size: 3, g: 80, up: 60 });
             if (combo > 2) fx.text(e.x, e.y - 24, combo + "×", "#fde047", 18 + Math.min(combo, 10));
             if (e.kind === "brute") fx.shake(6);
-            if (e.kind === "titan") { fx.shake(14); fx.flash("#bef264"); fx.text(e.x, e.y - 50, "TITAN DOWN +250", "#bef264", 24); kills += 24; p.hp = Math.min(10, p.hp + 3); }
+            if (e.kind === "titan") { GG.sfx("boom"); fx.shake(14); fx.flash("#bef264"); fx.text(e.x, e.y - 50, "TITAN DOWN +250", "#bef264", 24); kills += 24; p.hp = Math.min(10, p.hp + 3); }
             return false;
           });
           for (const b of bolts) { b.x += b.vx * dt; b.y += b.vy * dt; b.t -= dt; if (Math.random() < 0.5) fx.burst({ x: b.x, y: b.y, n: 1, c: "#f9a8d4", sp: 10, life: 0.3, glow: true, size: 2 }); if (Math.hypot(b.x - p.x, b.y - p.y) < 14 && p.inv <= 0) { hurt(1); b.t = 0; } }
           bolts = bolts.filter(b => b.t > 0);
-          drops = drops.filter(d => { d.t -= dt; if (Math.hypot(d.x - p.x, d.y - p.y) < 24) { p.hp = Math.min(10, p.hp + 2); fx.text(p.x, p.y - 30, "+2 ❤", "#4ade80", 16); fx.burst({ x: p.x, y: p.y, n: 12, c: ["#4ade80", "#bbf7d0"], sp: 90, life: 0.6, glow: true, size: 2.5 }); return false; } return d.t > 0; });
+          drops = drops.filter(d => { d.t -= dt; if (Math.hypot(d.x - p.x, d.y - p.y) < 24) { GG.sfx("pickup"); p.hp = Math.min(10, p.hp + 2); fx.text(p.x, p.y - 30, "+2 ❤", "#4ade80", 16); fx.burst({ x: p.x, y: p.y, n: 12, c: ["#4ade80", "#bbf7d0"], sp: 90, life: 0.6, glow: true, size: 2.5 }); return false; } return d.t > 0; });
           if (!foes.length) { waveT -= dt; if (waveT <= 0) { spawnWave(); waveT = 1.6; } }
           const score = kills * 10 + Math.max(0, wave - 1) * 50;
           api.score(score);
           for (const sk of shocks) { sk.r += 300 * dt; if (!sk.hit && Math.abs(Math.hypot(p.x - sk.x, p.y - sk.y) - sk.r) < 16 && p.inv <= 0 && p.dash <= 0) { sk.hit = true; hurt(2); } }
           shocks = shocks.filter(sk => sk.r < 170);
-          if (p.hp <= 0) { over = true; overAt = performance.now(); api.over(score); }
+          if (p.hp <= 0) { over = true; overAt = performance.now(); GG.sfx("lose"); api.over(score); }
         }
         // draw
         fx.begin(ctx, dt);

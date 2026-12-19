@@ -204,7 +204,7 @@
       const score = () => R ? (R.act - 1) * 12 * 25 + Math.max(0, R.row + 1) * 25 + R.kills * 10 + R.gold + (R.won ? 1500 : 0) : 0;
       function gameOver(won) {
         R.dead = true; R.won = won; meta.best = Math.max(meta.best, score()); if (won) meta.wins++; saveMeta(); saveRun();
-        scene = "over"; focus = 0; overlay = null; api.score(score()); api.over(score());
+        scene = "over"; focus = 0; overlay = null; GG.sfx(won ? "win" : "lose"); api.score(score()); api.over(score());
       }
 
       /* ---------- battle ---------- */
@@ -255,16 +255,16 @@
       function damageEnemy(e, d) {
         if (e.dead) return;
         const ab = Math.min(e.block, d); e.block -= ab; d -= ab;
-        e.hp -= d; e.hurtT = 0.25; const L = layout();
+        e.hp -= d; e.hurtT = 0.25; const L = layout(); GG.sfx(d > 0 ? "hit" : "build", { gap: 60 });
         fx.text(e.x + (Math.random() - 0.5) * 20, e.y - (ART_H[e.art] || 80) * L.s - 10, d > 0 ? String(d) : "Blocked", d > 0 ? "#fff" : "#93c5fd", d >= 15 ? 26 : 20);
         fx.burst({ x: e.x, y: e.y - 40 * L.s, n: 8, c: ["#fca5a5", "#fff"], sp: 160, life: 0.4 });
         if (d >= 12) fx.shake(6);
-        if (e.hp <= 0) { e.dead = true; e.hp = 0; R.kills++; fx.burst({ x: e.x, y: e.y - 30 * L.s, n: 30, c: ["#a8a29e", "#4ade80", "#fde047"], sp: 220, life: 0.8, glow: true }); if (has("fang")) { B.energy++; drawCards(1); } }
+        if (e.hp <= 0) { e.dead = true; e.hp = 0; R.kills++; GG.sfx("pop"); fx.burst({ x: e.x, y: e.y - 30 * L.s, n: 30, c: ["#a8a29e", "#4ade80", "#fde047"], sp: 220, life: 0.8, glow: true }); if (has("fang")) { B.energy++; drawCards(1); } }
       }
       function damageMe(d, pierce) {
         const me = B.me;
         if (!pierce) { const ab = Math.min(me.block, d); me.block -= ab; d -= ab; }
-        R.hp -= d; B.hurtT = 0.3; const L = layout();
+        R.hp -= d; B.hurtT = 0.3; if (d > 0) GG.sfx("hurt"); const L = layout();
         fx.text(L.px, L.groundY - 130 * L.s, d > 0 ? String(d) : "Blocked", d > 0 ? "#f87171" : "#93c5fd", 22);
         if (d > 0) { fx.shake(Math.min(14, 3 + d / 2)); fx.flash("#7f1d1d"); }
         if (R.hp <= 0) { R.hp = 0; B.q = []; B.over = true; setTimeout(() => gameOver(false), 900); }
@@ -291,7 +291,7 @@
         const c = B.hand[hi]; if (!c || !canPlay(c)) { if (c) { pop(null, "Not enough energy", "#fca5a5"); } return false; }
         const d = C[c.id];
         if (d.tg === "enemy" && (!target || target.dead)) target = B.enemies.find(e => !e.dead);
-        B.energy -= cost(c); B.hand.splice(hi, 1);
+        B.energy -= cost(c); B.hand.splice(hi, 1); GG.sfx("card");
         B.dblNext = d.t === "atk" && B.firstAtk; if (d.t === "atk") B.firstAtk = false;
         d.p(G, target, d.v[c.u ? 1 : 0], c.u);
         B.dblNext = false;
@@ -302,7 +302,7 @@
       }
       function checkWin() {
         if (B.over || B.enemies.some(e => !e.dead)) return;
-        B.over = true; setTimeout(() => winBattle(), 700);
+        B.over = true; GG.sfx("win"); setTimeout(() => winBattle(), 700);
       }
       function endTurn() {
         if (B.phase !== "player" || B.over) return;
