@@ -24,7 +24,7 @@ GG.config = {
   // after Google approves the site, and fill in the client + slot ids.
   ads: {
     provider: "placeholder",
-    adsenseClient: "ca-pub-XXXXXXXXXXXXXXXX",
+    adsenseClient: "ca-pub-7594758539279977",
     slots: { leaderboard: "0000000000", rectangle: "0000000000", inline: "0000000000" },
     adBreakSeconds: 4          // placeholder ad shown before a game starts
   },
