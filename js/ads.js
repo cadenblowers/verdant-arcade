@@ -32,13 +32,14 @@
 
     // Short ad break shown before a game starts. With AdSense H5 Games Ads,
     // replace the body with adBreak({type:'start', adBreakDone: done}).
-    adBreak(stageEl, done) {
+    adBreak(stageEl, done, howto = "") {
       const box = document.createElement("div");
       box.className = "adbreak";
       let t = A.adBreakSeconds;
-      box.innerHTML = `<div class="ad"><b>Advertisement</b><span>Ad break · placeholder</span></div>
+      box.innerHTML = `<div class="adbreak-in">${howto}
+        <div class="ad"><b>Advertisement</b><span>Ad break · placeholder</span></div>
         <div class="note">Ads keep every game free. 90% of what they earn funds nature.</div>
-        <button class="btn btn-ghost btn-sm" disabled>Starting in ${t}…</button>`;
+        <button class="btn btn-ghost btn-sm" disabled>Starting in ${t}…</button></div>`;
       stageEl.appendChild(box);
       GG.data.recordImpression(1);
       const btn = box.querySelector("button");

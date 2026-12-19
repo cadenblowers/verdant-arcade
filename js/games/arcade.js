@@ -39,12 +39,13 @@
       for (let k = 0; k < 6; k++) { const bx = 20 + k * 90; ctx.strokeStyle = k % 2 ? "#15803d" : "#166534"; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(bx, 615); for (let s = 1; s <= 8; s++) ctx.lineTo(bx + Math.sin(t * 1.2 + s * 0.6 + k) * s * 2.2, 615 - s * 18); ctx.stroke(); for (let s = 2; s <= 8; s += 2) { ctx.fillStyle = "#22c55e"; ctx.beginPath(); ctx.ellipse(bx + Math.sin(t * 1.2 + s * 0.6 + k) * s * 2.2 + 5, 615 - s * 18, 6, 2.5, 0.6, 0, 7); ctx.fill(); } }
       GG.motes(ctx, W, H, t, 22, "rgb(224,242,254)", { r: 4, a: 0.5, vy: -40, seed: 4 });
     }
-    function sub(ctx, x, t) {
+    function sub(ctx, x, t, nw = 56) {
       const y = 580 + Math.sin(t * 2) * 2;
       // net (above the sub)
-      ctx.strokeStyle = "rgba(226,232,240,.9)"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x - 56, NETY); ctx.quadraticCurveTo(x, NETY + 38, x + 56, NETY); ctx.stroke();
-      ctx.strokeStyle = "rgba(226,232,240,.35)"; ctx.lineWidth = 1; for (let i = -42; i <= 42; i += 12) { ctx.beginPath(); ctx.moveTo(x + i, NETY + 1); ctx.lineTo(x + i * 0.7, NETY + 26 - Math.abs(i) * 0.25); ctx.stroke(); }
-      ctx.fillStyle = "#a16207"; U.rr(ctx, x - 60, NETY - 4, 120, 6, 3); ctx.fill();
+      ctx.strokeStyle = "rgba(226,232,240,.9)"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x - nw, NETY); ctx.quadraticCurveTo(x, NETY + 38, x + nw, NETY); ctx.stroke();
+      if (nw > 60) { GG.light(ctx, x, NETY + 8, nw + 20, "rgb(253,224,71)", 0.18); }
+      ctx.strokeStyle = "rgba(226,232,240,.35)"; ctx.lineWidth = 1; for (let i = -nw + 14; i <= nw - 14; i += 12) { ctx.beginPath(); ctx.moveTo(x + i, NETY + 1); ctx.lineTo(x + i * 0.7, NETY + 26 - Math.abs(i) * 0.25); ctx.stroke(); }
+      ctx.fillStyle = nw > 60 ? "#facc15" : "#a16207"; U.rr(ctx, x - nw - 4, NETY - 4, nw * 2 + 8, 6, 3); ctx.fill();
       ctx.strokeStyle = "#78350f"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - 30, NETY); ctx.lineTo(x - 18, y - 6); ctx.moveTo(x + 30, NETY); ctx.lineTo(x + 18, y - 6); ctx.stroke();
       // submarine
       GG.light(ctx, x + 40, y, 60, "rgb(254,240,138)", 0.15);
@@ -58,6 +59,13 @@
     GG.registerGame({
       id: "reef-rescue", title: "Reef Rescue", category: "Arcade", tags: ["arcade", "ocean", "casual"],
       desc: "Scoop sinking trash before it smothers the reef, but don't net the turtles.", w: W, h: H,
+      howto: {
+        goal: "Trash is sinking toward the coral reef. Catch it in your net. Let sea life swim past, because netting a turtle, fish or squid costs a heart. Missed trash hurts the reef.",
+        touch: ["Drag anywhere to slide the submarine left and right"],
+        keys: ["Arrow keys or A / D to move", "Space or Enter to dive again after game over"],
+        pad: ["Left stick or d-pad to move", "A to dive again after game over"],
+        tips: ["⭐ Catch a golden starfish for a giant net for 8 seconds", "Catching trash in a row builds a streak worth more points"]
+      },
       thumb(ctx, w, h, t) {
         ctx.save(); cover(ctx, w, h, W, H); sea(ctx, t);
         ctx.font = "36px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -66,35 +74,38 @@
       },
       create(canvas, ctx, api) {
         const fx = GG.FX();
-        let px, items, score, lives, reef, spawnT, speed, over, drag, streak;
-        function reset() { px = W / 2; items = []; score = 0; lives = 3; reef = 100; spawnT = 0; speed = 110; over = false; streak = 0; api.score(0); }
+        let px, items, score, lives, reef, spawnT, speed, over, drag, streak, wide = 0, overAt = 0;
+        function reset() { px = W / 2; items = []; score = 0; lives = 3; reef = 100; spawnT = 0; speed = 110; over = false; streak = 0; wide = 0; api.score(0); }
         reset();
         const off = GG.pointer(canvas, api, { down(p) { if (over) { reset(); return; } drag = true; px = p.x; }, move(p) { if (drag) px = p.x; }, up() { drag = false; } });
         api.loop((dt, t) => {
+          if (over && (api.keys[" "] || api.keys["enter"]) && performance.now() - overAt > 800) reset();
           if (!over) {
             const K = api.keys;
             if (K["arrowleft"] || K["a"]) px -= 420 * dt;
             if (K["arrowright"] || K["d"]) px += 420 * dt;
+            wide = Math.max(0, wide - dt);
             px = U.clamp(px, 60, W - 60);
             speed += dt * 3; spawnT -= dt;
             if (spawnT <= 0) {
               spawnT = Math.max(0.35, 1.1 - score / 900);
-              const life = Math.random() < 0.3;
-              items.push({ x: U.rand(30, W - 30), y: -20, e: life ? LIFE[Math.floor(Math.random() * LIFE.length)] : TRASH[Math.floor(Math.random() * TRASH.length)], life, vx: life ? U.rand(-60, 60) : U.rand(-15, 15), wob: Math.random() * 6, rot: 0 });
+              const life = Math.random() < 0.3, star = !life && Math.random() < 0.06;
+              items.push({ x: U.rand(30, W - 30), y: -20, e: star ? "⭐" : life ? LIFE[Math.floor(Math.random() * LIFE.length)] : TRASH[Math.floor(Math.random() * TRASH.length)], life, star, vx: life ? U.rand(-60, 60) : U.rand(-15, 15), wob: Math.random() * 6, rot: 0 });
             }
             for (const it of items) {
               it.y += speed * (it.life ? 0.8 : 1) * dt; it.x += (it.vx + Math.sin(t * 2 + it.wob) * 20) * dt; it.rot = Math.sin(t * 2 + it.wob) * 0.3;
               if (it.x < 20 || it.x > W - 20) it.vx *= -1;
               if (!it.life && Math.random() < 0.08) fx.burst({ x: it.x, y: it.y - 10, n: 1, c: "rgba(224,242,254,.7)", sp: 10, life: 0.8, size: 2, up: 50 });
-              if (it.y > NETY - 6 && it.y < NETY + 24 && Math.abs(it.x - px) < 58) {
+              if (it.y > NETY - 6 && it.y < NETY + 24 && Math.abs(it.x - px) < (wide > 0 ? 96 : 58)) {
                 it.dead = true;
-                if (it.life) { lives--; streak = 0; fx.text(it.x, it.y, "-1 ❤", "#fb7185", 20); fx.shake(8); fx.flash("#ef4444"); }
+                if (it.star) { wide = 8; fx.text(it.x, it.y - 10, "GIANT NET!", "#fde047", 22); fx.burst({ x: it.x, y: NETY, n: 24, c: ["#fde047", "#fff"], sp: 160, life: 0.7, glow: true, size: 3 }); }
+                else if (it.life) { lives--; streak = 0; fx.text(it.x, it.y, "-1 ❤", "#fb7185", 20); fx.shake(8); fx.flash("#ef4444"); }
                 else { streak++; const pts = 10 + Math.min(streak, 10); score += pts; fx.text(it.x, it.y - 10, "+" + pts, "#4ade80", 18); fx.burst({ x: it.x, y: NETY, n: 10, c: ["#e0f2fe", "#bae6fd", "#fff"], sp: 100, life: 0.5, size: 2.5, up: 60 }); }
               } else if (it.y > H + 10) { it.dead = true; if (!it.life) { reef -= 8; streak = 0; fx.text(it.x, H - 70, "reef −8", "#fbbf24", 16); fx.burst({ x: it.x, y: 600, n: 10, c: ["#a8a29e", "#78716c"], sp: 60, life: 0.8, size: 4, up: 30 }); } }
             }
             items = items.filter(i => !i.dead);
             api.score(score);
-            if (lives <= 0 || reef <= 0) { over = true; api.over(score); }
+            if (lives <= 0 || reef <= 0) { over = true; overAt = performance.now(); api.over(score); }
           }
           fx.begin(ctx, dt);
           sea(ctx, t);
@@ -103,7 +114,8 @@
             if (it.life) GG.light(ctx, it.x, it.y, 28, "rgb(252,165,165)", 0.18);
             ctx.save(); ctx.translate(it.x, it.y); ctx.rotate(it.rot); ctx.font = "34px serif"; ctx.fillText(it.e, 0, 0); ctx.restore();
           });
-          sub(ctx, px, t);
+          sub(ctx, px, t, wide > 0 ? 94 : 56);
+          if (wide > 0) U.text(ctx, `Giant net ${Math.ceil(wide)}s`, W / 2, 130, 14, "#fde047", "center", 700);
           fx.draw(ctx, dt);
           GG.vignette(ctx, W, H, 0.45, "2,20,35");
           fx.end(ctx, W, H, dt);
@@ -114,7 +126,7 @@
           const rg = ctx.createLinearGradient(20, 0, W - 20, 0); rg.addColorStop(0, "#f472b6"); rg.addColorStop(1, reef > 40 ? "#2dd4bf" : "#fbbf24");
           ctx.fillStyle = rg; U.rr(ctx, 20, 82, (W - 40) * Math.max(0, reef) / 100, 10, 5); ctx.fill();
           U.text(ctx, "🪸 Reef health", 22, 104, 12, "#e0f2fe", "left", 600);
-          if (over) U.banner(ctx, W, H, reef <= 0 ? "The reef is smothered" : "Too many turtles netted", `Score ${score} · tap to dive again`, "#fbbf24");
+          if (over) U.banner(ctx, W, H, reef <= 0 ? "The reef is smothered" : "Too many turtles netted", `Score ${score} · tap or press Space to dive again`, "#fbbf24");
         });
         return { destroy: off };
       }
@@ -166,6 +178,13 @@
     GG.registerGame({
       id: "seedling-2048", title: "Seedling 2048", category: "Puzzle", tags: ["puzzle", "2048", "casual"],
       desc: "Swipe to merge seeds into sprouts, trees, and eventually a whole world.", w: W, h: H,
+      howto: {
+        goal: "Slide every tile at once. When two matching tiles touch, they merge and grow: seed, sprout, sapling, tree… all the way to a whole world (2048).",
+        touch: ["Swipe up, down, left or right"],
+        keys: ["Arrow keys or WASD", "Space or Enter to start over after game over"],
+        pad: ["D-pad or left stick to slide", "A to start over after game over"],
+        tips: ["Keep your biggest tile in a corner", "Try to move mostly in two directions"]
+      },
       thumb(ctx, w, h, t) { ctx.save(); cover(ctx, w, h, W, H); drawBoard(ctx, [[2, 4, 8, 0], [0, 16, 32, 2], [64, 128, 0, 4], [0, 2, 256, 512]], 4096, 9120, null, t); ctx.restore(); },
       create(canvas, ctx, api) {
         const fx = GG.FX();
@@ -191,7 +210,7 @@
           if (!canMove) { over = true; api.over(score); }
         }
         reset();
-        const kd = e => { const m = { arrowleft: "l", a: "l", arrowright: "r", d: "r", arrowup: "u", w: "u", arrowdown: "d", s: "d" }[e.key.toLowerCase()]; if (m) { e.preventDefault(); move(m); } };
+        const kd = e => { const k = e.key.toLowerCase(); if (over && (k === " " || k === "enter")) { reset(); return; } const m = { arrowleft: "l", a: "l", arrowright: "r", d: "r", arrowup: "u", w: "u", arrowdown: "d", s: "d" }[k]; if (m) { e.preventDefault(); move(m); } };
         window.addEventListener("keydown", kd);
         const off = GG.pointer(canvas, api, {
           down(p) { if (over) { reset(); return; } start = p; },
@@ -202,7 +221,7 @@
           drawBoard(ctx, grid, score, best(), anim, t);
           fx.draw(ctx, dt);
           U.text(ctx, "Swipe or use arrow keys", W / 2, H - 24, 12, "#62756a", "center", 500);
-          if (over) U.banner(ctx, W, H, "No moves left", `Score ${score} · tap to replant`, "#fbbf24");
+          if (over) U.banner(ctx, W, H, "No moves left", `Score ${score} · tap or press Space to replant`, "#fbbf24");
         });
         return { destroy() { off(); window.removeEventListener("keydown", kd); } };
       }
@@ -272,6 +291,13 @@
     GG.registerGame({
       id: "canopy-glide", title: "Canopy Glide", category: "Arcade", tags: ["arcade", "one-tap", "casual"],
       desc: "One-tap flight through an ancient forest. How far can you glide?", w: W, h: H,
+      howto: {
+        goal: "Flap through the gaps between the giant trees. Each tree you clear is a point. Touch a trunk or the ground and it's over.",
+        touch: ["Tap anywhere to flap"],
+        keys: ["Space or the up arrow to flap"],
+        pad: ["A (or d-pad up) to flap"],
+        tips: ["Short, regular taps beat big panicked ones", "Aim for the middle of each gap"]
+      },
       thumb(ctx, w, h, t) { ctx.save(); cover(ctx, w, h, W, H); sky(ctx, t, t * 140); trunk(ctx, 250, 300, 1); trunk(ctx, 470, 380, 2); ground(ctx, t * 170); bird(ctx, 140, 300 + Math.sin(t * 3) * 40, Math.cos(t * 3) * 200, t); GG.vignette(ctx, W, H, 0.35, "60,30,0"); ctx.restore(); },
       create(canvas, ctx, api) {
         const fx = GG.FX();

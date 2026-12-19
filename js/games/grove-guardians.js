@@ -1,12 +1,13 @@
 /* Grove Guardians — tower defense.
  * Tap/click a grass tile to plant the selected tower. Tap a tower to select it, tap again to upgrade. */
 (function () {
-  const T = 40, COLS = 20, ROWS = 12, W = COLS * T, H = ROWS * T;
+  const T = 40, COLS = 20, ROWS = 12, W = COLS * T, H = ROWS * T, BAR = 64, GH = H + BAR;
   const PATH = [[0, 3], [5, 3], [5, 8], [10, 8], [10, 2], [15, 2], [15, 9], [19, 9]];
   const TYPES = {
     sprout: { name: "Sprout Archer", cost: 50, range: 120, rate: 0.55, dmg: 9, color: "#4ade80", dark: "#166534", splash: 0, icon: "🏹" },
     frost:  { name: "Mist Fern",    cost: 70, range: 95,  rate: 0.9,  dmg: 4,  color: "#67e8f9", dark: "#0e7490", splash: 0, slow: 0.5, icon: "❄" },
-    oak:    { name: "Boulder Oak",  cost: 90, range: 105, rate: 1.4,  dmg: 26, color: "#fbbf24", dark: "#92400e", splash: 48, icon: "🪨" }
+    oak:    { name: "Boulder Oak",  cost: 90, range: 105, rate: 1.4,  dmg: 26, color: "#fbbf24", dark: "#92400e", splash: 48, icon: "🪨" },
+    sun:    { name: "Sunflower",    cost: 60, range: 0,   rate: 5,    dmg: 0,  color: "#facc15", dark: "#a16207", splash: 0, icon: "🌻", income: 6 }
   };
 
   function buildPath() {
@@ -92,7 +93,15 @@
     ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
     const sway = Math.sin(t * 1.6 + tw.gx) * 0.04;
     ctx.rotate(sway);
-    if (tw.type === "sprout") {
+    if (tw.type === "sun") {
+      ctx.strokeStyle = "#3f6212"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, 8); ctx.quadraticCurveTo(-3, -2, 0, -10); ctx.stroke();
+      ctx.fillStyle = "#4d7c0f"; ctx.beginPath(); ctx.ellipse(-6, 0, 6, 2.5, -0.5, 0, 7); ctx.ellipse(6, -3, 6, 2.5, 0.5, 0, 7); ctx.fill();
+      const spin = t * 0.6, glow = 1 - Math.min(1, (tw.cd || 0) / 5);
+      for (let i = 0; i < 12; i++) { const a = spin + i * Math.PI / 6; ctx.fillStyle = i % 2 ? "#facc15" : "#fde047"; ctx.beginPath(); ctx.ellipse(Math.cos(a) * 8, -14 + Math.sin(a) * 8, 4.5, 2.2, a, 0, 7); ctx.fill(); }
+      ctx.fillStyle = "#78350f"; ctx.beginPath(); ctx.arc(0, -14, 5.5, 0, 7); ctx.fill();
+      ctx.fillStyle = "#a16207"; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc(Math.cos(i * 1.26) * 2.6, -14 + Math.sin(i * 1.26) * 2.6, 0.9, 0, 7); ctx.fill(); }
+      ctx.restore(); if (glow > 0.8) GG.light(ctx, x, y - 14 * s, 26, "rgb(253,224,71)", 0.3 * glow); ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+    } else if (tw.type === "sprout") {
       ctx.fillStyle = "#6b4423"; ctx.fillRect(-2.5, -6, 5, 14);
       [[-7, -10, 7], [7, -10, 7], [0, -16, 8], [0, -6, 6]].forEach(([dx, dy, r], i) => { ctx.fillStyle = i % 2 ? "#22c55e" : "#16a34a"; ctx.beginPath(); ctx.ellipse(dx, dy, r, r * 0.65, dx * 0.08, 0, 7); ctx.fill(); });
       // rotating bow
@@ -150,7 +159,14 @@
 
   GG.registerGame({
     id: "grove-guardians", title: "Grove Guardians", category: "Strategy", tags: ["tower defense", "strategy"],
-    desc: "Plant living towers to stop the smog march. 3 tower types, upgrades, endless waves.", w: W, h: H,
+    desc: "Plant living towers to stop the smog march. 4 tower types, upgrades, endless waves.", w: W, h: GH, pad: "cursor",
+    howto: {
+      goal: "Smog creatures march along the dirt road toward the Heart Tree on the right. Plant towers on the grass to stop them. If 20 get through, the grove falls.",
+      touch: ["Pick a tower in the bottom bar, then tap any grass tile to plant it", "Tap a tower once to select it, tap again to upgrade it (up to level 3)", "Tap Next wave to start early for faster play"],
+      keys: ["Click the bottom bar or press 1–4 to pick a tower, then click grass to plant", "Click a tower twice to upgrade it", "Press Enter or Space to start the next wave"],
+      pad: ["Left stick moves the cursor, A plants or upgrades", "LB / RB switch tower type", "Start or Y begins the next wave"],
+      tips: ["🌻 Sunflowers earn extra seeds, so plant one or two early", "💧 Mist Ferns slow enemies, so put them before your archers", "🪨 Boulder Oaks hit groups, which helps against tanky golems"]
+    },
     thumb(ctx, w, h, t) {
       ctx.save(); const s = Math.max(w / W, h / H); ctx.translate((w - W * s) / 2, (h - H * s) / 2); ctx.scale(s, s);
       scene(ctx, t);
@@ -163,8 +179,19 @@
     create(canvas, ctx, api) {
       const u = GG.util, fx = GG.FX();
       let gold, lives, wave, kills, towers, enemies, shots, sel, picked, spawnQ, spawnT, between, over, eid, msg, msgT, hover;
-      const btns = [{ k: "sprout", x: W - 340 }, { k: "frost", x: W - 255 }, { k: "oak", x: W - 170 }];
-      const nextBtn = { x: W - 80, y: 6, w: 72, h: 28 };
+      const ORDER = ["sprout", "frost", "oak", "sun"];
+      const btns = ORDER.map((k, i) => ({ k, x: 10 + i * 152, y: H + 10, w: 144, h: BAR - 20 }));
+      const nextBtn = { x: W - 170, y: H + 10, w: 160, h: BAR - 20 };
+      const pick = k => { sel = k; picked = null; say(TYPES[k].name + ` · ${TYPES[k].cost} seeds`); };
+      const goWave = () => { if (between >= 0 && !over) startWave(); };
+      const onKey = e => {
+        const k = e.key.toLowerCase();
+        if (over && (k === " " || k === "enter")) { reset(); return; }
+        if (["1", "2", "3", "4"].includes(k)) pick(ORDER[+k - 1]);
+        if (k === "q" || k === "e") pick(ORDER[(ORDER.indexOf(sel) + (k === "e" ? 1 : ORDER.length - 1)) % ORDER.length]);
+        if (k === "enter" || k === " " || k === "y") { e.preventDefault(); goWave(); }
+      };
+      window.addEventListener("keydown", onKey);
       function reset() { gold = 170; lives = 20; wave = 0; kills = 0; towers = []; enemies = []; shots = []; sel = "sprout"; picked = null; spawnQ = 0; spawnT = 0; between = 6; over = false; eid = 0; msg = "Tap grass to plant · tap a tower to upgrade"; msgT = 99; api.score(0); }
       reset();
       const say = s => { msg = s; msgT = 2.5; };
@@ -177,11 +204,12 @@
       const off = GG.pointer(canvas, api, {
         down(p) {
           if (over) { reset(); return; }
-          if (p.y < T) {
-            for (const b of btns) if (p.x > b.x && p.x < b.x + 80) { sel = b.k; picked = null; say(TYPES[b.k].name + ` · ${TYPES[b.k].cost} seeds`); return; }
-            if (p.x > nextBtn.x && between >= 0) startWave();
+          if (p.y >= H) {
+            for (const b of btns) if (p.x > b.x && p.x < b.x + b.w) { pick(b.k); return; }
+            if (p.x > nextBtn.x) goWave();
             return;
           }
+          if (p.y < T) return;
           const gx = Math.floor(p.x / T), gy = Math.floor(p.y / T);
           if (isPath(gx, gy) || gx >= COLS - 1 && gy === 9) return;
           const ex = towers.find(t => t.gx === gx && t.gy === gy);
@@ -223,6 +251,10 @@
           enemies = enemies.filter(e => !e.done);
           for (const tw of towers) {
             const ty = TYPES[tw.type]; tw.cd -= dt; tw.cdv = Math.max(0, tw.cdv - dt);
+            if (tw.type === "sun") {
+              if (tw.cd <= 0) { tw.cd = 5; const g = ty.income + (tw.lvl - 1) * 5; gold += g; fx.text(tw.x, tw.y - 30, "+" + g + " 🌰", "#fde047", 14); fx.burst({ x: tw.x, y: tw.y - 14, n: 8, c: ["#fde047", "#facc15"], sp: 70, life: 0.5, glow: true, size: 2 }); }
+              continue;
+            }
             const rng = ty.range + tw.lvl * 10;
             let best = null, bp = -Infinity;
             for (const e of enemies) { if (u.dist(tw, e) > rng) continue; const prog = e.seg * 1000 - u.dist(e, WAY[e.seg + 1]); if (prog > bp) { bp = prog; best = e; } }
@@ -298,18 +330,23 @@
         const hud = ctx.createLinearGradient(0, 0, 0, T); hud.addColorStop(0, "rgba(5,12,8,.92)"); hud.addColorStop(1, "rgba(5,12,8,.75)");
         ctx.fillStyle = hud; ctx.fillRect(0, 0, W, T); ctx.fillStyle = "rgba(74,222,128,.25)"; ctx.fillRect(0, T - 1, W, 1);
         u.text(ctx, `🌰 ${gold}`, 12, 20, 17, "#fde68a"); u.text(ctx, `❤ ${lives}`, 92, 20, 17, "#fb7185"); u.text(ctx, `Wave ${wave}`, 152, 20, 16, "#e8f1ea");
-        if (msgT > 0) u.text(ctx, msg, 232, 20, 12, "#c9d6cd", "left", 500);
-        btns.forEach(b => {
+        if (msgT > 0) u.text(ctx, msg, 232, 20, 13, "#c9d6cd", "left", 500);
+        // bottom toolbar
+        const bg = ctx.createLinearGradient(0, H, 0, GH); bg.addColorStop(0, "#0e1812"); bg.addColorStop(1, "#060c08");
+        ctx.fillStyle = bg; ctx.fillRect(0, H, W, BAR); ctx.fillStyle = "rgba(74,222,128,.3)"; ctx.fillRect(0, H, W, 1);
+        btns.forEach((b, i) => {
           const ty = TYPES[b.k], on = sel === b.k, ok = gold >= ty.cost;
-          ctx.fillStyle = on ? ty.color : "#16201b"; u.rr(ctx, b.x, 6, 80, 28, 8); ctx.fill();
-          if (!on) { ctx.strokeStyle = ok ? "rgba(255,255,255,.15)" : "rgba(255,255,255,.05)"; ctx.lineWidth = 1; u.rr(ctx, b.x + 0.5, 6.5, 79, 27, 8); ctx.stroke(); }
-          u.text(ctx, `${ty.icon} ${ty.cost}`, b.x + 40, 20, 14, on ? "#06210f" : ok ? "#e8f1ea" : "#62756a", "center");
+          ctx.fillStyle = on ? ty.color : "#16201b"; u.rr(ctx, b.x, b.y, b.w, b.h, 10); ctx.fill();
+          if (!on) { ctx.strokeStyle = ok ? "rgba(255,255,255,.18)" : "rgba(255,255,255,.06)"; ctx.lineWidth = 1; u.rr(ctx, b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1, 10); ctx.stroke(); }
+          u.text(ctx, ty.icon, b.x + 22, b.y + b.h / 2, 20, "#fff", "center");
+          u.text(ctx, ty.name.split(" ")[0], b.x + 42, b.y + 15, 13, on ? "#06210f" : ok ? "#e8f1ea" : "#62756a", "left", 700);
+          u.text(ctx, `🌰 ${ty.cost} · ${i + 1}`, b.x + 42, b.y + 31, 11, on ? "#06210f" : "#93a69a", "left", 600);
         });
-        ctx.fillStyle = between >= 0 ? "#4ade80" : "#1b2620"; u.rr(ctx, nextBtn.x, nextBtn.y, nextBtn.w, nextBtn.h, 8); ctx.fill();
-        u.text(ctx, between >= 0 ? `Go ▶ ${Math.ceil(between)}` : `${enemies.length + spawnQ} left`, nextBtn.x + 36, 20, 12, between >= 0 ? "#06210f" : "#93a69a", "center");
-        if (over) u.banner(ctx, W, H, "The grove fell", `Wave ${wave} · ${kills} smog cleared · tap to replant`, "#fb7185");
+        ctx.fillStyle = between >= 0 ? "#4ade80" : "#1b2620"; u.rr(ctx, nextBtn.x, nextBtn.y, nextBtn.w, nextBtn.h, 10); ctx.fill();
+        u.text(ctx, between >= 0 ? `Next wave ▶ ${Math.ceil(between)}` : `${enemies.length + spawnQ} enemies left`, nextBtn.x + nextBtn.w / 2, nextBtn.y + nextBtn.h / 2, 14, between >= 0 ? "#06210f" : "#93a69a", "center", 700);
+        if (over) u.banner(ctx, W, GH, "The grove fell", `Wave ${wave} · ${kills} smog cleared · tap to replant`, "#fb7185");
       });
-      return { destroy: off };
+      return { destroy() { off(); window.removeEventListener("keydown", onKey); } };
     }
   });
 })();

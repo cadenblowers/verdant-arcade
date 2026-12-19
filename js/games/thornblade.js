@@ -105,6 +105,18 @@
       ctx.fillStyle = "#3f6212"; ctx.beginPath(); ctx.ellipse(-4, -e.r * 0.75, 10, 5, -0.2, 0, 7); ctx.fill(); ctx.fillStyle = "#65a30d"; ctx.beginPath(); ctx.ellipse(-6, -e.r * 0.8, 5, 2.5, 0, 0, 7); ctx.fill();
       ctx.fillStyle = "#f97316"; ctx.beginPath(); ctx.arc(-6, -2, 3, 0, 7); ctx.arc(6, -2, 3, 0, 7); ctx.fill();
       GG.light(ctx, 0, -2, 20, "rgb(249,115,22)", 0.2);
+    } else if (e.kind === "titan") {
+      const st = Math.sin(t * 3) * 3, R = e.r;
+      GG.light(ctx, 0, -6, 60, "rgb(132,204,22)", 0.15);
+      ctx.fillStyle = fl ? "#fff" : "#3f3a36"; ctx.beginPath(); ctx.arc(-R * 0.95, 8 + st, 13, 0, 7); ctx.arc(R * 0.95, 8 - st, 13, 0, 7); ctx.fill();
+      const g = ctx.createRadialGradient(-10, -12, 4, 0, 0, R); g.addColorStop(0, fl ? "#fff" : "#6b6560"); g.addColorStop(1, fl ? "#fff" : "#2a2623");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, R, R * 0.9, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = "#3f6212"; ctx.beginPath(); ctx.ellipse(-6, -R * 0.7, R * 0.7, R * 0.28, -0.15, 0, 7); ctx.fill();
+      ctx.fillStyle = "#65a30d"; for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.arc(-R * 0.6 + i * R * 0.24, -R * 0.78 + Math.sin(i) * 3, 4, 0, 7); ctx.fill(); }
+      ctx.strokeStyle = "rgba(0,0,0,.5)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-14, -8); ctx.lineTo(-6, 4); ctx.lineTo(-12, 14); ctx.moveTo(12, -4); ctx.lineTo(6, 10); ctx.stroke();
+      const eg = e.cd < 0.8 ? "#fef08a" : "#a3e635";
+      ctx.fillStyle = eg; ctx.beginPath(); ctx.arc(-9, -6, 4.5, 0, 7); ctx.arc(9, -6, 4.5, 0, 7); ctx.fill();
+      GG.light(ctx, 0, -6, 30, e.cd < 0.8 ? "rgb(254,240,138)" : "rgb(163,230,53)", 0.35);
     } else {
       // spitter: corrupted carnivorous plant
       const open = e.cd < 0.5 ? 0.6 : 0.15 + Math.sin(t * 4 + e.id) * 0.08;
@@ -135,7 +147,14 @@
 
   GG.registerGame({
     id: "thornblade", title: "Thornblade", category: "Action", tags: ["hack and slash", "action", "arena"],
-    desc: "Carve through blight hordes in a cursed glade. Slash, dash, chain combos.", w: W, h: H,
+    desc: "Carve through blight hordes in a cursed glade. Slash, dash, chain combos, and face the Rot Titan.", w: W, h: H,
+    howto: {
+      goal: "Survive endless waves of blight creatures in the glade. Every 5th wave the Rot Titan appears. Watch for its glowing eyes, then dash through its shockwave.",
+      touch: ["Drag your left thumb anywhere on the left side to move", "Tap the right side to slash toward your finger", "Tap ⚡ to dash (you can't be hurt mid-dash)"],
+      keys: ["WASD or arrow keys to move", "Space or J to slash, or click toward an enemy", "Shift or K to dash"],
+      pad: ["Left stick or d-pad to move", "A or X to slash", "B or Y to dash"],
+      tips: ["Green leaves restore 2 hearts", "Kill quickly to build combos for bonus points", "Pink spitters keep their distance, so dash in and slash"]
+    },
     thumb(ctx, w, h, t) {
       ctx.save(); const s = Math.max(w / W, h / H); ctx.translate((w - W * s) / 2, (h - H * s) / 2); ctx.scale(s, s);
       scene(ctx, t);
@@ -149,17 +168,23 @@
     },
     create(canvas, ctx, api) {
       const U = GG.util, K = api.keys, fx = GG.FX();
-      let p, foes, bolts, drops, wave, kills, combo, comboT, over, eid, waveT, slashes, ghosts, banner;
+      let p, foes, bolts, drops, wave, kills, combo, comboT, over, eid, waveT, slashes, ghosts, banner, shocks = [], overAt = 0;
       const joy = { id: null, ox: 0, oy: 0, x: 0, y: 0 };
       const dashBtn = { x: W - 62, y: H - 62, r: 34 };
       function reset() {
         p = { x: W / 2, y: H / 2, hp: 10, face: 0, swing: 0, atkCd: 0, dash: 0, dashCd: 0, inv: 0, moving: false };
-        foes = []; bolts = []; drops = []; slashes = []; ghosts = []; wave = 0; kills = 0; combo = 0; comboT = 0; over = false; eid = 0; waveT = 1.2; banner = 0; api.score(0);
+        foes = []; bolts = []; drops = []; slashes = []; ghosts = []; shocks = []; wave = 0; kills = 0; combo = 0; comboT = 0; over = false; eid = 0; waveT = 1.2; banner = 0; api.score(0);
       }
       reset();
       function spawnWave() {
         wave++; banner = 1.6;
-        const n = 4 + wave * 2;
+        const boss = wave % 5 === 0;
+        if (boss) {
+          const hp = 26 + wave * 2;
+          foes.push({ id: eid++, kind: "titan", x: W / 2, y: 40, r: 34, hp, max: hp, sp: 38 + wave, hit: 0, kx: 0, ky: 0, cd: 3, tx: 0, ty: 1, spawnT: 0.5, boss: true });
+          fx.shake(10); fx.burst({ x: W / 2, y: 40, n: 30, c: ["#65a30d", "#3f3a36", "#a3e635"], sp: 160, life: 0.8, size: 5 });
+        }
+        const n = boss ? 3 + wave / 2 : 4 + wave * 2;
         for (let i = 0; i < n; i++) {
           const side = Math.floor(Math.random() * 4);
           const x = side === 0 ? 30 : side === 1 ? W - 30 : U.rand(30, W - 30);
@@ -173,7 +198,8 @@
         }
       }
       function slash(ax, ay) {
-        if (p.atkCd > 0 || over) return;
+        if (over) { if (performance.now() - overAt > 900) reset(); return; }
+        if (p.atkCd > 0) return;
         if (ax != null) p.face = Math.atan2(ay - p.y, ax - p.x);
         p.atkCd = 0.3; p.swing = 0.18;
         slashes.push({ a: p.face, t: 0 });
@@ -228,6 +254,10 @@
             const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1;
             e.tx = dx / d; e.ty = dy / d;
             let s = e.sp;
+            if (e.kind === "titan") {
+              if (e.cd <= 0) { e.cd = 3.4; shocks.push({ x: e.x, y: e.y + 10, r: 10, hit: false }); fx.shake(7); fx.burst({ x: e.x, y: e.y + 20, n: 20, c: ["#78716c", "#a8a29e", "#65a30d"], sp: 200, life: 0.5, size: 4 }); }
+              e.kx *= 0.5; e.ky *= 0.5;
+            }
             if (e.kind === "spitter") {
               s = d < 190 ? -e.sp : d > 270 ? e.sp : 0;
               if (e.cd <= 0) { e.cd = 2.2; bolts.push({ x: e.x, y: e.y - 4, vx: dx / d * 200, vy: dy / d * 200, t: 4 }); fx.burst({ x: e.x + e.tx * 12, y: e.y + e.ty * 12, n: 6, c: "#f472b6", sp: 80, life: 0.3, glow: true, size: 2, angle: Math.atan2(dy, dx), spread: 1 }); }
@@ -235,7 +265,7 @@
             e.x += (dx / d * s + e.kx) * dt; e.y += (dy / d * s + e.ky) * dt;
             e.kx *= 0.86; e.ky *= 0.86;
             e.x = U.clamp(e.x, 24, W - 24); e.y = U.clamp(e.y, 24, H - 24);
-            if (d < e.r + 12 && p.inv <= 0) hurt(e.kind === "brute" ? 2 : 1);
+            if (d < e.r + 12 && p.inv <= 0) hurt(e.kind === "brute" || e.kind === "titan" ? 2 : 1);
           }
           for (let i = 0; i < foes.length; i++) for (let j = i + 1; j < foes.length; j++) {
             const a = foes[i], b = foes[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, m = a.r + b.r;
@@ -250,6 +280,7 @@
             fx.burst({ x: e.x, y: e.y, n: 6, c: ["#4ade80", "#86efac"], sp: 90, life: 1, shape: "leaf", size: 3, g: 80, up: 60 });
             if (combo > 2) fx.text(e.x, e.y - 24, combo + "×", "#fde047", 18 + Math.min(combo, 10));
             if (e.kind === "brute") fx.shake(6);
+            if (e.kind === "titan") { fx.shake(14); fx.flash("#bef264"); fx.text(e.x, e.y - 50, "TITAN DOWN +250", "#bef264", 24); kills += 24; p.hp = Math.min(10, p.hp + 3); }
             return false;
           });
           for (const b of bolts) { b.x += b.vx * dt; b.y += b.vy * dt; b.t -= dt; if (Math.random() < 0.5) fx.burst({ x: b.x, y: b.y, n: 1, c: "#f9a8d4", sp: 10, life: 0.3, glow: true, size: 2 }); if (Math.hypot(b.x - p.x, b.y - p.y) < 14 && p.inv <= 0) { hurt(1); b.t = 0; } }
@@ -258,7 +289,9 @@
           if (!foes.length) { waveT -= dt; if (waveT <= 0) { spawnWave(); waveT = 1.6; } }
           const score = kills * 10 + Math.max(0, wave - 1) * 50;
           api.score(score);
-          if (p.hp <= 0) { over = true; api.over(score); }
+          for (const sk of shocks) { sk.r += 300 * dt; if (!sk.hit && Math.abs(Math.hypot(p.x - sk.x, p.y - sk.y) - sk.r) < 16 && p.inv <= 0 && p.dash <= 0) { sk.hit = true; hurt(2); } }
+          shocks = shocks.filter(sk => sk.r < 170);
+          if (p.hp <= 0) { over = true; overAt = performance.now(); api.over(score); }
         }
         // draw
         fx.begin(ctx, dt);
@@ -266,6 +299,7 @@
         drops.forEach(d => { const by = d.y + Math.sin(t * 5) * 3; GG.light(ctx, d.x, by, 22, "rgb(74,222,128)", 0.35); ctx.fillStyle = "#22c55e"; ctx.beginPath(); ctx.ellipse(d.x, by, 6, 9, 0.5, 0, 7); ctx.fill(); ctx.fillStyle = "#bbf7d0"; ctx.beginPath(); ctx.ellipse(d.x - 1, by - 2, 2, 4, 0.5, 0, 7); ctx.fill(); });
         ghosts.forEach(g => { g.t += dt; ctx.globalAlpha = Math.max(0, 0.35 - g.t); ctx.fillStyle = "#6ee7b7"; ctx.beginPath(); ctx.ellipse(g.x, g.y - 2, 10, 13, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; });
         ghosts = ghosts.filter(g => g.t < 0.35);
+        shocks.forEach(sk => { const a = Math.max(0, 1 - sk.r / 170); ctx.strokeStyle = `rgba(190,242,100,${a})`; ctx.lineWidth = 6; ctx.beginPath(); ctx.ellipse(sk.x, sk.y, sk.r, sk.r * 0.72, 0, 0, 7); ctx.stroke(); ctx.strokeStyle = `rgba(120,113,108,${a * 0.6})`; ctx.lineWidth = 14; ctx.beginPath(); ctx.ellipse(sk.x, sk.y, Math.max(0, sk.r - 10), Math.max(0, sk.r - 10) * 0.72, 0, 0, 7); ctx.stroke(); });
         foes.map(o => ({ o, y: o.y })).concat([{ k: 1, y: p.y }]).sort((a, b) => a.y - b.y).forEach(d => d.k ? drawKnight(ctx, p, t) : drawFoe(ctx, d.o, t));
         bolts.forEach(b => { GG.light(ctx, b.x, b.y, 16, "rgb(244,114,182)", 0.5); ctx.fillStyle = "#fdf2f8"; ctx.beginPath(); ctx.arc(b.x, b.y, 4, 0, 7); ctx.fill(); });
         slashes.forEach(s => {
@@ -281,6 +315,8 @@
         // HUD
         for (let i = 0; i < 10; i++) { const x = 28 + i * 20, y = 28, full = i < p.hp; ctx.fillStyle = full ? "#fb7185" : "rgba(80,30,40,.8)"; ctx.beginPath(); ctx.moveTo(x, y + 6); ctx.bezierCurveTo(x - 9, y - 1, x - 5, y - 9, x, y - 4); ctx.bezierCurveTo(x + 5, y - 9, x + 9, y - 1, x, y + 6); ctx.fill(); }
         U.text(ctx, `Wave ${wave}`, W - 24, 28, 18, "#e8f1ea", "right");
+        const B = foes.find(f => f.boss);
+        if (B) { const bw = 300, bx = W / 2 - bw / 2; U.text(ctx, "ROT TITAN", W / 2, 60, 13, "#bef264", "center", 800); ctx.fillStyle = "rgba(0,0,0,.6)"; U.rr(ctx, bx - 2, 70, bw + 4, 10, 5); ctx.fill(); ctx.fillStyle = "#84cc16"; U.rr(ctx, bx, 72, bw * Math.max(0, B.hp) / B.max, 6, 3); ctx.fill(); }
         U.text(ctx, `${kills} slain`, W - 24, 50, 12, "#93a69a", "right", 500);
         if (combo > 1) { ctx.fillStyle = "rgba(0,0,0,.35)"; U.rr(ctx, W / 2 - 60, 14, 120, 30, 15); ctx.fill(); U.text(ctx, `${combo}× COMBO`, W / 2, 29, 16, "#fde047", "center"); ctx.fillStyle = "#fde047"; ctx.fillRect(W / 2 - 50, 40, 100 * Math.max(0, comboT / 2.2), 2); }
         if (banner > 0 && wave > 0) { ctx.globalAlpha = Math.min(1, banner); U.text(ctx, `WAVE ${wave}`, W / 2, H / 2 - 60, 44, "#e9d5ff", "center"); ctx.globalAlpha = 1; }
@@ -291,7 +327,7 @@
         if (joy.id !== null) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(joy.ox, joy.oy, 40, 0, 7); ctx.stroke(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(joy.x, joy.y, 16, 0, 7); ctx.fill(); }
         ctx.globalAlpha = 1;
         if (wave <= 1 && kills < 3 && !over) U.text(ctx, "WASD / left thumb to move · Space / tap to slash · Shift / ⚡ to dash", W / 2, H - 22, 13, "#c9d6cd", "center", 500);
-        if (over) U.banner(ctx, W, H, "Fallen in the glade", `Wave ${wave} · ${kills} blight slain · tap to rise again`, "#fb7185");
+        if (over) U.banner(ctx, W, H, "Fallen in the glade", `Wave ${wave} · ${kills} blight slain · tap or press Space to rise again`, "#fb7185");
       });
       return { destroy: off };
     }

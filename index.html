@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Verdant Arcade — free games that fund nature</title>
-<meta name="claude:search" content="A dark-mode browser gaming portal with seven playable games: a pixel-art adventure, tower defense, hack and slash, real-time strategy, arcade and puzzle. Ad revenue funds environmental charities, with a money tracker, donor leaderboard, impact dashboard and vetted charity list. Prototype with sample data, similar to Poki or CrazyGames with a charity mission.">
+<meta name="claude:search" content="A dark-mode browser gaming portal with nine playable games: a pixel-art adventure, a forest-fire strategy game, a bee swarm game, tower defense, hack and slash, real-time strategy, arcade and puzzle. Ad revenue funds environmental charities, with a money tracker, donor leaderboard, impact dashboard and vetted charity list. Prototype with sample data, similar to Poki or CrazyGames with a charity mission.">
 <meta name="description" content="Free browser games. Ads keep them free, and 90% of ad revenue goes to vetted environmental charities. Every dollar is published.">
 <meta name="theme-color" content="#0b0f0d">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7594758539279977" crossorigin="anonymous"></script>
@@ -48,7 +48,7 @@
         <div>
           <span class="eyebrow">● Free games · real-world impact</span>
           <h1>Play free games.<br><span class="grad">Fund the planet.</span></h1>
-          <p class="lead">Strategy, action and arcade games that run in your browser with no installs or accounts. Ads keep them free, and <b style="color:var(--text)">90% of the ad revenue we receive</b> goes to vetted environmental charities. We publish every dollar.</p>
+          <p class="lead">Adventure, strategy, action and arcade games that run in your browser, on your phone, or with a controller. No installs needed. Ads keep them free, and <b style="color:var(--text)">90% of the ad revenue we receive</b> goes to vetted environmental charities. We publish every dollar.</p>
           <div class="hero-ctas">
             <button class="btn btn-primary" data-play="meadow-forager">▶ Play Meadow Forager</button>
             <a class="btn btn-ghost" href="#games">Browse all games</a>
@@ -329,6 +329,8 @@
     <button class="btn btn-ghost btn-sm" id="closePlayer">← Back</button>
     <h3 id="pTitle">Game</h3>
     <span class="hud-score" id="pScore">0</span>
+    <button class="btn btn-ghost btn-sm icon-btn" id="helpBtn" aria-label="How to play" title="How to play">?</button>
+    <button class="btn btn-ghost btn-sm icon-btn" id="fsBtn" aria-label="Fullscreen" title="Fullscreen">⛶</button>
   </div>
   <div class="player-body">
     <div class="stage" id="stage"><canvas id="gameCanvas"></canvas></div>
@@ -339,6 +341,15 @@
   </div>
 </div>
 
+
+<!-- How to play -->
+<div class="modal" id="howModal" role="dialog" aria-modal="true" aria-labelledby="howTitle">
+  <div class="modal-card">
+    <button class="modal-x" id="howClose" aria-label="Close">✕</button>
+    <div id="howBody"></div>
+    <button class="btn btn-primary" id="howOk" style="width:100%;margin-top:14px">Back to the game</button>
+  </div>
+</div>
 
 <!-- Account dialog -->
 <div class="modal" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
@@ -365,6 +376,8 @@
 <script src="js/games/thornblade.js"></script>
 <script src="js/games/rootwar.js"></script>
 <script src="js/games/arcade.js"></script>
+<script src="js/games/beeline.js"></script>
+<script src="js/games/wildfire.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

@@ -167,8 +167,9 @@
     const onResize = () => fit(canvas, game);
     window.addEventListener("resize", onResize);
     let raf = 0, running = true;
+    const pad = makePad(game, hooks);
     const api = {
-      w: game.w, h: game.h, keys,
+      w: game.w, h: game.h, keys, pad, ptrs: [],
       score: n => hooks.score && hooks.score(n),
       over: n => hooks.over && hooks.over(n),
       local(e) {
@@ -181,7 +182,9 @@
         const step = now => {
           if (!running) return;
           const dt = Math.min(0.05, (now - last) / 1000); last = now;
+          pad.poll(dt, api);
           fn(dt, now / 1000);
+          pad.draw(ctx, now / 1000);
           raf = requestAnimationFrame(step);
         };
         raf = requestAnimationFrame(step);
@@ -192,9 +195,66 @@
       running = false; cancelAnimationFrame(raf);
       window.removeEventListener("keydown", kd); window.removeEventListener("keyup", ku);
       window.removeEventListener("resize", onResize);
+      pad.release();
       inst && inst.destroy && inst.destroy();
     };
   };
+
+  /* ---------------- Controller support ----------------
+   * Every game gets gamepad support for free:
+   *  - "keys" games (default): the stick/d-pad press the arrow keys, A = Space,
+   *    B = Shift, X = J, Y = K, LB = Q, RB = E, Start = Enter.
+   *  - "cursor" games (game.pad === "cursor"): the stick moves an on-screen
+   *    cursor and A taps/drags where it points; X/Y/B/LB/RB/Start send keys
+   *    x / y / b / q / e / Enter for game shortcuts.
+   */
+  function makePad(game, hooks) {
+    const cursorMode = game.pad === "cursor";
+    const st = { prev: {}, held: {}, active: false, cx: game.w / 2, cy: game.h / 2, aDown: false, idle: 0 };
+    const key = (k, down) => window.dispatchEvent(new KeyboardEvent(down ? "keydown" : "keyup", { key: k, bubbles: true }));
+    const fake = { pointerId: "pad", pointerType: "gamepad", preventDefault() {} };
+    const map = cursorMode ? { 1: "b", 2: "x", 3: "y", 4: "q", 5: "e", 9: "Enter" } : { 0: " ", 1: "Shift", 2: "j", 3: "k", 4: "q", 5: "e", 9: "Enter" };
+    function get() { try { for (const g of (navigator.getGamepads ? navigator.getGamepads() : [])) if (g && g.connected) return g; } catch (e) {} return null; }
+    return {
+      poll(dt, api) {
+        const g = get();
+        if (!g) { if (st.active) this.release(); return; }
+        const b = i => !!(g.buttons[i] && g.buttons[i].pressed);
+        const ax = g.axes[0] || 0, ay = g.axes[1] || 0;
+        if (!st.active) { st.active = true; hooks.pad && hooks.pad(); }
+        const now = {};
+        for (const i in map) now[map[i]] = b(+i);
+        if (cursorMode) {
+          let mx = Math.abs(ax) > 0.18 ? ax : 0, my = Math.abs(ay) > 0.18 ? ay : 0;
+          if (b(14)) mx = -1; if (b(15)) mx = 1; if (b(12)) my = -1; if (b(13)) my = 1;
+          const sp = Math.max(game.w, game.h) * 0.75;
+          if (mx || my) {
+            st.cx = Math.max(0, Math.min(game.w, st.cx + mx * sp * dt)); st.cy = Math.max(0, Math.min(game.h, st.cy + my * sp * dt));
+            st.idle = 0; api.ptrs.forEach(h => h.move && h.move({ x: st.cx, y: st.cy }, fake));
+          } else st.idle += dt;
+          const a = b(0);
+          if (a && !st.aDown) api.ptrs.forEach(h => h.down && h.down({ x: st.cx, y: st.cy }, fake));
+          if (!a && st.aDown) api.ptrs.forEach(h => h.up && h.up({ x: st.cx, y: st.cy }, fake));
+          st.aDown = a;
+        } else {
+          now.ArrowLeft = b(14) || ax < -0.4; now.ArrowRight = b(15) || ax > 0.4;
+          now.ArrowUp = b(12) || ay < -0.4; now.ArrowDown = b(13) || ay > 0.4;
+        }
+        for (const k in now) if (now[k] !== !!st.held[k]) { key(k, now[k]); st.held[k] = now[k]; }
+      },
+      draw(ctx, t) {
+        if (!cursorMode || !st.active) return;
+        ctx.save(); ctx.globalAlpha = st.idle > 4 ? 0.35 : 1;
+        ctx.strokeStyle = "#000"; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(st.cx, st.cy, 13, 0, 7); ctx.stroke();
+        ctx.strokeStyle = st.aDown ? "#fde047" : "#fff"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(st.cx, st.cy, 13, 0, 7); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(st.cx - 20, st.cy); ctx.lineTo(st.cx - 7, st.cy); ctx.moveTo(st.cx + 7, st.cy); ctx.lineTo(st.cx + 20, st.cy);
+        ctx.moveTo(st.cx, st.cy - 20); ctx.lineTo(st.cx, st.cy - 7); ctx.moveTo(st.cx, st.cy + 7); ctx.lineTo(st.cx, st.cy + 20); ctx.stroke();
+        ctx.restore();
+      },
+      release() { for (const k in st.held) if (st.held[k]) key(k, false); st.held = {}; st.active = false; },
+      get active() { return st.active; }
+    };
+  }
 
   function fit(canvas, game) {
     const stage = canvas.parentElement;
@@ -206,6 +266,7 @@
 
   // Pointer helper: unified down/move/up in logical coordinates.
   GG.pointer = function (canvas, api, h) {
+    if (api.ptrs) api.ptrs.push(h);
     const down = e => { e.preventDefault(); h.down && h.down(api.local(e), e); };
     const move = e => { h.move && h.move(api.local(e), e); };
     const up = e => { h.up && h.up(api.local(e), e); };

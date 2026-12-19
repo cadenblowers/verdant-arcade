@@ -52,6 +52,8 @@
     ["merge", "🌍", "World Builder", "Score 3,000 in Seedling 2048", m => (m.best["seedling-2048"] || 0) >= 3000],
     ["glide", "🐦", "Sky Dancer", "Clear 10 trees in Canopy Glide", m => (m.best["canopy-glide"] || 0) >= 10],
     ["forager", "🍄", "Deep Delver", "Score 3,000 in Meadow Forager", m => (m.best["meadow-forager"] || 0) >= 3000],
+    ["bee", "🐝", "Queen Bee", "Score 200 in Bee Line", m => (m.best["bee-line"] || 0) >= 200],
+    ["fire", "🚒", "Smokejumper", "Score 300 in Wildfire Watch", m => (m.best["wildfire-watch"] || 0) >= 300],
     ["lvl5", "⭐", "Rising Star", "Reach level 5", m => levelOf(m.xp) >= 5],
     ["cause", "💚", "Chosen Cause", "Pick the cause your play funds", m => !!m.causePicked],
     ["donor", "🎁", "Giver", "Make a verified donation", m => m.donated > 0]

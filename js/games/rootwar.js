@@ -143,7 +143,14 @@
 
   GG.registerGame({
     id: "rootwar", title: "Rootwar", category: "Strategy", tags: ["rts", "real-time strategy", "strategy"],
-    desc: "Real-time strategy: harvest sap, raise an army of the forest, and shut down the Smog Works.", w: W, h: H,
+    desc: "Real-time strategy: harvest sap, raise an army of the forest, and shut down the Smog Works.", w: W, h: H, pad: "cursor",
+    howto: {
+      goal: "Destroy the Smog Works on the right before its machines tear down your Great Tree on the left. Gatherers collect sap from the golden pools; spend sap to train an army.",
+      touch: ["Tap the buttons at the bottom to train units", "Drag a box around your units to select them, or tap one unit, or tap Select army", "Tap the ground to move there (units fight anything on the way) or tap an enemy to attack it"],
+      keys: ["Click the bottom buttons, or press 1 Gatherer · 2 Warden · 3 Archer", "Drag to box-select, or press Tab / E to select your whole army", "Click the ground to move or click an enemy to attack"],
+      pad: ["Left stick moves the cursor; hold A and move to box-select, tap A to move/attack", "X Gatherer · Y Warden · B Archer", "RB selects your whole army"],
+      tips: ["Train 3–4 gatherers first, because a strong economy wins", "Wardens soak damage up front; archers hit from behind them", "The Smog Works attacks in waves, so be ready near your tree"]
+    },
     thumb(ctx, w, h, t) {
       ctx.save(); const s = Math.max(w / W, h / MAPH); ctx.translate((w - W * s) / 2, (h - MAPH * s) / 2); ctx.scale(s, s);
       ctx.drawImage(fieldArt(), 0, 0, W, MAPH);
@@ -183,6 +190,16 @@
       const all = () => units.concat(bases);
       const foesOf = team => all().filter(o => o.team !== team && o.hp > 0);
       const say = s => { msg = s; msgT = 2.5; };
+      const selectArmy = () => { sel = new Set(units.filter(u => u.team === "g" && u.type !== "gatherer")); say(sel.size + " units selected · tap the map to move"); };
+      const onKey = e => {
+        const k = e.key.toLowerCase();
+        if (over && (k === " " || k === "enter")) { reset(); return; }
+        if (k === "1" || k === "x") train("gatherer");
+        if (k === "2" || k === "y") train("warden");
+        if (k === "3" || k === "b") train("archer");
+        if (k === "tab" || k === "e") { e.preventDefault(); selectArmy(); }
+      };
+      window.addEventListener("keydown", onKey);
       function train(k) {
         const c = DEF[k].cost;
         if (queue.length >= 5) { say("Queue full"); return; }
@@ -333,7 +350,7 @@
         if (queue.length) { U.text(ctx, `Training ${queue.length}`, 622, MAPH + BAR / 2 - 7, 12, "#93a69a", "left", 500); ctx.fillStyle = "#25332b"; ctx.fillRect(622, MAPH + BAR / 2 + 5, 160, 4); ctx.fillStyle = "#4ade80"; ctx.fillRect(622, MAPH + BAR / 2 + 5, 160 * (1 - Math.max(0, qT) / DEF[queue[0]].time), 4); }
         if (over) U.banner(ctx, W, H, won ? "Smog Works shut down!" : "The forest was overrun", `${kills} enemies defeated · ${Math.floor(time)}s · tap to play again`, won ? "#4ade80" : "#fb7185");
       });
-      return { destroy: off };
+      return { destroy() { off(); window.removeEventListener("keydown", onKey); } };
     }
   });
 })();

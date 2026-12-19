@@ -242,3 +242,25 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 @media (max-width:1240px){.pill.hide-m{display:none}}
 
 .game-frame{width:100%;height:100%;border:0;border-radius:14px;background:#13241a;box-shadow:0 0 0 1px var(--line),var(--shadow);display:block}
+
+/* how to play + player controls */
+.icon-btn{width:38px;height:38px;padding:0;font-size:17px;flex:none}
+.adbreak{overflow:auto;align-items:stretch;justify-content:flex-start;padding:14px}
+.adbreak-in{margin:auto;display:flex;flex-direction:column;align-items:center;gap:12px;width:min(520px,100%)}
+.adbreak .ad{width:min(336px,100%);height:120px}
+.howto{width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.howto-h h3{font-size:20px;margin-top:2px}
+.howto-goal{margin:8px 0 4px;color:var(--text);font-size:15px;line-height:1.45}
+.howto-row{margin-top:10px}
+.howto-row b{font-size:13px;color:var(--leaf)}
+.howto-row ul{margin:4px 0 0;padding-left:18px;color:#c9d6cd;font-size:14px;line-height:1.5}
+#howModal .howto{border:0;padding:0;background:none}
+button,a,.card{touch-action:manipulation}
+@media (max-width:560px){
+  .player-top{padding:6px 8px;gap:6px}
+  .player-top h3{font-size:15px}
+  .player-body{padding:6px}
+  .adbreak .ad{height:90px}
+}
+.player:fullscreen{background:#000}
+.player:fullscreen .side-ad{display:none}

@@ -172,6 +172,38 @@
   function renderToggle() { $$("#modeToggle button").forEach(b => b.classList.toggle("on", b.dataset.mode === D.mode)); }
   $("#modeToggle").addEventListener("click", e => { const b = e.target.closest("[data-mode]"); if (b) D.setMode(b.dataset.mode); });
 
+  /* ---------------- how to play ---------------- */
+  const isTouch = () => matchMedia("(hover:none),(pointer:coarse)").matches;
+  const padOn = () => { try { return [...(navigator.getGamepads ? navigator.getGamepads() : [])].some(g => g && g.connected); } catch (e) { return false; } };
+  function howtoHTML(g, full) {
+    const h = g.howto || {};
+    let rows = [["📱", "Touch", h.touch], ["⌨️", "Keyboard", h.keys], ["🎮", "Controller", h.pad]].filter(r => r[2]);
+    const first = padOn() ? "Controller" : isTouch() ? "Touch" : "Keyboard";
+    rows.sort((a, b) => (b[1] === first) - (a[1] === first));
+    if (!full) rows = rows.slice(0, isTouch() && !padOn() ? 1 : 2);
+    return `<div class="howto"><div class="howto-h"><span class="eyebrow">How to play</span><h3>${esc(g.title)}</h3></div>
+      ${h.goal ? `<p class="howto-goal">${esc(h.goal)}</p>` : ""}
+      ${rows.map(([i, n, list]) => `<div class="howto-row"><b>${i} ${n}</b><ul>${list.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")}
+      ${full && h.tips ? `<div class="howto-row"><b>💡 Tips</b><ul>${h.tips.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
+      ${!full ? `<p class="note" style="margin:0">Tap <b>?</b> during the game for all controls.</p>` : ""}</div>`;
+  }
+  function openHow() { if (!current) return; $("#howBody").innerHTML = howtoHTML(current, true); $("#howModal").classList.add("open"); }
+  const closeHow = () => $("#howModal").classList.remove("open");
+  $("#helpBtn").onclick = openHow; $("#howClose").onclick = closeHow; $("#howOk").onclick = closeHow;
+  $("#howModal").addEventListener("click", e => { if (e.target.id === "howModal") closeHow(); });
+
+  /* fullscreen (+ landscape lock for wide games on phones that allow it) */
+  $("#fsBtn").onclick = async () => {
+    const el = $("#player");
+    try {
+      if (document.fullscreenElement) { await document.exitFullscreen(); return; }
+      await (el.requestFullscreen ? el.requestFullscreen() : el.webkitRequestFullscreen && el.webkitRequestFullscreen());
+      if (current && current.w > current.h && screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape").catch(() => {});
+    } catch (e) { toast("Fullscreen isn't available on this device. Try turning your phone sideways."); }
+  };
+  document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && screen.orientation && screen.orientation.unlock) try { screen.orientation.unlock(); } catch (e) {} setTimeout(() => window.dispatchEvent(new Event("resize")), 120); });
+  window.addEventListener("gamepadconnected", () => { if (current) toast("🎮 Controller connected"); });
+
   /* ---------------- player ---------------- */
   let stopGame = null, cancelBreak = null, current = null, sessionStart = 0;
   function openGame(id) {
@@ -189,6 +221,7 @@
       cancelBreak = null; sessionStart = performance.now();
       stopGame = GG.launch(g, cv, {
         tag: D.me.name !== "Guest" ? D.me.name : "",
+        pad: () => toast("🎮 Controller connected"),
         score: n => { $("#pScore").textContent = n; },
         over: n => {
           const secs = (performance.now() - sessionStart) / 1000; sessionStart = performance.now();
@@ -197,10 +230,11 @@
           if (r.levelUp) levelUp(r.levelUp);
         }
       });
-    });
+    }, howtoHTML(g, false));
     if (location.hash !== "#play-" + id) location.hash = "play-" + id;
   }
   function closeGame() {
+    closeHow(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     if (cancelBreak) cancelBreak(); cancelBreak = null;
     if (stopGame) {
       stopGame(); stopGame = null;
@@ -215,7 +249,7 @@
     const p = e.target.closest("[data-play]"); if (p) { e.preventDefault(); openGame(p.dataset.play); }
     if (e.target.id === "chg") closeGame();
   });
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && current) $("#closePlayer").click(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && current) { if ($("#howModal").classList.contains("open")) closeHow(); else $("#closePlayer").click(); } });
 
   /* ---------------- accounts ---------------- */
   const A = GG.auth;

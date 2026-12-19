@@ -31,6 +31,13 @@
     id: "meadow-forager", title: "Meadow Forager", category: "Adventure", tags: ["adventure", "rpg", "pixel art", "zelda", "dungeon", "boss"],
     desc: "Pixel-art adventure: forage mushrooms, fight monsters, explore 5 biomes, caves and dungeons, and beat bosses.",
     w: 1, h: 1, frame: "games/meadow-forager/index.html",
+    howto: {
+      goal: "Every level hides a treasure chest that only opens once you've picked every mushroom. Collect them all, reach the chest, and go deeper: meadows, autumn woods, snowfields, deserts, swamps, crystal caves and dungeons. A boss guards every 5th level.",
+      touch: ["Drag anywhere to walk", "Tap ⚔ to swing your sword", "Tap » to dash out of trouble"],
+      keys: ["Arrow keys or WASD to walk", "Space or J to swing · Shift or K to dash", "P to pause"],
+      pad: ["Left stick to walk", "A to swing · B to dash", "Start to pause"],
+      tips: ["The arrow at the screen edge points to the nearest mushroom", "Golden mushrooms are worth 50 points", "Beat a boss to pick a sword upgrade"]
+    },
     thumb(ctx, w, h, t) {
       if (!sheet.complete || !sheet.naturalWidth) { ctx.fillStyle = "#3f8f3a"; ctx.fillRect(0, 0, w, h); return; }
       ctx.save(); ctx.imageSmoothingEnabled = false;
