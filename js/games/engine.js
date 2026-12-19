@@ -11,7 +11,7 @@
  * ------------------------------------------------------------------ */
 (function () {
   GG.games = [];
-  GG.registerGame = g => GG.games.push(g);
+  GG.registerGame = g => g.featured ? GG.games.splice(GG.games.filter(x => x.featured).length, 0, g) : GG.games.push(g);
 
   GG.util = {
     rand: (a, b) => a + Math.random() * (b - a),
@@ -136,6 +136,9 @@
     ctx.globalCompositeOperation = "source-over";
   };
 
+  // Read the first connected controller directly (for analog movement / menus).
+  GG.gamepad = function () { try { for (const g of (navigator.getGamepads ? navigator.getGamepads() : [])) if (g && g.connected) return g; } catch (e) {} return null; };
+
   // Launch a game into a canvas element. Returns a stop() function.
   GG.launch = function (game, canvas, hooks) {
     // Games that live in their own page run in an iframe and talk back with postMessage.
@@ -156,26 +159,40 @@
       return () => { window.removeEventListener("message", onMsg); f.remove(); canvas.style.display = ""; };
     }
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = game.w * dpr; canvas.height = game.h * dpr;
     const ctx = canvas.getContext("2d");
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    fit(canvas, game);
-    const keys = {};
-    const kd = e => { keys[e.key.toLowerCase()] = true; if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(e.key.toLowerCase())) e.preventDefault(); };
+    // "fill" games resize to cover the whole stage (any shape, any orientation);
+    // the shorter side is always `game.fill` logical pixels so things stay the same size.
+    const view = { w: game.w, h: game.h, s: 1 }; let apiRef = null;
+    function size() {
+      if (game.fill) {
+        const st = canvas.parentElement, sw = Math.max(50, st.clientWidth), sh = Math.max(50, st.clientHeight);
+        view.s = Math.max(game.minScale || 0.8, Math.min(sw, sh) / game.fill); view.w = Math.round(sw / view.s); view.h = Math.round(sh / view.s);
+        canvas.width = Math.round(sw * dpr); canvas.height = Math.round(sh * dpr);
+        canvas.style.width = sw + "px"; canvas.style.height = sh + "px";
+        ctx.setTransform(dpr * view.s, 0, 0, dpr * view.s, 0, 0);
+      } else {
+        canvas.width = game.w * dpr; canvas.height = game.h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); fit(canvas, game);
+      }
+      if (apiRef) { apiRef.w = view.w; apiRef.h = view.h; }
+    }
+    size();
+    canvas.classList.toggle("fill", !!game.fill);
+    const keys = {}, taps = new Set();
+    const kd = e => { const k = e.key.toLowerCase(); if (!keys[k] || !e.repeat) taps.add(k); keys[k] = true; if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(e.key.toLowerCase())) e.preventDefault(); };
     const ku = e => { keys[e.key.toLowerCase()] = false; };
     window.addEventListener("keydown", kd); window.addEventListener("keyup", ku);
-    const onResize = () => fit(canvas, game);
+    const onResize = () => { if (game.fill) { size(); inst && inst.resize && inst.resize(api.w, api.h); } else fit(canvas, game); };
     window.addEventListener("resize", onResize);
     let raf = 0, running = true;
     const pad = makePad(game, hooks);
     const api = {
-      w: game.w, h: game.h, keys, pad, ptrs: [],
+      w: view.w, h: view.h, keys, taps, pad, ptrs: [],
       score: n => hooks.score && hooks.score(n),
       over: n => hooks.over && hooks.over(n),
       local(e) {
         const r = canvas.getBoundingClientRect();
         const p = e.touches ? e.touches[0] || e.changedTouches[0] : e;
-        return { x: (p.clientX - r.left) * game.w / r.width, y: (p.clientY - r.top) * game.h / r.height };
+        return { x: (p.clientX - r.left) * api.w / r.width, y: (p.clientY - r.top) * api.h / r.height };
       },
       loop(fn) {
         let last = performance.now();
@@ -184,13 +201,16 @@
           const dt = Math.min(0.05, (now - last) / 1000); last = now;
           pad.poll(dt, api);
           fn(dt, now / 1000);
+          taps.clear();
           pad.draw(ctx, now / 1000);
           raf = requestAnimationFrame(step);
         };
         raf = requestAnimationFrame(step);
       }
     };
-    const inst = game.create(canvas, ctx, api);
+    apiRef = api;
+    let inst = null;
+    inst = game.create(canvas, ctx, api);
     return function stop() {
       running = false; cancelAnimationFrame(raf);
       window.removeEventListener("keydown", kd); window.removeEventListener("keyup", ku);
@@ -227,9 +247,9 @@
         if (cursorMode) {
           let mx = Math.abs(ax) > 0.18 ? ax : 0, my = Math.abs(ay) > 0.18 ? ay : 0;
           if (b(14)) mx = -1; if (b(15)) mx = 1; if (b(12)) my = -1; if (b(13)) my = 1;
-          const sp = Math.max(game.w, game.h) * 0.75;
+          const sp = Math.max(api.w, api.h) * 0.75;
           if (mx || my) {
-            st.cx = Math.max(0, Math.min(game.w, st.cx + mx * sp * dt)); st.cy = Math.max(0, Math.min(game.h, st.cy + my * sp * dt));
+            st.cx = Math.max(0, Math.min(api.w, st.cx + mx * sp * dt)); st.cy = Math.max(0, Math.min(api.h, st.cy + my * sp * dt));
             st.idle = 0; api.ptrs.forEach(h => h.move && h.move({ x: st.cx, y: st.cy }, fake));
           } else st.idle += dt;
           const a = b(0);
@@ -273,10 +293,12 @@
     canvas.addEventListener("pointerdown", down);
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
     return () => {
       canvas.removeEventListener("pointerdown", down);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
     };
   };
 })();

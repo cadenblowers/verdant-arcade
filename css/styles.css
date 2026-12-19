@@ -262,5 +262,21 @@ button,a,.card{touch-action:manipulation}
   .player-body{padding:6px}
   .adbreak .ad{height:90px}
 }
-.player:fullscreen{background:#000}
-.player:fullscreen .side-ad{display:none}
+/* fullscreen / full-window play */
+.player{height:100vh;height:100dvh}
+.player.fs{background:#000;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.player.fs .side-ad{display:none}
+.player.fs .player-body{padding:0;gap:0}
+.player.fs .player-top{position:absolute;top:calc(6px + env(safe-area-inset-top));right:calc(6px + env(safe-area-inset-right));z-index:20;border:0;padding:4px;gap:4px;background:rgba(5,8,6,.55);border-radius:12px;backdrop-filter:blur(6px);opacity:.75}
+.player.fs .player-top:hover{opacity:1}
+.player.fs .player-top h3,.player.fs .player-top .hud-score{display:none}
+#fsMore{display:none}
+.player.fs .player-top>*{display:none}
+.player.fs .player-top>#fsMore{display:inline-flex;padding:2px 8px;font-size:18px;line-height:1}
+.player.fs:not(.fs-open) .player-top{padding:2px;opacity:.55}
+.player.fs.fs-open .player-top>.btn{display:inline-flex}
+.player.fs.fs-open .player-top>#fsMore{display:none}
+.player.fs .player-top .btn{padding:6px 10px}
+.player.fs .stage canvas,.player.fs .game-frame{border-radius:0;box-shadow:none}
+.stage canvas.fill{border-radius:10px}
+.player.fs .stage canvas.fill{border-radius:0}

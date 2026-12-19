@@ -193,15 +193,31 @@
   $("#howModal").addEventListener("click", e => { if (e.target.id === "howModal") closeHow(); });
 
   /* fullscreen (+ landscape lock for wide games on phones that allow it) */
-  $("#fsBtn").onclick = async () => {
+  /* Real fullscreen where the browser allows it; everywhere else (iPhone Safari)
+     the player expands to cover the whole window with the controls tucked in a corner. */
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const reflow = () => { [60, 250, 600].forEach(ms => setTimeout(() => window.dispatchEvent(new Event("resize")), ms)); };
+  async function enterFS() {
     const el = $("#player");
+    el.classList.add("fs"); $("#fsBtn").textContent = "✕"; $("#fsBtn").title = "Exit fullscreen";
     try {
-      if (document.fullscreenElement) { await document.exitFullscreen(); return; }
-      await (el.requestFullscreen ? el.requestFullscreen() : el.webkitRequestFullscreen && el.webkitRequestFullscreen());
-      if (current && current.w > current.h && screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape").catch(() => {});
-    } catch (e) { toast("Fullscreen isn't available on this device. Try turning your phone sideways."); }
-  };
-  document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && screen.orientation && screen.orientation.unlock) try { screen.orientation.unlock(); } catch (e) {} setTimeout(() => window.dispatchEvent(new Event("resize")), 120); });
+      if (el.requestFullscreen) await el.requestFullscreen({ navigationUI: "hide" });
+      else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+      if (current && !current.fill && current.w > current.h && screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape").catch(() => {});
+    } catch (e) { /* CSS full-window mode still applies */ }
+    reflow();
+  }
+  async function exitFS() {
+    $("#player").classList.remove("fs", "fs-open"); $("#fsBtn").textContent = "⛶"; $("#fsBtn").title = "Fullscreen";
+    try { if (fsEl()) await (document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen()); } catch (e) {}
+    try { screen.orientation && screen.orientation.unlock && screen.orientation.unlock(); } catch (e) {}
+    reflow();
+  }
+  $("#fsBtn").onclick = () => $("#player").classList.contains("fs") ? exitFS() : enterFS();
+  let fsMoreT = 0;
+  $("#fsMore").onclick = () => { const p = $("#player"); p.classList.add("fs-open"); clearTimeout(fsMoreT); fsMoreT = setTimeout(() => p.classList.remove("fs-open"), 5000); };
+  ["fullscreenchange", "webkitfullscreenchange"].forEach(ev => document.addEventListener(ev, () => { if (!fsEl() && $("#player").classList.contains("fs")) exitFS(); else reflow(); }));
+  window.addEventListener("orientationchange", reflow);
   window.addEventListener("gamepadconnected", () => { if (current) toast("🎮 Controller connected"); });
 
   /* ---------------- player ---------------- */
@@ -216,7 +232,7 @@
     const stage = $("#stage"), cv = $("#gameCanvas");
     cv.style.width = cv.style.height = "0px";
     stage.querySelectorAll(".rotate-hint").forEach(n => n.remove());
-    if (g.w > g.h && innerHeight > innerWidth) stage.insertAdjacentHTML("beforeend", `<div class="rotate-hint">↻ Turn your phone sideways for a bigger view</div>`);
+    if (!g.fill && g.w > g.h && innerHeight > innerWidth) stage.insertAdjacentHTML("beforeend", `<div class="rotate-hint">↻ Turn your phone sideways for a bigger view</div>`);
     cancelBreak = GG.ads.adBreak(stage, () => {
       cancelBreak = null; sessionStart = performance.now();
       stopGame = GG.launch(g, cv, {
@@ -234,7 +250,7 @@
     if (location.hash !== "#play-" + id) location.hash = "play-" + id;
   }
   function closeGame() {
-    closeHow(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    closeHow(); if ($("#player").classList.contains("fs")) exitFS();
     if (cancelBreak) cancelBreak(); cancelBreak = null;
     if (stopGame) {
       stopGame(); stopGame = null;
@@ -249,7 +265,11 @@
     const p = e.target.closest("[data-play]"); if (p) { e.preventDefault(); openGame(p.dataset.play); }
     if (e.target.id === "chg") closeGame();
   });
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && current) { if ($("#howModal").classList.contains("open")) closeHow(); else $("#closePlayer").click(); } });
+  document.addEventListener("keydown", e => {
+    if (!current) return;
+    if (e.key === "Escape") { if ($("#howModal").classList.contains("open")) closeHow(); else if ($("#player").classList.contains("fs")) exitFS(); else if (!current.ownEsc) $("#closePlayer").click(); }
+    if (e.key === "F11" || (e.key.toLowerCase() === "f" && e.altKey)) { e.preventDefault(); $("#fsBtn").click(); }
+  });
 
   /* ---------------- accounts ---------------- */
   const A = GG.auth;
