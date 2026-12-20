@@ -342,16 +342,16 @@
     const g = $("#aGoogle");
     if (g) g.onclick = async () => {
       if (tab === "signup" && !ageCheck()) return;
-      try { await A.google(); } catch (e) { $("#aErr").textContent = e.message; }
+      try { await A.google(); } catch (e) { ($("#aErr").style.color = "", $("#aErr")).textContent = e.message; }
     };
     const fg = $("#aForgot");
-    if (fg) fg.onclick = async () => { if (!C.supabase.emails) { $("#aErr").textContent = "Password reset emails aren't switched on yet, so double-check your password. This is coming soon!"; return; } const em = $("#aEmail").value.trim(); if (!em) { $("#aErr").textContent = "Type your email first."; return; } try { await A.resetPassword(em); $("#aErr").textContent = "Check your email for a reset link."; } catch (e) { $("#aErr").textContent = e.message; } };
+    if (fg) fg.onclick = async () => { if (!C.supabase.emails) { ($("#aErr").style.color = "", $("#aErr")).textContent = "Password reset emails aren't switched on yet, so double-check your password. This is coming soon!"; return; } const em = $("#aEmail").value.trim(); if (!em) { ($("#aErr").style.color = "", $("#aErr")).textContent = "Type your email first."; return; } try { await A.resetPassword(em); ($("#aErr").style.color = "", $("#aErr")).textContent = "✅ Check your email for a reset link (and your spam folder)."; $("#aErr").style.color = "#86efac"; } catch (e) { ($("#aErr").style.color = "", $("#aErr")).textContent = e.message; } };
     const ts = $("#toSignup"); if (ts) ts.onclick = e => { e.preventDefault(); tab = "signup"; renderAuth(); };
     f.querySelectorAll("[data-switch]").forEach(b => b.onclick = () => { A.demoSwitch(b.dataset.switch); closeAuth(); toast("Signed in as " + D.me.name); });
   }
   function ageCheck() {
     const m = +$("#aMonth").value, y = +$("#aYear").value;
-    if (!m || !y) { $("#aErr").textContent = "Please enter your date of birth."; return false; }
+    if (!m || !y) { ($("#aErr").style.color = "", $("#aErr")).textContent = "Please enter your date of birth."; return false; }
     if (!A.ageOk(m, y)) { A.block(); renderAuth(); return false; }
     return true;
   }
