@@ -292,3 +292,4 @@ button,a,.card{touch-action:manipulation}
 @media (max-width:760px){.topbar .acct.install span{display:none}.topbar .acct.install{padding-left:10px;padding-right:10px}}
 .topbar .acct.install{margin-left:auto}
 .topbar .acct.install:not([hidden]) + .acct{margin-left:0}
+.topbar .acct.install[hidden]{display:none!important}
