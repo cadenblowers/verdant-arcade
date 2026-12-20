@@ -61,6 +61,7 @@
     async signIn({ email, password }) { const { error } = await sb.auth.signInWithPassword({ email, password }); if (error) throw error; },
     async google() { const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } }); if (error) throw error; },
     async updatePassword(password) { const { error } = await sb.auth.updateUser({ password }); if (error) throw error; this.recovering = false; },
+    async gameBoard(game) { if (this.mode !== "supabase" || !sb) return null; const { data, error } = await sb.rpc("game_leaderboard", { game }); if (error) throw error; return data || []; },
     async resetPassword(email) { const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }); if (error) throw error; },
 
     async loadRemote(user) {

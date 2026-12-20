@@ -26,13 +26,17 @@
     ctx.restore();
   }
   function flames(ctx, x, y, lvl, t) {
-    const n = 3 + Math.floor(lvl * 4), h = 18 + lvl * 26;
-    GG.light(ctx, x, y - 4, 30 + lvl * 40, "rgb(251,146,60)", 0.35 + lvl * 0.25);
-    for (let i = 0; i < n; i++) {
-      const ox = (i - (n - 1) / 2) * 7, f = Math.sin(t * 14 + i * 1.7) * 4, hh = h * (0.6 + 0.4 * Math.sin(t * 9 + i));
-      ctx.fillStyle = "#ef4444"; ctx.beginPath(); ctx.moveTo(x + ox - 7, y + 14); ctx.quadraticCurveTo(x + ox - 6 + f, y - hh * 0.4, x + ox + f, y - hh); ctx.quadraticCurveTo(x + ox + 6 + f, y - hh * 0.4, x + ox + 7, y + 14); ctx.fill();
-      ctx.fillStyle = "#fbbf24"; ctx.beginPath(); ctx.moveTo(x + ox - 4, y + 12); ctx.quadraticCurveTo(x + ox - 3 + f, y - hh * 0.25, x + ox + f * 0.6, y - hh * 0.65); ctx.quadraticCurveTo(x + ox + 3 + f, y - hh * 0.25, x + ox + 4, y + 12); ctx.fill();
-    }
+    // layered teardrop flames: dark red outer, orange middle, yellow core, with flicker and embers
+    const h = 22 + lvl * 34, w = 12 + lvl * 10;
+    GG.light(ctx, x, y - h * 0.3, 34 + lvl * 44, "rgb(251,146,60)", 0.35 + lvl * 0.3);
+    const tongue = (cx, base, hh, ww, col, ph) => { const f = Math.sin(t * 11 + ph) * ww * 0.25, top = base - hh * (0.85 + 0.15 * Math.sin(t * 13 + ph * 2));
+      ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(cx - ww, base); ctx.bezierCurveTo(cx - ww * 1.1, base - hh * 0.45, cx - ww * 0.3 + f, base - hh * 0.6, cx + f, top);
+      ctx.bezierCurveTo(cx + ww * 0.3 + f, base - hh * 0.6, cx + ww * 1.1, base - hh * 0.45, cx + ww, base); ctx.quadraticCurveTo(cx, base + ww * 0.5, cx - ww, base); ctx.fill(); };
+    const n = 1 + Math.floor(lvl * 2.5);
+    for (let i = 0; i < n; i++) { const ox = (i - (n - 1) / 2) * w * 0.7; tongue(x + ox, y + 12, h * (0.75 + 0.25 * ((i + 1) % 2)), w * 0.75, "#b91c1c", i * 1.7); }
+    for (let i = 0; i < n; i++) { const ox = (i - (n - 1) / 2) * w * 0.65; tongue(x + ox, y + 12, h * 0.72 * (0.75 + 0.25 * ((i + 1) % 2)), w * 0.55, "#f97316", i * 1.7 + 0.5); }
+    tongue(x, y + 12, h * 0.45, w * 0.4, "#fde047", 3);
+    for (let i = 0; i < 3 + lvl * 4; i++) { const k = (t * 0.9 + i * 0.37) % 1, ex = x + Math.sin(i * 12.9 + t * 2) * w * 1.2, ey = y + 8 - k * (h + 30); ctx.fillStyle = `rgba(253,186,116,${1 - k})`; ctx.fillRect(ex, ey, 2, 2); }
   }
   function stump(ctx, x, y, t, glow) {
     GG.shadow(ctx, x + 2, y + 22, 14, 4, 0.3);
@@ -62,7 +66,7 @@
       touch: ["Tap a burning tree to drop water on it (big fires need two drops)", "Tap the rain cloud when it drifts by to soak the whole forest"],
       keys: ["Click a burning tree, or use the arrow keys to aim and Space to drop water", "Click the rain cloud when it appears"],
       pad: ["Left stick moves the cursor, A drops water", "Aim at the rain cloud and press A to soak everything"],
-      tips: ["Water refills over time. Watch the 💧 meter", "Catch fires early: small flames go out with one drop", "Fires spread faster the longer you survive"]
+      tips: ["Water refills over time. Watch the 💧 meter", "Catch fires early: small flames go out with one drop, for a Quick bonus that grows with your streak", "Fires spread downwind: watch the wind arrow at the top", "Fires spread faster the longer you survive"]
     },
     thumb(ctx, w, h, t) {
       ctx.save(); const s = Math.max(w / W, h / (ROWS * CS + 40)); ctx.translate((w - W * s) / 2, (h - (ROWS * CS + 40) * s) / 2 - (OY - 20) * s); ctx.scale(s, s);
@@ -72,10 +76,10 @@
     },
     create(canvas, ctx, api) {
       const fx = GG.FX();
-      let cells, water, score, time, over, overAt, ignT, cloud, cloudT, sel, hover, putOut, best = GG.store.get("bestFire", 0), splashes;
+      let cells, water, score, time, over, overAt, ignT, cloud, cloudT, sel, hover, putOut, best = GG.store.get("bestFire", 0), splashes, wind, windT, quick;
       function reset() {
         cells = []; for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) cells.push({ c, r, state: "tree", fire: 0, t: 0 });
-        water = 8; score = 0; time = 0; over = false; ignT = 2.5; cloud = null; cloudT = 22; sel = { c: 2, r: 3 }; putOut = 0; splashes = []; api.score(0);
+        water = 8; score = 0; time = 0; over = false; ignT = 2.5; cloud = null; cloudT = 22; sel = { c: 2, r: 3 }; putOut = 0; splashes = []; wind = [1, 0]; windT = 25; quick = 0; api.score(0);
       }
       reset();
       const at = (c, r) => cells.find(k => k.c === c && k.r === r);
@@ -83,7 +87,7 @@
       function douse(cell) {
         if (!cell || over) return;
         const p = cellXY(cell.c, cell.r);
-        if (cell.state !== "tree" || cell.fire <= 0) return;
+        if (cell.state !== "tree" || cell.fire <= 0) { fx.text(p.x, p.y - 26, cell.state === "tree" ? "Not burning" : "Regrowing 🌱", "#c9d6cd", 12); return; }
         if (water < 1) { fx.text(p.x, p.y - 30, "No water!", "#93c5fd", 16); return; }
         water -= 1; splashes.push({ x: p.x, y: p.y - 140, ty: p.y - 6, cell });
       }
@@ -125,8 +129,8 @@
               const p = cellXY(k.c, k.r);
               if (Math.random() < dt * 6) fx.burst({ x: p.x + U.rand(-10, 10), y: p.y - 20 - k.fire * 20, n: 1, c: "rgba(60,55,50,.5)", sp: 15, life: 1.4, size: 6 + k.fire * 6, up: 40, drag: 0.97 });
               if (k.fire > 0.55 && Math.random() < dt * 0.45 * heat) {
-                const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => at(k.c + a, k.r + b)).filter(n => n && n.state === "tree" && n.fire <= 0);
-                if (nb.length) nb[Math.floor(Math.random() * nb.length)].fire = 0.08;
+                const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]], nb = dirs.map(d => ({ d, n: at(k.c + d[0], k.r + d[1]) })).filter(o => o.n && o.n.state === "tree" && o.n.fire <= 0);
+                if (nb.length) { const wts = nb.map(o => (o.d[0] === wind[0] && o.d[1] === wind[1]) ? 4 : 1), tot = wts.reduce((a, b) => a + b, 0); let rr = Math.random() * tot, pickN = nb[0].n; for (let q = 0; q < nb.length; q++) { rr -= wts[q]; if (rr <= 0) { pickN = nb[q].n; break; } } pickN.fire = 0.08; }
               }
               if (k.fire >= 1) { GG.sfx("boom", { pitch: 1.6 }); k.state = "ash"; k.fire = 0; k.t = 0; fx.burst({ x: p.x, y: p.y, n: 16, c: ["#fb923c", "#57534e", "#fde047"], sp: 120, life: 0.7, size: 3, up: 30 }); fx.shake(3); }
             } else if (k.state === "ash" && k.t > 12) { k.state = "sapling"; k.t = 0; }
@@ -137,10 +141,11 @@
             if (sp.y >= sp.ty) {
               sp.done = true; const k = sp.cell;
               GG.sfx("splash"); fx.burst({ x: sp.x, y: sp.ty, n: 14, c: ["#60a5fa", "#bae6fd", "#e0f2fe"], sp: 140, life: 0.5, size: 2.5, g: 200 });
-              if (k.state === "tree" && k.fire > 0) { k.fire -= 0.6; if (k.fire <= 0) { k.fire = 0; putOut++; score += 10; fx.text(sp.x, sp.ty - 30, "+10", "#bae6fd", 16); } }
+              if (k.state === "tree" && k.fire > 0) { const early = k.fire < 0.3; k.fire -= 0.6; if (k.fire <= 0) { k.fire = 0; putOut++; quick = early ? quick + 1 : 0; const pts = early ? 15 + Math.min(quick, 10) * 2 : 10; score += pts; fx.text(sp.x, sp.ty - 30, early ? `Quick! +${pts}` : "+10", early ? "#fde047" : "#bae6fd", early ? 18 : 16); } else fx.text(sp.x, sp.ty - 30, "One more drop!", "#fdba74", 13); }
             }
           }
           splashes = splashes.filter(sp => !sp.done);
+          windT -= dt; if (windT <= 0) { windT = 20 + Math.random() * 15; wind = [[1, 0], [-1, 0], [0, 1], [0, -1]][Math.floor(Math.random() * 4)]; fx.text(W / 2, OY - 30, "The wind changed!", "#e0f2fe", 15); }
           cloudT -= dt;
           if (!cloud && cloudT <= 0) { cloudT = 24 + Math.random() * 10; cloud = { x: -50, y: 70, vx: 48 }; }
           if (cloud) { cloud.x += cloud.vx * dt; cloud.y = 70 + Math.sin(t * 2) * 4; if (cloud.x > W + 60) cloud = null; }
@@ -172,6 +177,7 @@
         const hp = health();
         U.text(ctx, `🔥 ${score + Math.floor(time)}`, 18, 26, 22, "#fde68a");
         U.text(ctx, `Best ${best}`, W - 18, 26, 13, "#93a69a", "right", 600);
+        { const ax = W / 2 + 40, ay = 26, a = Math.atan2(wind[1], wind[0]); U.text(ctx, "Wind", ax - 22, ay, 12, "#c9d6cd", "right", 600); ctx.save(); ctx.translate(ax, ay); ctx.rotate(a); ctx.strokeStyle = "#e0f2fe"; ctx.fillStyle = "#e0f2fe"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-12, 0); ctx.lineTo(8, 0); ctx.stroke(); ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(5, -6); ctx.lineTo(5, 6); ctx.fill(); ctx.restore(); }
         ctx.fillStyle = "rgba(0,0,0,.4)"; U.rr(ctx, 18, 46, W - 36, 10, 5); ctx.fill();
         ctx.fillStyle = hp > 0.6 ? "#4ade80" : hp > 0.45 ? "#fbbf24" : "#f87171"; U.rr(ctx, 18, 46, (W - 36) * hp, 10, 5); ctx.fill();
         ctx.fillStyle = "rgba(255,255,255,.5)"; ctx.fillRect(18 + (W - 36) * 0.4, 43, 2, 16);

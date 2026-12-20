@@ -53,12 +53,13 @@ button[hidden],div[hidden],p[hidden],span[hidden]{display:none!important}
 .lb li.me{background:#3a5f42}
 .lb li.empty{display:block;color:var(--dim)}
 .note{font-size:13px;color:var(--dim);margin:6px 0 0}
-#tb{position:absolute;right:16px;bottom:20px;display:none;gap:14px;align-items:flex-end;touch-action:none;user-select:none;-webkit-user-select:none}
+#tb{position:absolute;right:max(16px,calc(env(safe-area-inset-right) + 12px));bottom:20px;display:none;gap:14px;align-items:flex-end;touch-action:none;user-select:none;-webkit-user-select:none}
 @media (hover:none),(pointer:coarse){#tb{display:flex}}
 .tbtn{width:72px;height:72px;border-radius:50%;padding:0;font-size:34px;line-height:1;background:rgba(224,72,90,.88);box-shadow:0 5px 0 #8e2433}
 .tbtn.dash{width:58px;height:58px;font-size:30px;background:rgba(44,74,51,.92);box-shadow:0 4px 0 #0a140e}
 .tbtn.cd{opacity:.4}
 @media (max-width:420px){header h1{font-size:19px}.hb{gap:6px}.ib{min-width:38px;padding:4px 7px}.card{padding:16px}.card h2{font-size:30px}}
+@media (orientation:landscape) and (max-height:560px){#tb{right:calc(env(safe-area-inset-right) + 64px);bottom:26px}}
 </style>
 </head>
 <body>
@@ -85,6 +86,7 @@ const img=new Image();img.src=SHEET;
 const T=16,cv=document.getElementById('c'),ctx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
 const VA=window.parent!==window,vaPost=m=>{try{if(VA)parent.postMessage(Object.assign({va:1},m),'*')}catch(e){}};
+const PG=(()=>{try{return VA&&parent.GG&&parent.GG.data?parent.GG:null}catch(e){return null}})();
 const qTag=(()=>{try{return new URLSearchParams(location.search).get('tag')||''}catch(e){return''}})();
 const ov=$('ov'),ot=$('ot'),op=$('op'),ob=$('ob'),lbB=$('lbB'),tagRow=$('tagRow'),tagIn=$('tag'),choices=$('choices'),boardEl=$('board'),keysEl=$('keys');
 const bDash=$('bDash'),bSword=$('bSword'),musB=$('mus'),sfxB=$('sfx'),pauseB=$('pause');
@@ -98,6 +100,7 @@ let best=+LS.get('mf_best',1)||1,hi=+LS.get('mf_hi',0)||0;
 let musicOn=LS.get('mf_music','1')=='1',sfxOn=LS.get('mf_mute','0')!='1';
 let devId=LS.get('mf_dev','');if(!/^[a-z0-9]{6,12}$/.test(devId)){devId=Math.random().toString(36).slice(2,10).padEnd(8,'x');LS.set('mf_dev',devId)}
 const cleanTag=t=>String(t||'').replace(/[^A-Za-z0-9 _\-]/g,'').replace(/\s+/g,' ').trim().slice(0,16);
+const acctName=()=>{try{return PG&&PG.data.signedIn()?String(PG.data.me.name||'').trim().slice(0,18):''}catch(e){return ''}};
 tagIn.value=cleanTag(LS.get('mf_tag',''));if(!tagIn.value&&qTag)tagIn.value=cleanTag(qTag);
 
 /* ---------------- audio ---------------- */
@@ -426,7 +429,7 @@ function pollPad(){let g=null;try{const all=navigator.getGamepads?navigator.getG
   if(pr('down')||pr('right')){items[(i+1)%items.length].focus();return}
   if(pr('up')||pr('left')){items[(i-1+items.length)%items.length].focus();return}
   if(pr('b')&&state=='board')return backFromBoard();
-  if(pr('a')||pr('start')){if((state=='title'||state=='over')&&!cleanTag(tagIn.value))tagIn.value='Forager'+(1000+R(9000));
+  if(pr('a')||pr('start')){if(!PG&&(state=='title'||state=='over')&&!cleanTag(tagIn.value))tagIn.value='Forager'+(1000+R(9000));
     const el=i>=0?items[i]:(ob.hidden?items[0]:ob);el.click()}}
 const tbtn=(el,fn)=>{el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();fn()});el.addEventListener('click',e=>e.preventDefault())};
 tbtn(bSword,()=>attack());tbtn(bDash,()=>dash());
@@ -436,15 +439,15 @@ function dash(){if(state!='play'||player.dashCd>0||player.dash>0)return;let[x,y]
 
 /* ---------------- overlay / flow ---------------- */
 function card(title,text,btn,opts={}){setTimeout(()=>{if(gp&&!ov.classList.contains('hide')){const f=[...ov.querySelectorAll('button')].find(el=>!el.hidden&&el.offsetParent!==null);if(f&&!ov.contains(document.activeElement))f.focus()}},0);ot.textContent=title;op.textContent=text;ob.textContent=btn;ob.hidden=!btn;
-  tagRow.hidden=!opts.tag;lbB.hidden=!opts.lb;choices.hidden=!opts.choices;choices.replaceChildren();boardEl.hidden=!opts.board;keysEl.hidden=!opts.keys;
-  $('bestLine').hidden=!opts.best;$('bestLine').textContent='Your best: level '+best+' · '+hi+' pts';
+  tagRow.hidden=!opts.tag||!!PG;lbB.hidden=!opts.lb;choices.hidden=!opts.choices;choices.replaceChildren();boardEl.hidden=!opts.board;keysEl.hidden=!opts.keys;
+  $('bestLine').hidden=!opts.best;$('bestLine').textContent='Your best: level '+best+' · '+hi+' pts'+(PG?(acctName()?' · Playing as '+acctName():' · Sign in on Verdant Arcade to get on the leaderboard'):'');
   ov.classList.remove('hide');if(btn&&!opts.tag)setTimeout(()=>ob.focus(),0)}
 function titleCard(){state='title';card('Meadow Forager','Each level hides a treasure chest that only opens once you\'ve picked every mushroom. Collect them all, then reach the chest to go deeper. Fight monsters with your sword, dash out of trouble, and beat a boss every 5 levels to upgrade your blade.','Play',{tag:1,lb:1,keys:1,best:1})}
 function togglePause(){if(state=='play'){state='paused';for(const k in keys)keys[k]=0;joy=null;card('Paused','Level '+level+' · '+score+' pts. The monsters will wait.','Resume',{keys:1})}else if(state=='paused')resume()}
 function resume(){state='play';ov.classList.add('hide');pauseB.blur()}
 pauseB.onclick=()=>togglePause();
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state=='play')togglePause()});
-function startRun(){const t=cleanTag(tagIn.value);if(!t){tagIn.focus();tagIn.classList.add('err');op.textContent='Type a gamertag first. It shows on the leaderboard.';return}
+function startRun(){const t=PG?(cleanTag(acctName())||'Guest'):cleanTag(tagIn.value);if(!t){tagIn.focus();tagIn.classList.add('err');op.textContent='Type a gamertag first. It shows on the leaderboard.';return}
   tagIn.classList.remove('err');tagIn.value=t;LS.set('mf_tag',t);
   level=1;hearts=3;score=0;ups=0;Object.assign(SW,{dmg:1,reach:1,speed:1,dashCd:.9});beginLevel()}
 function beginLevel(){gen();levelT=0;state='play';ov.classList.add('hide');tagIn.blur();
@@ -478,9 +481,16 @@ async function submitScore(){const tag=cleanTag(LS.get('mf_tag',''))||'Forager';
 function rowsEl(list,me){const ol=document.createElement('ol');ol.className='lb';
   if(!list.length){const li=document.createElement('li');li.className='empty';li.textContent='No scores yet. Be the first!';ol.append(li);return ol}
   list.forEach((r,i)=>{const li=document.createElement('li');if(me&&r.tag==me.tag&&r.score==me.score)li.className='me';
-    const a=document.createElement('span');a.textContent=(i+1)+'.';const b=document.createElement('span');b.textContent=r.tag;const c=document.createElement('span');c.textContent='Lv '+r.level;const d=document.createElement('span');d.textContent=r.score+' pts';
+    const a=document.createElement('span');a.textContent=(i+1)+'.';const b=document.createElement('span');b.textContent=r.tag;const c=document.createElement('span');c.textContent=r.level?'Lv '+r.level:'';const d=document.createElement('span');d.textContent=r.score+' pts';
     li.append(a,b,c,d);ol.append(li)});return ol}
 async function showBoard(){prevState=state;state='board';card('Leaderboard','','Back',{board:1});boardEl.replaceChildren();
+  if(PG){const h1=document.createElement('h3');h1.textContent='Verdant Arcade players';const gl=document.createElement('div');gl.className='lbwrap';gl.textContent='Loading…';boardEl.append(h1,gl);
+    const me=acctName();if(!me){const n=document.createElement('p');n.className='note';n.textContent='Sign in on Verdant Arcade and your best score shows here under your account name.';boardEl.append(n)}
+    try{const list=PG.auth&&PG.auth.gameBoard?await PG.auth.gameBoard('meadow-forager'):null;
+      if(!list){gl.textContent='The shared leaderboard needs a Verdant Arcade account. Sign in on the site to join it.';return}
+      const rows=list.slice(0,15).map(r=>({tag:String(r.nickname||'?').slice(0,18),score:Math.floor(+r.score||0)}));gl.replaceChildren(rowsEl(rows,me?{tag:me,score:rows.find(r=>r.tag===me)?.score}:null))}
+    catch(e){gl.textContent='Couldn\'t load the leaderboard right now.'}
+    return}
   const h1=document.createElement('h3');h1.textContent='Everyone';const gl=document.createElement('div');gl.className='lbwrap';gl.textContent='Loading…';
   const h2=document.createElement('h3');h2.textContent='This device';boardEl.append(h1,gl,h2,rowsEl(readLocal().slice(0,10),lastRun));
   if(!db){gl.textContent='Shared Meadow Forager leaderboard coming soon. Your runs also count toward your Verdant Arcade profile.';return}
@@ -644,7 +654,7 @@ function draw(time){
   for(const s of enemies)list.push({y:s.k=='bat'?s.y+8:s.y,d:()=>{if(s.k!='bat')shd(s.x,s.y+1,s.boss?12:6);drawEnemy(s,time)}});
   for(const g of ghosts)list.push({y:g.y-.1,d:()=>{ctx.globalAlpha=Math.max(0,g.t*2);spr(g.f*T,112,g.x-8,g.y-15);ctx.globalAlpha=1}});
   list.push({y:player.y,d:()=>{shd(player.x,player.y+1,5);if(player.dir==1)drawSword();if(!(player.inv>0&&Math.floor(time/80)%2)){const f=player.dir*2+(player.anim?Math.floor(player.anim)%2:0);spr(f*T,112,player.x-8,player.y-15)}if(player.dir!=1)drawSword()}});
-  for(const e of (MFX.drawList||[]))list.push(e);list.sort((a,b)=>a.y-b.y);for(const e of list)e.d();
+  for(const e of (MFX.drawList||[]))list.push(e);for(const e of (MFX.extra2||[]))list.push(e);list.sort((a,b)=>a.y-b.y);for(const e of list)e.d();
   for(const s of shots){if(s.kind=='spear'){ctx.save();ctx.translate(Math.round(s.x),Math.round(s.y));ctx.rotate(Math.atan2(s.vy,s.vx));ctx.fillStyle='#222034';ctx.fillRect(-7,-2,14,4);ctx.fillStyle='#8a6a4a';ctx.fillRect(-6,-1,9,2);ctx.fillStyle='#d8dde6';ctx.fillRect(3,-1,4,2);ctx.restore()}else if(s.kind=='bone'){ctx.save();ctx.translate(Math.round(s.x),Math.round(s.y));ctx.rotate(s.t*14);ctx.fillStyle='#222034';ctx.fillRect(-4,-2,8,4);ctx.fillStyle='#ece6d2';ctx.fillRect(-3,-1,6,2);ctx.restore()}
     else{ctx.fillStyle='#222034';ctx.fillRect(Math.round(s.x-2),Math.round(s.y-2),4,4);ctx.fillStyle='#a8d860';ctx.fillRect(Math.round(s.x-1),Math.round(s.y-1),2,2)}}
   for(const p of parts){ctx.fillStyle=p.c||'#fff3b0';ctx.fillRect(Math.round(p.x),Math.round(p.y),p.z||1,p.z||1)}
@@ -811,7 +821,7 @@ ob.onclick = () => {
 };
 const _startRun = startRun;
 startRun = function () {
-  if (!META.intro && cleanTag(tagIn.value)) { META.intro = 1; saveMeta(); return storyCard(0, () => { state = 'title'; _startRun(); afterStart() }) }
+  if (!META.intro && (PG || cleanTag(tagIn.value))) { META.intro = 1; saveMeta(); return storyCard(0, () => { state = 'title'; _startRun(); afterStart() }) }
   _startRun(); afterStart()
 };
 function afterStart() { if (state != 'play') return; const u = META.up; SW.dmg += u.blade || 0; SW.dashCd *= Math.pow(.85, u.feather || 0); hearts = Math.min(maxH(), 3 + MFX.heart); makePet() }
@@ -996,6 +1006,72 @@ draw = function (time) {
   ctx.font = '12px "Pixelify Sans",sans-serif'; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
   const y0 = ups ? 46 : 34; ctx.fillStyle = '#7a5a10'; ctx.fillRect(5, y0 + 1, 8, 9); ctx.fillStyle = '#ffd84a'; ctx.fillRect(6, y0 + 2, 6, 7); ctx.fillStyle = '#0a140e'; ctx.fillText(META.coins, 17, y0 + 1); ctx.fillStyle = '#ffe27a'; ctx.fillText(META.coins, 16, y0);
   if (shield) { ctx.fillStyle = '#7dd3fc'; ctx.fillText('🛡', 5, y0 + 13) }
+};
+
+/* ===== expansion 2: Spore Puffs + level bounties ===== */
+Object.assign(MOB, { puff: { hp: 3, pts: 40 } });
+let spores = [], bounty = null, kills = {}, hitThisLevel = false;
+const _rollMob2 = rollMob;
+rollMob = function () { const k = _rollMob2(); return level >= 6 && Math.random() < (PL.cave ? 0.25 : 0.12) ? 'puff' : k };
+function puffCloud(x, y) { spores.push({ x, y, r: 0, t: 2.2 }); beep(260, .15, 'sine', .05); for (let k = 0; k < 10; k++) parts.push({ x, y: y - 6, vx: (Math.random() - .5) * 80, vy: -10 - Math.random() * 30, t: .7, c: '#c084fc' }) }
+const _ue2 = updateEnemy;
+updateEnemy = function (s, dt) {
+  if (s.k !== 'puff') return _ue2(s, dt);
+  s.hurt = Math.max(0, s.hurt - dt); s.ph += dt * 3; s.cd -= dt;
+  if (s.hurt > 0) { move(s, s.kx * dt, s.ky * dt, 5, 4); s.kx *= .85; s.ky *= .85; return }
+  const dx = player.x - s.x, dy = player.y - s.y, d = Math.hypot(dx, dy) || 1;
+  if (d < T * 9) move(s, dx / d * 16 * dt, dy / d * 16 * dt, 5, 4);
+  if (d < T * 3 && s.cd <= 0) { s.cd = 3.2; puffCloud(s.x, s.y) }
+  if (d < 9) hurtPlayer(s.x, s.y)
+};
+const _de2 = drawEnemy;
+drawEnemy = function (s, time) {
+  if (s.k !== 'puff') return _de2(s, time);
+  if (s.hurt > 0 && Math.floor(time / 50) % 2) return;
+  const X = Math.round(s.x), Y = Math.round(s.y), sw = Math.sin(s.ph) * 1.5, warn = s.cd < 0.6 && s.cd > 0;
+  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(X - 6, Y - 1, 12, 2);
+  ctx.fillStyle = '#222034'; ctx.fillRect(X - 3, Y - 7, 6, 7); ctx.fillStyle = '#e8dcc0'; ctx.fillRect(X - 2, Y - 6, 4, 6);
+  ctx.fillStyle = '#222034'; ctx.fillRect(X - 8 + sw, Y - 14, 16, 8); ctx.fillStyle = warn ? '#f0abfc' : '#a855f7'; ctx.fillRect(X - 7 + sw, Y - 13, 14, 6);
+  ctx.fillStyle = '#e9d5ff'; ctx.fillRect(X - 4 + sw, Y - 12, 2, 2); ctx.fillRect(X + 2 + sw, Y - 11, 2, 2);
+  ctx.fillStyle = '#222034'; ctx.fillRect(X - 2, Y - 5, 1, 1); ctx.fillRect(X + 1, Y - 5, 1, 1)
+};
+const _ke2 = killEnemy;
+killEnemy = function (i) { const s = enemies[i]; if (s) { kills[s.k] = (kills[s.k] || 0) + 1; kills.all = (kills.all || 0) + 1; if (s.k === 'puff') puffCloud(s.x, s.y) } return _ke2(i) };
+const _hp2 = hurtPlayer;
+hurtPlayer = function (fx, fy) { const before = hearts; const r = _hp2(fx, fy); if (hearts < before) hitThisLevel = true; return r };
+const _bl2 = beginLevel;
+beginLevel = function () {
+  _bl2(); spores = []; kills = {}; hitThisLevel = false;
+  const nEn = enemies.length, opts = [];
+  if (nEn >= 4) opts.push({ k: 'kill', n: Math.min(nEn, 4 + Math.floor(level / 3)), t: 'Defeat {n} monsters' });
+  opts.push({ k: 'nohit', t: 'Clear the level without getting hit' });
+  opts.push({ k: 'fast', n: 45 + need * 4, t: 'Open the chest in under {n} seconds' });
+  if (enemies.some(e => e.k === 'goblin' || e.k === 'gobspear')) opts.push({ k: 'gob', n: Math.min(3, enemies.filter(e => e.k === 'goblin' || e.k === 'gobspear').length), t: 'Defeat {n} goblins' });
+  const b = opts[Math.floor(Math.random() * opts.length)]; bounty = Object.assign({ done: false, failed: false, reward: 15 + level * 2 }, b); bounty.text = b.t.replace('{n}', b.n);
+};
+const _upd2 = update;
+update = function (dt) {
+  const before = state; _upd2(dt);
+  if (state === 'play' && player) {
+    for (let i = spores.length - 1; i >= 0; i--) { const c = spores[i]; c.t -= dt; c.r = Math.min(26, c.r + dt * 60); if (c.t <= 0) { spores.splice(i, 1); continue } if (c.t < 1.8 && Math.hypot(player.x - c.x, player.y - 6 - c.y) < c.r - 4) hurtPlayer(c.x, c.y) }
+    if (bounty && !bounty.done && !bounty.failed) {
+      if (bounty.k === 'kill' && (kills.all || 0) >= bounty.n) winBounty();
+      if (bounty.k === 'gob' && ((kills.goblin || 0) + (kills.gobspear || 0)) >= bounty.n) winBounty();
+      if (bounty.k === 'nohit' && hitThisLevel) { bounty.failed = true; msg = 'Bounty failed: you got hit'; msgT = 1.6 }
+      if (bounty.k === 'fast' && levelT > bounty.n) { bounty.failed = true; msg = 'Bounty failed: too slow'; msgT = 1.6 }
+    }
+  }
+  if (before === 'play' && state === 'clear' && bounty && !bounty.done && !bounty.failed && (bounty.k === 'nohit' || bounty.k === 'fast')) winBounty(true);
+};
+function winBounty(atClear) { bounty.done = true; addCoins(bounty.reward); beep(988, .15, 'triangle', .08); setTimeout(() => beep(1318, .2, 'triangle', .07), 100); if (!atClear) { msg = '🏆 Bounty complete! +' + bounty.reward + ' coins'; msgT = 2.2 } else if (clearText) { clearText[1] += ' Bounty complete: +' + bounty.reward + ' coins!'; op.textContent = clearText[1] } }
+const _draw2 = draw;
+draw = function (time) {
+  const extra = spores.map(c => ({ y: c.y + 30, d: () => { ctx.globalAlpha = Math.min(.55, c.t * .4); ctx.fillStyle = '#a855f7'; ctx.beginPath(); ctx.arc(c.x, c.y - 6, c.r, 0, 7); ctx.fill(); ctx.fillStyle = '#e9d5ff'; for (let k = 0; k < 6; k++) { const a = k + time / 400; ctx.fillRect(Math.round(c.x + Math.cos(a) * c.r * .6), Math.round(c.y - 6 + Math.sin(a) * c.r * .6), 2, 2) } ctx.globalAlpha = 1 } }));
+  const prev = MFX.drawList; MFX.extra2 = extra;
+  _draw2(time);
+  if (bounty && player && state !== 'title') { const hs = Math.max(2, sc); ctx.setTransform(hs, 0, 0, hs, 0, 0); ctx.font = '11px "Pixelify Sans",sans-serif'; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
+    const y0 = (ups ? 46 : 34) + 14, txt = (bounty.done ? '✔ ' : bounty.failed ? '✖ ' : '★ ') + 'Bounty: ' + bounty.text + (bounty.k === 'kill' && !bounty.done ? ' (' + Math.min(bounty.n, kills.all || 0) + '/' + bounty.n + ')' : '') + ' · ' + bounty.reward + ' coins';
+    ctx.fillStyle = '#0a140e'; ctx.fillText(txt, 6, y0 + 1); ctx.fillStyle = bounty.done ? '#86efac' : bounty.failed ? '#fca5a5' : '#fde68a'; ctx.fillText(txt, 5, y0) }
 };
 
 img.onload=()=>{buildAlt();buildBiomes();level=1;gen();resize();titleCard();requestAnimationFrame(loop)};

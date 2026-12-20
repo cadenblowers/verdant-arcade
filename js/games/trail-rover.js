@@ -32,11 +32,11 @@
   /* ---------------- level generation ---------------- */
   // layouts + par times verified by a simulated careful driver (Solar Rover AND Mud Monster) with the upgrades a player would
   // typically have by then; par is 85% of its time, so you have to drive boldly for the star
-  const SEEDS = [0, 0, 0, 0, 0, 1, 0, 2, 21, 2, 0, 31, 41, 8, 26, 95, 88, 63, 61, 13, 66, 38, 17, 108, 84, 76, 82, 52, 855, 207, 235];
-  const PARS = [0, 14, 12, 13, 15, 15, 16, 16, 15, 21, 21, 19, 25, 21, 21, 27, 26, 33, 28, 41, 30, 31, 40, 33, 42, 35, 48, 40, 41, 39, 46];
+  const SEEDS = [0, 0, 0, 0, 0, 3, 3, 2, 1, 11, 3, 30, 18, 13, 37, 10, 20, 40, 4, 2, 52, 2, 66, 112, 31, 314, 1, 91, 44, 486, 630];
+  const PARS = [0, 14, 13, 12, 16, 16, 16, 15, 15, 17, 21, 23, 19, 17, 19, 24, 25, 34, 31, 30, 31, 26, 32, 32, 41, 48, 36, 36, 40, 38, 45];
   function buildLevel(L, off) {
     const r = GG.seeded(L * 7919 + 13 + (off != null ? off : SEEDS[L] || 0) * 101), rr = (a, b) => a + r() * (b - a);
-    const chunks = [], ceil = [], litter = [], coins = [], cans = [], oil = [], deco = [], feat = [];
+    const chunks = [], ceil = [], litter = [], coins = [], cans = [], oil = [], deco = [], feat = [], surf = [], bridges = [];
     let x = 0, y = 400, cur = [[-400, 400], [0, 400]];
     const pt = (nx, ny) => { cur.push([nx, ny]); x = nx; y = ny; };
     const flat = len => { const n = Math.max(1, Math.ceil(len / 40)); for (let i = 1; i <= n; i++) pt(x + len / n, y); };
@@ -47,6 +47,9 @@
     const feats = ["hills", "bumps", "valley"];
     if (L >= 2) feats.push("ramp", "rocks"); if (L >= 3) feats.push("gap"); if (L >= 4) feats.push("tunnel", "oil"); if (L >= 5) feats.push("steep", "crest");
     if (L >= 7) feats.push("drop", "kicker", "gap"); if (L >= 10) feats.push("rocks", "crest"); if (L >= 13) feats.push("tunnelbump", "oil");
+    if (L >= 2) feats.push("logs"); if (L >= 3) feats.push("mud"); if (L >= 5) feats.push("bridge"); if (L >= 6) feats.push("boost"); if (L >= 8) feats.push("ice", "stairs");
+    const thI = Math.floor((L - 1) / 6) % THEMES.length;
+    if (thI === 1) feats.push("mud", "logs"); if (thI === 2) feats.push("bridge", "drop"); if (thI === 3 && L >= 8) feats.push("ice", "ice"); if (thI === 4) feats.push("boost", "stairs");
     const nF = 5 + Math.floor(L * 0.6);
     let last = "", sinceCan = 0;
     for (let i = 0; i < nF; i++) {
@@ -61,7 +64,13 @@
         case "kicker": { const h = rr(70, 110), len = 150; curve(len, t => -t * t * h); const gx = x, gy = y; chunks.push(cur); x = gx + rr(180, 260); y = gy + h + rr(10, 40); cur = [[x, y]]; litter.push({ x: gx + (x - gx) / 2, y: gy - 70 }); curve(320, t => t * t * (3 - 2 * t) * 70); flat(140); break; }
         case "gap": { const h = rr(40, 60 + diff * 35), len = 160; curve(len, t => -t * t * h); flat(16); const gx = x, gy = y, gw = rr(110, 130 + diff * 60); chunks.push(cur); x = gx + gw; y = gy + rr(20, 55); cur = [[x, y]]; coinRow(gx + gw / 2, gy - 60 - gw * 0.12, 3); curve(240, t => t * t * (3 - 2 * t) * 45); flat(120); break; }
         case "tunnel": case "tunnelbump": { const len = rr(440, 640), hgt = rr(104, 118) - diff * 8 + (f === "tunnelbump" ? 24 : 0), sx = x; if (f === "tunnelbump") { flat(len * 0.35); curve(70, t => -Math.sin(t * Math.PI) * rr(16, 22)); flat(len * 0.35); curve(70, t => -Math.sin(t * Math.PI) * rr(16, 22)); flat(Math.max(20, len * 0.3 - 140)); } else flat(len); const ex = x, cy = ly - hgt; ceil.push([[sx - 20, cy - 400], [sx - 20, cy - 20], [sx + 20, cy], [ex - 20, cy], [ex + 20, cy - 20], [ex + 20, cy - 400]]); coinRow(sx + (ex - sx) / 2, ly - 34, 5); break; }
-        case "oil": { flat(40); const sx = x, sgn = r() < 0.5 ? 1 : -1, a = rr(20, 50); curve(rr(260, 380), t => -Math.sin(t * Math.PI) * a * sgn); oil.push([sx, x]); flat(40); break; }
+        case "oil": { flat(40); const sx = x, sgn = r() < 0.5 ? 1 : -1, a = rr(20, 50); curve(rr(260, 380), t => -Math.sin(t * Math.PI) * a * sgn); oil.push([sx, x]); surf.push([sx, x, 1]); flat(40); break; }
+        case "mud": { flat(30); const sx = x, d = rr(10, 20 + diff * 8); curve(rr(220, 320), t => Math.sin(t * Math.PI) * d); surf.push([sx, x, 2]); flat(30); break; }
+        case "ice": { flat(30); const sx = x, a = rr(25, 45 + diff * 20); curve(rr(320, 440), t => -Math.sin(t * Math.PI) * a); surf.push([sx, x, 3]); flat(40); break; }
+        case "boost": { flat(20); const sx = x; flat(150); surf.push([sx, x, 4]); const h = rr(55, 85); curve(170, t => -t * t * h); flat(16); const gx = x, gy = y, gw = rr(190, 250 + diff * 60); chunks.push(cur); x = gx + gw; y = gy + rr(30, 60); cur = [[x, y]]; coinRow(gx + gw / 2, gy - 110, 5); curve(240, t => t * t * (3 - 2 * t) * 40); flat(120); break; }
+        case "logs": { const n = 3 + Math.floor(r() * 3); for (let k = 0; k < n; k++) { flat(rr(36, 70)); const rad = rr(8, 12 + diff * 5), sx = x; curve(rad * 2.2, t => -Math.sqrt(Math.max(0, 1 - (2 * t - 1) * (2 * t - 1))) * rad); deco.push(["log", sx + rad * 1.1, y, rad]); } flat(30); break; }
+        case "bridge": { flat(40); const gx = x, gy = y, span = rr(240, 340 + diff * 60), sag = rr(16, 30); chunks.push(cur); const bp = [[gx, gy]], n = Math.ceil(span / 20); for (let k = 1; k <= n; k++) bp.push([gx + span * k / n, gy + Math.sin(k / n * Math.PI) * sag]); bridges.push(bp); x = gx + span; y = gy; cur = [[x, y]]; flat(40); break; }
+        case "stairs": { const n = 4 + Math.floor(r() * 3), sh = rr(7, 10), dir = r() < 0.6 ? -1 : 1; for (let k = 0; k < n; k++) { flat(rr(40, 56)); pt(x + 9, y + dir * sh); } flat(40); break; }
         case "steep": { const h = rr(110, 160 + diff * 80), len = h * rr(1.9, 2.3); curve(len, t => -(t * t * (3 - 2 * t)) * h); flat(60); litter.push({ x: x - 20, y: y - 50 }); curve(len * 1.3, t => (t * t * (3 - 2 * t)) * h * 0.9); break; }
         case "crest": { const h = rr(50, 80 + diff * 40); curve(110, t => -Math.pow(t, 1.6) * h); curve(60, t => -Math.sin(t * Math.PI / 2) * 10); curve(220, t => Math.pow(t, 1.4) * (h + 10)); flat(60); coinRow(lx + 200, ly - h - 90, 4); break; }
         case "drop": { flat(60); const d = rr(100, 160); curve(d * 2.4, t => t * t * (3 - 2 * t) * d); flat(100); break; }
@@ -76,13 +85,14 @@
     while (litter.length < 3) { const c0 = chunks[0], k = Math.floor(rr(0.2, 0.9) * (c0.length - 1)); litter.push({ x: c0[k][0], y: c0[k][1] - 40 }); }
     litter.forEach(l => l.got = false);
     chunks.forEach(c => { for (let i = 0; i < c.length - 1; i += 3) { const [px, py] = c[i], k = r(); if (k < 0.12) deco.push(["tree", px + rr(-10, 10), py, rr(0.7, 1.3)]); else if (k < 0.2) deco.push(["rock", px, py, rr(0.6, 1.2)]); else if (k < 0.55) deco.push(["flower", px, py, Math.floor(r() * 3)]); else if (k < 0.8) deco.push(["tuft", px, py, 1]); } });
-    const segs = [], isOil = sx => oil.some(([a, b]) => sx >= a && sx <= b);
+    const segs = [], isOil = sx => { for (const [a, b, k] of surf) if (sx >= a && sx <= b) return k; return 0; };
     chunks.forEach(c => { for (let i = 0; i < c.length - 1; i++) segs.push([c[i][0], c[i][1], c[i + 1][0], c[i + 1][1], 0, isOil((c[i][0] + c[i + 1][0]) / 2) ? 1 : 0]); });
     ceil.forEach(c => { for (let i = 0; i < c.length - 1; i++) segs.push([c[i][0], c[i][1], c[i + 1][0], c[i + 1][1], 1, 0]); });
+    bridges.forEach(c => { for (let i = 0; i < c.length - 1; i++) segs.push([c[i][0], c[i][1], c[i + 1][0], c[i + 1][1], 0, 5]); });
     const grid = new Map();
     segs.forEach(s => { const a = Math.floor(Math.min(s[0], s[2]) / 100) - 1, b = Math.floor(Math.max(s[0], s[2]) / 100) + 1; for (let k = a; k <= b; k++) { if (!grid.has(k)) grid.set(k, []); grid.get(k).push(s); } });
     let maxY = 0; chunks.forEach(c => c.forEach(p => maxY = Math.max(maxY, p[1])));
-    return { L, feat, chunks, ceil, segs, grid, finish, litter, coins, cans, oil, deco, par: PARS[L] || Math.round(finish / 300), maxY, theme: THEMES[Math.floor((L - 1) / 6) % THEMES.length] };
+    return { L, feat, chunks, ceil, segs, grid, finish, litter, coins, cans, oil, deco, surf, bridges, par: PARS[L] || Math.round(finish / 300), maxY, theme: THEMES[Math.floor((L - 1) / 6) % THEMES.length] };
   }
 
   /* ---------------- physics ---------------- */
@@ -130,8 +140,11 @@
       const vn = vx * n.nx + vy * n.ny; if (vn < 0) { impact = Math.max(impact, -vn); vx -= vn * n.nx; vy -= vn * n.ny; }
       let vt = vx * tx + vy * ty, target, acc = c.acc;
       if (input > 0) target = c.sp; else if (input < 0) { target = vt > 30 ? 0 : -c.sp * 0.45; acc = vt > 30 ? c.acc * 2.2 : c.acc * 0.8; } else { target = vt * 0.985; acc = 9999; }
-      const dv = Math.max(-acc * H, Math.min(acc * H, target - vt)) * (n.oil ? c.oilGrip : c.grip);
+      const sk = n.oil, gm = sk === 1 ? c.oilGrip : sk === 3 ? Math.max(0.3, c.oilGrip * 0.85) : c.grip;
+      const dv = Math.max(-acc * H, Math.min(acc * H, target - vt)) * gm;
       vx += tx * dv; vy += ty * dv;
+      if (sk === 2) { const dr = 1 - 2.6 * H; vx *= dr; vy *= dr; car.mud = 0.2; }
+      if (sk === 4 && input >= 0 && vx * tx + vy * ty < c.sp * 1.75) { vx += tx * 1500 * H; vy += ty * 1500 * H; car.boost = 0.4; }
       p.px = p.x - vx * H; p.py = p.y - vy * H;
     }
     car.ang = Math.atan2(P[1].y - P[0].y, P[1].x - P[0].x);
@@ -210,7 +223,16 @@
       c.strokeStyle = th.grass; c.lineWidth = 7; c.lineJoin = "round"; c.beginPath(); ch.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke();
       c.strokeStyle = "rgba(255,255,255,.25)"; c.lineWidth = 2; c.beginPath(); ch.forEach((p, i) => i ? c.lineTo(p[0], p[1] - 2) : c.moveTo(p[0], p[1] - 2)); c.stroke();
     }
-    lv.oil.forEach(([a, b]) => { if (b < x0 || a > x1) return; c.beginPath(); let st = false; for (const s of lv.segs) if (s[5] && s[0] >= a - 1 && s[2] <= b + 1) { if (!st) { c.moveTo(s[0], s[1] - 1); st = true; } c.lineTo(s[2], s[3] - 1); } c.strokeStyle = "rgba(10,10,10,.92)"; c.lineWidth = 8; c.stroke(); c.strokeStyle = `rgba(168,85,247,${0.35 + Math.sin(t * 3) * 0.15})`; c.lineWidth = 2; c.stroke(); });
+    (lv.surf || lv.oil.map(o => [o[0], o[1], 1])).forEach(([a, b, k]) => { if (b < x0 || a > x1) return; c.beginPath(); let st = false; const pts = []; for (const s of lv.segs) if (s[5] === k && !s[4] && s[0] >= a - 1 && s[2] <= b + 1) { if (!st) { c.moveTo(s[0], s[1] - 1); st = true; pts.push([s[0], s[1]]); } c.lineTo(s[2], s[3] - 1); pts.push([s[2], s[3]]); }
+      if (k === 1) { c.strokeStyle = "rgba(10,10,10,.92)"; c.lineWidth = 8; c.stroke(); c.strokeStyle = `rgba(168,85,247,${0.35 + Math.sin(t * 3) * 0.15})`; c.lineWidth = 2; c.stroke(); }
+      else if (k === 2) { c.strokeStyle = "#5b3a1e"; c.lineWidth = 12; c.stroke(); c.strokeStyle = "#7c4a24"; c.lineWidth = 5; c.stroke(); c.fillStyle = "rgba(120,72,36,.9)"; pts.forEach((p, i) => { if (i % 3) return; const bub = (t * 0.8 + i * 0.37) % 1; c.beginPath(); c.arc(p[0], p[1] - 2 - bub * 4, 2 + bub * 2, 0, 7); c.fill(); }); }
+      else if (k === 3) { c.strokeStyle = "#bae6fd"; c.lineWidth = 9; c.stroke(); c.strokeStyle = "rgba(255,255,255,.85)"; c.lineWidth = 2; c.stroke(); pts.forEach((p, i) => { if (i % 4) return; c.fillStyle = `rgba(255,255,255,${0.4 + 0.4 * Math.sin(t * 4 + i)})`; c.fillRect(p[0] - 1, p[1] - 5, 2, 2); }); }
+      else if (k === 4) { c.strokeStyle = "#a16207"; c.lineWidth = 9; c.stroke(); for (let i = 0; i < pts.length - 1; i++) { const [px, py] = pts[i], ph = ((t * 3 + i * 0.3) % 1); c.fillStyle = `rgba(250,204,21,${0.5 + 0.5 * (1 - ph)})`; c.beginPath(); c.moveTo(px - 6, py - 6); c.lineTo(px + 2, py - 2); c.lineTo(px - 6, py + 2); c.fill(); } } });
+    (lv.bridges || []).forEach(bp => { if (bp[bp.length - 1][0] < x0 || bp[0][0] > x1) return; const a = bp[0], z = bp[bp.length - 1];
+      c.fillStyle = "#3f2a1a"; c.fillRect(a[0] - 6, a[1] - 40, 6, 46); c.fillRect(z[0], z[1] - 40, 6, 46);
+      c.strokeStyle = "#a16207"; c.lineWidth = 2; c.beginPath(); c.moveTo(a[0] - 3, a[1] - 38); bp.forEach(p => c.lineTo(p[0], p[1] - 30)); c.lineTo(z[0] + 3, z[1] - 38); c.stroke();
+      for (let i = 0; i < bp.length; i++) { const p = bp[i]; c.strokeStyle = "rgba(161,98,7,.8)"; c.lineWidth = 1; c.beginPath(); c.moveTo(p[0], p[1] - 30); c.lineTo(p[0], p[1]); c.stroke(); }
+      for (let i = 0; i < bp.length - 1; i++) { const p = bp[i], q = bp[i + 1]; c.save(); c.translate((p[0] + q[0]) / 2, (p[1] + q[1]) / 2); c.rotate(Math.atan2(q[1] - p[1], q[0] - p[0])); c.fillStyle = i % 2 ? "#92400e" : "#b45309"; c.fillRect(-10, -2, 19, 7); c.restore(); } });
     for (const cl of lv.ceil) { if (cl[4][0] < x0 || cl[1][0] > x1) continue; c.fillStyle = "#44403c"; c.beginPath(); cl.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.fill(); c.strokeStyle = "#1c1917"; c.lineWidth = 5; c.stroke(); c.fillStyle = "#57534e"; for (let x = cl[1][0] + 30; x < cl[4][0] - 20; x += 46) c.fillRect(x, cl[2][1] - 28, 22, 12); for (let x = cl[1][0] + 50; x < cl[4][0] - 30; x += 140) { c.fillStyle = "rgba(253,224,71,.85)"; c.fillRect(x, cl[2][1] - 2, 10, 4); GG.light(c, x + 5, cl[2][1] + 6, 40, "rgb(253,224,71)", 0.25); } }
   }
   function drawDeco(c, lv, x0, x1, t) {
@@ -218,6 +240,7 @@
     for (const [k, x, y, v] of lv.deco) {
       if (x < x0 || x > x1) continue;
       if (k === "tree") { c.save(); c.translate(x, y + 4); c.scale(v, v); c.fillStyle = "#3f2a1a"; c.fillRect(-3, -30, 6, 30); c.fillStyle = th.tree; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(-18 + i * 3, -22 - i * 14); c.lineTo(0, -48 - i * 14); c.lineTo(18 - i * 3, -22 - i * 14); c.fill(); } if (th.n === "Snow") { c.fillStyle = "#fff"; c.beginPath(); c.moveTo(-6, -82); c.lineTo(0, -90); c.lineTo(6, -82); c.fill(); } c.restore(); }
+      else if (k === "log") { c.fillStyle = "#78350f"; c.beginPath(); c.arc(x, y - v, v, 0, 7); c.fill(); c.strokeStyle = "#d6a36b"; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y - v, v * 0.6, 0, 7); c.stroke(); c.beginPath(); c.arc(x, y - v, v * 0.25, 0, 7); c.stroke(); }
       else if (k === "rock") { c.fillStyle = "#57534e"; c.beginPath(); c.ellipse(x, y + 2, 14 * v, 9 * v, 0, Math.PI, 0); c.fill(); c.fillStyle = "#78716c"; c.beginPath(); c.ellipse(x - 3 * v, y - 3 * v, 7 * v, 4 * v, 0, 0, 7); c.fill(); }
       else if (k === "flower") { const sw = Math.sin(t * 2 + x) * 1.5; c.strokeStyle = "#15803d"; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + sw, y - 10); c.stroke(); c.fillStyle = th.flower[v]; c.beginPath(); c.arc(x + sw, y - 11, 3, 0, 7); c.fill(); }
       else { c.strokeStyle = th.grass; c.lineWidth = 1.5; for (let i = -1; i <= 1; i++) { c.beginPath(); c.moveTo(x + i * 3, y); c.lineTo(x + i * 5 + Math.sin(t * 2 + x) * 1.5, y - 8 + Math.abs(i) * 2); c.stroke(); } }
