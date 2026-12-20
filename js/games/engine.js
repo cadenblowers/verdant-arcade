@@ -159,7 +159,13 @@
       f.addEventListener("load", () => { try { f.focus(); } catch (e) {} });
       return () => { window.removeEventListener("message", onMsg); f.remove(); canvas.style.display = ""; };
     }
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // Adaptive quality: start sharp, and if the game can't hold ~45 fps, step the render
+    // resolution down (2x -> 1.5x -> 1.25x -> 1x). Remembered per game on this device.
+    const devDpr = Math.min(window.devicePixelRatio || 1, 2);
+    const QL = [devDpr, 1.5, 1.25, 1].filter((v, i, a) => v <= devDpr && a.indexOf(v) === i);
+    const qKey = "va_q_" + game.id;
+    let qLevel = 0; try { qLevel = Math.min(QL.length - 1, +localStorage.getItem(qKey) || 0); } catch (e) {}
+    let dpr = QL[qLevel];
     const ctx = canvas.getContext("2d");
     // "fill" games resize to cover the whole stage (any shape, any orientation);
     // the shorter side is always `game.fill` logical pixels so things stay the same size.
@@ -196,10 +202,13 @@
         return { x: (p.clientX - r.left) * api.w / r.width, y: (p.clientY - r.top) * api.h / r.height };
       },
       loop(fn) {
-        let last = performance.now();
+        let last = performance.now(); const perf = { sum: 0, n: 0, skip: 120 };
         const step = now => {
           if (!running) return;
-          const dt = Math.min(0.05, (now - last) / 1000); last = now;
+          const raw = now - last, dt = Math.min(0.05, raw / 1000); last = now;
+          if (raw < 250 && !document.hidden) { perf.sum += raw; perf.n++; perf.skip--; }
+          if (perf.n >= 90) { const avg = perf.sum / perf.n; perf.sum = 0; perf.n = 0;
+            if (perf.skip <= 0 && avg > 22 && qLevel < QL.length - 1) { qLevel++; dpr = QL[qLevel]; try { localStorage.setItem(qKey, qLevel); } catch (e) {} size(); if (game.fill && inst && inst.resize) inst.resize(api.w, api.h); perf.skip = 60; } }
           pad.poll(dt, api);
           fn(dt, now / 1000);
           taps.clear();

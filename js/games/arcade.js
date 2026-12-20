@@ -28,8 +28,7 @@
     function sea(ctx, t) {
       ctx.drawImage(reefArt(), 0, 0, W, H);
       // god rays
-      ctx.globalCompositeOperation = "lighter";
-      for (let i = 0; i < 5; i++) { const x = 60 + i * 95 + Math.sin(t * 0.4 + i) * 25; const g = ctx.createLinearGradient(x, 0, x - 120, H * 0.8); g.addColorStop(0, "rgba(186,230,253,.16)"); g.addColorStop(1, "rgba(186,230,253,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - 18, 0); ctx.lineTo(x + 18, 0); ctx.lineTo(x - 100, H * 0.8); ctx.lineTo(x - 170, H * 0.8); ctx.fill(); }
+      for (let i = 0; i < 5; i++) { const x = 60 + i * 95 + Math.sin(t * 0.4 + i) * 25; const g = ctx.createLinearGradient(x, 0, x - 120, H * 0.8); g.addColorStop(0, "rgba(186,230,253,.13)"); g.addColorStop(1, "rgba(186,230,253,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - 18, 0); ctx.lineTo(x + 18, 0); ctx.lineTo(x - 100, H * 0.8); ctx.lineTo(x - 170, H * 0.8); ctx.fill(); }
       ctx.globalCompositeOperation = "source-over";
       // surface shimmer
       for (let x = 0; x < W; x += 24) { ctx.fillStyle = `rgba(255,255,255,${0.08 + Math.sin(t * 2 + x * 0.1) * 0.05})`; ctx.fillRect(x + Math.sin(t + x) * 6, 4 + Math.sin(t * 1.5 + x) * 3, 14, 2); }

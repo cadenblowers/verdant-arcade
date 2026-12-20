@@ -66,7 +66,7 @@
    * Each game keeps its own progress in localStorage (va_overgrowth, va_trailrover, mf_best, ...).
    * We copy those into the player's profile (me.saves) so progress belongs to the account:
    * it follows you when you sign in on another device and is swapped out when someone else signs in. */
-  const SITE_KEYS = /^va_(mode2|account|me:|audio|agegate)/;
+  const SITE_KEYS = /^va_(mode2|account|me:|audio|agegate|q_)/;
   const isGameKey = k => (k.startsWith("va_") && !SITE_KEYS.test(k)) || k.startsWith("mf_");
   function captureSaves() { const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && isGameKey(k)) o[k] = localStorage.getItem(k); } } catch (e) {} return o; }
   function restoreSaves(saves) { try { const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && isGameKey(k)) ks.push(k); } ks.forEach(k => localStorage.removeItem(k)); Object.entries(saves || {}).forEach(([k, v]) => { if (isGameKey(k)) localStorage.setItem(k, v); }); } catch (e) {} }

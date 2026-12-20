@@ -423,6 +423,13 @@
     await A.deleteAccount(); toast("Account deleted"); $("#pfDelete").textContent = "Delete account";
   };
 
+  /* ---------------- install as an app (Android / desktop Chrome) ---------------- */
+  let installEvt = null;
+  if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; const b = $("#installBtn"); if (b) b.hidden = false; });
+  window.addEventListener("appinstalled", () => { installEvt = null; const b = $("#installBtn"); if (b) b.hidden = true; toast("📲 Verdant Arcade is on your home screen!"); });
+  if ($("#installBtn")) $("#installBtn").onclick = async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch (e) {} installEvt = null; $("#installBtn").hidden = true; };
+
   /* ---------------- router ---------------- */
   function route() {
     const h = (location.hash || "#home").slice(1);
