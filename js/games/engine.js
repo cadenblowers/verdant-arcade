@@ -115,9 +115,19 @@
   };
   // Additive light pool (torches, magic, sun spots)
   GG.light = function (ctx, x, y, r, color, a = 0.35) {
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, color.replace(")", `,${a})`).replace("rgb", "rgba")); g.addColorStop(1, color.replace(")", ",0)").replace("rgb", "rgba"));
-    ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); ctx.globalCompositeOperation = "source-over";
+    // Pre-rendered glow sprite per colour/strength, scaled to radius: far cheaper than a new gradient every call.
+    if (r <= 0) return;
+    const key = "light" + color + a, c = GG.cache(key, 64, 64, (g) => {
+      const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      gr.addColorStop(0, color.replace(")", `,${a})`).replace("rgb", "rgba")); gr.addColorStop(1, color.replace(")", ",0)").replace("rgb", "rgba"));
+      g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    });
+    const op = ctx.globalCompositeOperation; ctx.globalCompositeOperation = "lighter"; ctx.drawImage(c, x - r, y - r, r * 2, r * 2); ctx.globalCompositeOperation = op;
+  };
+  // Emoji drawn once into a sprite and reused (fillText of emoji is slow on many phones).
+  GG.emoji = function (ctx, e, x, y, size) {
+    const S = Math.ceil(size * 1.3), key = "emo" + e + S, c = GG.cache(key, S, S, (g) => { g.font = `${size}px serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(e, S / 2, S / 2 + size * 0.05); });
+    ctx.drawImage(c, x - S / 2, y - S / 2, S, S);
   };
   // Soft drop shadow ellipse
   GG.shadow = function (ctx, x, y, rx, ry, a = 0.35) { ctx.fillStyle = `rgba(0,0,0,${a})`; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 7); ctx.fill(); };

@@ -57,13 +57,13 @@
 
     GG.registerGame({
       id: "reef-rescue", title: "Reef Rescue", category: "Arcade", tags: ["arcade", "ocean", "casual"],
-      desc: "Scoop sinking trash before it smothers the reef, but don't net the turtles.", w: W, h: H,
+      desc: "Dive wave after wave to scoop sinking trash before it smothers the reef. Grab power-ups, dodge jellyfish and upgrade your sub with pearls.", w: W, h: H,
       howto: {
-        goal: "Trash is sinking toward the coral reef. Catch it in your net. Let sea life swim past, because netting a turtle, fish or squid costs a heart. Missed trash hurts the reef.",
+        goal: "Trash is sinking toward the coral reef. Catch it in your net and clear wave after wave. Let sea life and jellyfish drift past, because netting them costs a heart. Missed trash hurts the reef.",
         touch: ["Drag anywhere to slide the submarine left and right"],
-        keys: ["Arrow keys or A / D to move", "Space or Enter to dive again after game over"],
+        keys: ["Arrow keys or A / D to move", "Space or Enter to dive"],
         pad: ["Left stick or d-pad to move", "A to dive again after game over"],
-        tips: ["⭐ Catch a golden starfish for a giant net for 8 seconds", "Catching trash in a row builds a streak worth more points"]
+        tips: ["Power-ups: ⭐ giant net, 🧲 trash magnet, 🫧 bubble shield, ⏳ slow tide", "Every wave goes deeper: jellyfish from wave 2, oil drums from wave 4", "Earn 🦪 pearls every dive and spend them on sub upgrades", "Catching trash in a row builds a streak worth more points"]
       },
       thumb(ctx, w, h, t) {
         ctx.save(); cover(ctx, w, h, W, H); sea(ctx, t);
@@ -72,61 +72,116 @@
         sub(ctx, 240 + Math.sin(t) * 80, t); GG.vignette(ctx, W, H, 0.4, "2,20,35"); ctx.restore();
       },
       create(canvas, ctx, api) {
-        const fx = GG.FX();
-        let px, items, score, lives, reef, spawnT, speed, over, drag, streak, wide = 0, overAt = 0;
-        function reset() { px = W / 2; items = []; score = 0; lives = 3; reef = 100; spawnT = 0; speed = 110; over = false; streak = 0; wide = 0; api.score(0); }
-        reset();
-        const off = GG.pointer(canvas, api, { down(p) { if (over) { reset(); return; } drag = true; px = p.x; }, move(p) { if (drag) px = p.x; }, up() { drag = false; } });
+        const fx = GG.FX(), SAVE = "va_reef";
+        const SHOP = [
+          { id: "net", n: "Wider net", i: "🥅", d: "+12% net width", max: 5, c: l => 30 + l * 35 },
+          { id: "eng", n: "Faster engine", i: "⚙️", d: "+15% sub speed", max: 5, c: l => 25 + l * 30 },
+          { id: "heart", n: "Extra heart", i: "❤️", d: "+1 starting heart", max: 2, c: l => 80 + l * 90 },
+          { id: "coral", n: "Tough coral", i: "🪸", d: "Missed trash hurts the reef 15% less", max: 4, c: l => 40 + l * 40 },
+          { id: "luck", n: "Lucky currents", i: "🍀", d: "Power-ups appear more often", max: 4, c: l => 45 + l * 45 }
+        ];
+        let meta = { pearls: 0, best: 0, wave: 0, up: {} }; try { Object.assign(meta, JSON.parse(localStorage.getItem(SAVE) || "{}")); } catch (e) {}
+        const lv = id => meta.up[id] || 0, saveMeta = () => { try { localStorage.setItem(SAVE, JSON.stringify(meta)); } catch (e) {} };
+        let px, items, score, lives, reef, spawnT, speed, state = "menu", drag, streak, pw, overAt = 0, wave, caught, goal, waveT, earned, shopRects = [];
+        const POW = { "⭐": "giant", "🧲": "magnet", "🫧": "shield", "⏳": "slow" };
+        function reset() { px = W / 2; items = []; score = 0; lives = 3 + lv("heart"); reef = 100; spawnT = 0; streak = 0; pw = { giant: 0, magnet: 0, shield: 0, slow: 0 }; wave = 1; caught = 0; goal = 12; waveT = 2.2; speed = 105; earned = 0; state = "play"; api.score(0); }
+        function endRun(why) { state = "over"; overAt = performance.now(); earned = Math.floor(score / 8) + (wave - 1) * 5; meta.pearls += earned; meta.best = Math.max(meta.best, score); meta.wave = Math.max(meta.wave, wave); saveMeta(); GG.sfx("lose"); api.over(score); overWhy = why; }
+        let overWhy = "";
+        items = []; px = W / 2; pw = { giant: 0, magnet: 0, shield: 0, slow: 0 }; score = 0; wave = 1; caught = 0; goal = 12; earned = 0;
+        const netW = () => (pw.giant > 0 ? 94 : 56) * (1 + 0.12 * lv("net"));
+        const off = GG.pointer(canvas, api, {
+          down(p) {
+            if (state !== "play") { for (const r of shopRects) if (p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) { r.fn(); return; } if (state === "menu" || performance.now() - overAt > 800) { if (p.y > H - 140) reset(); } return; }
+            drag = true; px = p.x;
+          },
+          move(p) { if (drag) px = p.x; }, up() { drag = false; }
+        });
+        function spawn() {
+          const r = Math.random(), luck = 0.05 + lv("luck") * 0.012;
+          let e, kind;
+          if (r < luck) { e = ["⭐", "🧲", "🫧", "⏳"][Math.floor(Math.random() * 4)]; kind = "pow"; }
+          else if (wave >= 4 && r < luck + 0.06) { e = "🛢️"; kind = "oil"; }
+          else if (wave >= 2 && r < luck + 0.14) { e = "🪼"; kind = "jelly"; }
+          else if (r < luck + 0.42) { e = LIFE[Math.floor(Math.random() * LIFE.length)]; kind = "life"; }
+          else { e = TRASH[Math.floor(Math.random() * TRASH.length)]; kind = "trash"; }
+          items.push({ x: U.rand(30, W - 30), y: -20, e, kind, vx: kind === "life" ? U.rand(-60, 60) : kind === "jelly" ? U.rand(-90, 90) : U.rand(-15, 15), wob: Math.random() * 6, rot: 0, size: kind === "oil" ? 46 : 34 });
+        }
         api.loop((dt, t) => {
-          if (over && (api.keys[" "] || api.keys["enter"]) && performance.now() - overAt > 800) reset();
-          if (!over) {
-            const K = api.keys;
-            if (K["arrowleft"] || K["a"]) px -= 420 * dt;
-            if (K["arrowright"] || K["d"]) px += 420 * dt;
-            wide = Math.max(0, wide - dt);
+          const K = api.keys;
+          if (state !== "play" && (api.taps.has(" ") || api.taps.has("enter")) && (state === "menu" || performance.now() - overAt > 800)) reset();
+          if (state === "play") {
+            const sp = 420 * (1 + 0.15 * lv("eng"));
+            if (K["arrowleft"] || K["a"]) px -= sp * dt;
+            if (K["arrowright"] || K["d"]) px += sp * dt;
+            for (const k in pw) pw[k] = Math.max(0, pw[k] - (k === "shield" ? 0 : dt));
             px = U.clamp(px, 60, W - 60);
-            speed += dt * 3; spawnT -= dt;
-            if (spawnT <= 0) {
-              spawnT = Math.max(0.35, 1.1 - score / 900);
-              const life = Math.random() < 0.3, star = !life && Math.random() < 0.06;
-              items.push({ x: U.rand(30, W - 30), y: -20, e: star ? "⭐" : life ? LIFE[Math.floor(Math.random() * LIFE.length)] : TRASH[Math.floor(Math.random() * TRASH.length)], life, star, vx: life ? U.rand(-60, 60) : U.rand(-15, 15), wob: Math.random() * 6, rot: 0 });
-            }
+            const slow = pw.slow > 0 ? 0.45 : 1, sdt = dt * slow;
+            if (waveT > 0) waveT -= dt; else { spawnT -= sdt; if (spawnT <= 0) { spawnT = Math.max(0.32, 1.05 - wave * 0.07); spawn(); } }
             for (const it of items) {
-              it.y += speed * (it.life ? 0.8 : 1) * dt; it.x += (it.vx + Math.sin(t * 2 + it.wob) * 20) * dt; it.rot = Math.sin(t * 2 + it.wob) * 0.3;
+              const vy = speed * (it.kind === "life" ? 0.8 : it.kind === "oil" ? 0.6 : it.kind === "jelly" ? 0.7 : 1);
+              it.y += vy * sdt; it.x += (it.vx + Math.sin(t * 2 + it.wob) * (it.kind === "jelly" ? 60 : 20)) * sdt; it.rot = Math.sin(t * 2 + it.wob) * 0.3;
+              if (pw.magnet > 0 && (it.kind === "trash" || it.kind === "oil" || it.kind === "pow") && it.y > 200) it.x += (px - it.x) * Math.min(1, dt * 2.5);
               if (it.x < 20 || it.x > W - 20) it.vx *= -1;
-              if (!it.life && Math.random() < 0.08) fx.burst({ x: it.x, y: it.y - 10, n: 1, c: "rgba(224,242,254,.7)", sp: 10, life: 0.8, size: 2, up: 50 });
-              if (it.y > NETY - 6 && it.y < NETY + 24 && Math.abs(it.x - px) < (wide > 0 ? 96 : 58)) {
+              const nw = netW();
+              if (it.y > NETY - 6 && it.y < NETY + 26 && Math.abs(it.x - px) < nw + (it.kind === "oil" ? 10 : 2)) {
                 it.dead = true;
-                if (it.star) { GG.sfx("star"); wide = 8; fx.text(it.x, it.y - 10, "GIANT NET!", "#fde047", 22); fx.burst({ x: it.x, y: NETY, n: 24, c: ["#fde047", "#fff"], sp: 160, life: 0.7, glow: true, size: 3 }); }
-                else if (it.life) { GG.sfx("hurt"); lives--; streak = 0; fx.text(it.x, it.y, "-1 ❤", "#fb7185", 20); fx.shake(8); fx.flash("#ef4444"); }
-                else { GG.sfx("coin", { pitch: 1 + Math.min(streak, 10) * 0.03 }); streak++; const pts = 10 + Math.min(streak, 10); score += pts; fx.text(it.x, it.y - 10, "+" + pts, "#4ade80", 18); fx.burst({ x: it.x, y: NETY, n: 10, c: ["#e0f2fe", "#bae6fd", "#fff"], sp: 100, life: 0.5, size: 2.5, up: 60 }); }
-              } else if (it.y > H + 10) { it.dead = true; if (!it.life) { GG.sfx("splash"); reef -= 8; streak = 0; fx.text(it.x, H - 70, "reef −8", "#fbbf24", 16); fx.burst({ x: it.x, y: 600, n: 10, c: ["#a8a29e", "#78716c"], sp: 60, life: 0.8, size: 4, up: 30 }); } }
+                if (it.kind === "pow") { const k = POW[it.e]; GG.sfx("star"); if (k === "shield") pw.shield = 1; else pw[k] = k === "slow" ? 5 : 8; fx.text(it.x, it.y - 10, { giant: "GIANT NET!", magnet: "MAGNET!", shield: "BUBBLE SHIELD!", slow: "SLOW TIDE!" }[k], "#fde047", 20); fx.burst({ x: it.x, y: NETY, n: 24, c: ["#fde047", "#fff"], sp: 160, life: 0.7, glow: true, size: 3 }); }
+                else if (it.kind === "life" || it.kind === "jelly") { if (pw.shield) { pw.shield = 0; GG.sfx("pop"); fx.text(it.x, it.y, "🫧 saved!", "#7dd3fc", 18); continue; } GG.sfx("hurt"); lives--; streak = 0; fx.text(it.x, it.y, it.kind === "jelly" ? "STUNG! -1 ❤" : "-1 ❤", "#fb7185", 20); fx.shake(8); fx.flash("#ef4444"); }
+                else { const big = it.kind === "oil"; GG.sfx(big ? "boom" : "coin", { pitch: 1 + Math.min(streak, 10) * 0.03 }); streak++; caught += big ? 3 : 1; const pts = (big ? 40 : 10) + Math.min(streak, 15) + wave * 2; score += pts; fx.text(it.x, it.y - 10, "+" + pts, big ? "#fbbf24" : "#4ade80", big ? 22 : 18); fx.burst({ x: it.x, y: NETY, n: big ? 20 : 10, c: big ? ["#1c1917", "#57534e"] : ["#e0f2fe", "#bae6fd", "#fff"], sp: 100, life: 0.5, size: 2.5, up: 60 }); }
+              } else if (it.y > H + 10) { it.dead = true; if (it.kind === "trash" || it.kind === "oil") { const dmg = (it.kind === "oil" ? 16 : 7) * (1 - 0.15 * lv("coral")); GG.sfx("splash"); reef -= dmg; streak = 0; fx.text(it.x, H - 70, `reef −${Math.round(dmg)}`, "#fbbf24", 16); fx.burst({ x: it.x, y: 600, n: 10, c: ["#a8a29e", "#78716c"], sp: 60, life: 0.8, size: 4, up: 30 }); } }
             }
             items = items.filter(i => !i.dead);
+            if (caught >= goal) { wave++; caught = 0; goal = 12 + wave * 4; speed += 14; reef = Math.min(100, reef + 15); waveT = 2.2; GG.sfx("level"); fx.text(W / 2, 300, `Wave ${wave}!`, "#5eead4", 30); fx.text(W / 2, 336, "Reef +15", "#86efac", 16); }
             api.score(score);
-            if (lives <= 0 || reef <= 0) { over = true; overAt = performance.now(); GG.sfx("lose"); api.over(score); }
+            if (lives <= 0 || reef <= 0) endRun(reef <= 0 ? "The reef is smothered" : "Too many sea creatures netted");
           }
           fx.begin(ctx, dt);
           sea(ctx, t);
+          if (state === "play" && wave > 1) { ctx.fillStyle = `rgba(2,12,40,${Math.min(0.5, (wave - 1) * 0.06)})`; ctx.fillRect(0, 0, W, H); }
           ctx.textAlign = "center"; ctx.textBaseline = "middle";
           items.forEach(it => {
-            if (it.life) GG.light(ctx, it.x, it.y, 28, "rgb(252,165,165)", 0.18);
-            ctx.save(); ctx.translate(it.x, it.y); ctx.rotate(it.rot); ctx.font = "34px serif"; ctx.fillText(it.e, 0, 0); ctx.restore();
+            if (it.kind === "life" || it.kind === "jelly") GG.light(ctx, it.x, it.y, 28, it.kind === "jelly" ? "rgb(216,180,254)" : "rgb(252,165,165)", 0.18);
+            if (it.kind === "pow") GG.light(ctx, it.x, it.y, 34, "rgb(253,224,71)", 0.3);
+            ctx.save(); ctx.translate(it.x, it.y); ctx.rotate(it.rot); GG.emoji(ctx, it.e, 0, 0, it.size); ctx.restore();
           });
-          sub(ctx, px, t, wide > 0 ? 94 : 56);
-          if (wide > 0) U.text(ctx, `Giant net ${Math.ceil(wide)}s`, W / 2, 130, 14, "#fde047", "center", 700);
+          if (state === "play") {
+            if (pw.magnet > 0) { ctx.strokeStyle = `rgba(248,113,113,${0.3 + 0.2 * Math.sin(t * 8)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, NETY, 120, Math.PI, 0); ctx.stroke(); }
+            sub(ctx, px, t, netW());
+            if (pw.shield) { ctx.strokeStyle = "rgba(125,211,252,.7)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(px, 580, 46, 0, 7); ctx.stroke(); }
+            const act = Object.entries(pw).filter(([k, v]) => v > 0).map(([k, v]) => ({ giant: "⭐", magnet: "🧲", shield: "🫧", slow: "⏳" }[k] + (k === "shield" ? "" : " " + Math.ceil(v) + "s"))).join("   ");
+            if (act) U.text(ctx, act, W / 2, 130, 15, "#fde047", "center", 700);
+            if (waveT > 0) { U.text(ctx, `Wave ${wave}`, W / 2, 260, 34, "#5eead4", "center", 800); U.text(ctx, wave === 2 ? "🪼 Jellyfish sting! Let them drift past" : wave === 4 ? "🛢️ Oil drums! Worth 3, and they hurt the reef badly if missed" : `Catch ${goal} pieces of trash`, W / 2, 296, 14, "#e0f2fe", "center", 600); }
+          } else sub(ctx, W / 2 + Math.sin(t) * 60, t);
           fx.draw(ctx, dt);
           GG.vignette(ctx, W, H, 0.45, "2,20,35");
           fx.end(ctx, W, H, dt);
-          U.text(ctx, `${score}`, 22, 34, 30, "#fff");
-          if (streak > 2) U.text(ctx, `${streak} streak`, 22, 62, 13, "#86efac", "left", 600);
-          U.text(ctx, "❤".repeat(Math.max(0, lives)), W - 20, 34, 22, "#fb7185", "right");
-          ctx.fillStyle = "rgba(0,0,0,.35)"; U.rr(ctx, 20, 82, W - 40, 10, 5); ctx.fill();
-          const rg = ctx.createLinearGradient(20, 0, W - 20, 0); rg.addColorStop(0, "#f472b6"); rg.addColorStop(1, reef > 40 ? "#2dd4bf" : "#fbbf24");
-          ctx.fillStyle = rg; U.rr(ctx, 20, 82, (W - 40) * Math.max(0, reef) / 100, 10, 5); ctx.fill();
-          U.text(ctx, "🪸 Reef health", 22, 104, 12, "#e0f2fe", "left", 600);
-          if (over) U.banner(ctx, W, H, reef <= 0 ? "The reef is smothered" : "Too many turtles netted", `Score ${score} · tap or press Space to dive again`, "#fbbf24");
+          if (state === "play") {
+            U.text(ctx, `${score}`, 22, 34, 30, "#fff");
+            U.text(ctx, `Wave ${wave} · ${caught}/${goal}${streak > 2 ? ` · ${streak} streak` : ""}`, 22, 62, 13, "#86efac", "left", 600);
+            U.text(ctx, "❤".repeat(Math.max(0, lives)), W - 20, 34, 22, "#fb7185", "right");
+            ctx.fillStyle = "rgba(0,0,0,.35)"; U.rr(ctx, 20, 82, W - 40, 10, 5); ctx.fill();
+            const rg = ctx.createLinearGradient(20, 0, W - 20, 0); rg.addColorStop(0, "#f472b6"); rg.addColorStop(1, reef > 40 ? "#2dd4bf" : "#fbbf24");
+            ctx.fillStyle = rg; U.rr(ctx, 20, 82, (W - 40) * Math.max(0, reef) / 100, 10, 5); ctx.fill();
+            U.text(ctx, "🪸 Reef health", 22, 104, 12, "#e0f2fe", "left", 600);
+          } else menu(t);
         });
+        function menu(t) {
+          shopRects = [];
+          ctx.fillStyle = "rgba(2,14,28,.78)"; ctx.fillRect(0, 0, W, H);
+          if (state === "over") { U.text(ctx, overWhy, W / 2, 56, 22, "#fbbf24", "center", 800); U.text(ctx, `Score ${score} · reached wave ${wave} · +${earned} 🦪 pearls`, W / 2, 86, 14, "#e0f2fe", "center", 600); }
+          else { U.text(ctx, "🪸 Reef Rescue", W / 2, 56, 30, "#5eead4", "center", 800); U.text(ctx, "Net the trash, spare the sea life", W / 2, 86, 14, "#e0f2fe", "center", 600); }
+          U.text(ctx, `Best ${meta.best} · Deepest wave ${meta.wave} · 🦪 ${meta.pearls} pearls`, W / 2, 116, 13, "#fde68a", "center", 700);
+          U.text(ctx, "SUB UPGRADES", W / 2, 150, 12, "#94a3b8", "center", 800);
+          SHOP.forEach((u, i) => { const l = lv(u.id), y = 166 + i * 62, maxed = l >= u.max, c = u.c(l), can = !maxed && meta.pearls >= c;
+            ctx.fillStyle = can ? "rgba(20,83,45,.9)" : "rgba(15,23,42,.85)"; U.rr(ctx, 24, y, W - 48, 54, 10); ctx.fill(); if (can) { ctx.strokeStyle = "#5eead4"; ctx.lineWidth = 1.5; ctx.stroke(); }
+            ctx.font = "26px serif"; ctx.textAlign = "center"; ctx.fillText(u.i, 52, y + 28);
+            U.text(ctx, `${u.n} ${"●".repeat(l)}${"○".repeat(u.max - l)}`, 76, y + 19, 14, "#f0fdfa", "left", 800); U.text(ctx, u.d, 76, y + 38, 11, "#99f6e4", "left", 600);
+            U.text(ctx, maxed ? "MAX" : `🦪 ${c}`, W - 36, y + 27, 14, maxed ? "#5eead4" : can ? "#fde68a" : "#64748b", "right", 800);
+            shopRects.push({ x: 24, y, w: W - 48, h: 54, fn: () => { if (maxed || meta.pearls < c) { GG.sfx("hurt", { gap: 150 }); return; } meta.pearls -= c; meta.up[u.id] = l + 1; saveMeta(); GG.sfx("level"); } }); });
+          const by = H - 110; ctx.fillStyle = "#14b8a6"; U.rr(ctx, W / 2 - 120, by, 240, 54, 14); ctx.fill();
+          U.text(ctx, state === "over" ? "Dive again" : "Dive!", W / 2, by + 27, 22, "#042f2e", "center", 800);
+          U.text(ctx, "Tap here or press Space", W / 2, by + 74, 12, "#94a3b8", "center", 600);
+        }
         return { destroy: off };
       }
     });
