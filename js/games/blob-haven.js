@@ -11,7 +11,7 @@
   const SAVE = "va_blobhaven";
   const YEAR = 90, DAY = 160;
   const TOOLS = [
-    { id: "hand", i: "✋", n: "Hand", c: 0, lv: 1, d: "Tap a blob to meet it. Hold and drag a blob to pick it up. Tap a village sign to visit." },
+    { id: "hand", i: "✋", n: "Hand", c: 0, lv: 1, d: "Tap a blob to meet it, or hold and drag to pick it up. Tap trees, rocks, bushes and critters to see what happens!" },
     { id: "food", i: "🍞", n: "Food", c: 2, lv: 1, d: "Drop a basket of food. Blobs remember gifts." },
     { id: "wood", i: "🪵", n: "Wood", c: 3, lv: 1, d: "Drop logs. Builders carry them home." },
     { id: "tree", i: "🌳", n: "Tree", c: 3, lv: 1, d: "Plant a tree. Trees clean smog and give wood." },
@@ -58,6 +58,7 @@
     return h;
   }
   const hAt = (s, x, y) => { const fx = x / TS - 0.5, fy = y / TS - 0.5; if (fx < 0 || fy < 0 || fx >= GW - 1 || fy >= GH - 1) return 0; const ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy, a = s.h[iy * GW + ix], b = s.h[iy * GW + ix + 1], c = s.h[(iy + 1) * GW + ix], d = s.h[(iy + 1) * GW + ix + 1]; return a + (b - a) * tx + (c - a) * ty + (a - b - c + d) * tx * ty; };
+  const biomeAt = (x, y) => { const t = y / WH + Math.sin(x / 260) * 0.04; return t < 0.24 ? "cold" : t > 0.78 ? "hot" : "mild"; };
   const isLand = (s, x, y) => { const v = hAt(s, x, y); return v > 0.35 && v < 0.82; };
   function terrainCanvas(s) {
     const c = document.createElement("canvas"); c.width = WW / 2; c.height = WH / 2; const g = c.getContext("2d"), r = GG.seeded(s.seed + 7);
@@ -66,6 +67,7 @@
       const v = hAt(s, x * 2, y * 2), j = (r() - 0.5) * 8; let col;
       if (v < 0.22) col = [22, 70, 120]; else if (v < 0.3) col = [32, 104, 160]; else if (v < 0.35) col = [70, 160, 190];
       else if (v < 0.39) col = [232, 214, 160]; else if (v < 0.62) col = [92 - (v - 0.39) * 60, 172 - (v - 0.39) * 90, 74]; else if (v < 0.82) col = [96 - (v - 0.62) * 80, 132 - (v - 0.62) * 60, 70]; else col = [150, 150, 160];
+      if (v >= 0.39 && v < 0.82) { const bm = biomeAt(x * 2, y * 2); if (bm === "cold") col = [col[0] * 0.4 + 140, col[1] * 0.4 + 140, col[2] * 0.4 + 145]; else if (bm === "hot") col = [col[0] * 0.45 + 120, col[1] * 0.5 + 85, col[2] * 0.4 + 30]; }
       const i = (y * c.width + x) * 4; img.data[i] = col[0] + j; img.data[i + 1] = col[1] + j; img.data[i + 2] = col[2] + j; img.data[i + 3] = 255;
     }
     g.putImageData(img, 0, 0);
@@ -92,16 +94,18 @@
       blobs: [], tribes: [], trees: [], rocks: [], bushes: [], piles: [], vents: [], mons: [], graves: [], smog: [],
       stats: { born: 0, vents: 0, planted: 0, peak: 0, bread: 0, cheese: 0, trades: 0, elections: 0, thrown: 0, carried: 0, blessed: 0, monsters: 0, godFood: 0, friends: 0, rains: 0, raids: 0 }, ventT: 120, wind: 0.4 };
     s.h = makeHeight(s.seed); s.smog = new Float32Array(SW * SH);
-    for (let i = 0; i < 260; i++) { const p = randLand(s); if (p) s.trees.push({ x: p.x, y: p.y, s: rnd(0.8, 1.3), g: 1 }); }
+    for (let i = 0; i < 260; i++) { const p = randLand(s); if (p) s.trees.push({ x: p.x, y: p.y, s: rnd(0.8, 1.3), g: 1, k: biomeAt(p.x, p.y) }); }
     for (let i = 0; i < 70; i++) { const p = randLand(s, 300, (x, y) => hAt(s, x, y) > 0.55); if (p) s.rocks.push({ x: p.x, y: p.y, n: 12, s: rnd(0.8, 1.3) }); }
     for (let i = 0; i < 110; i++) { const p = randLand(s); if (p) s.bushes.push({ x: p.x, y: p.y, b: 3, rg: 0 }); }
     for (let k = 0; k < 3; k++) {
       const hue = [25, 205, 300][k] + rnd(-15, 15), p = randLand(s, 300, (x, y) => s.tribes.every(t => Math.hypot(t.cx - x, t.cy - y) > 700)) || randLand(s), t = newTribe(s, hue, p.x, p.y);
       const fam = []; for (let i = 0; i < 5; i++) { const b = newBlob(s, p.x + rnd(-40, 40), p.y + rnd(-30, 30), t.id, hue + rnd(-15, 15), rnd(2.2, 4.5)); fam.push(b); s.blobs.push(b); } for (const a of fam) for (const o of fam) if (a !== o) a.aff[o.id] = rnd(0.15, 0.35);
     }
+    s.critters = makeCritters(s);
     return s;
   }
-  function load() { try { const d = JSON.parse(localStorage.getItem(SAVE) || "null"); if (!d || d.v !== 2) return null; const s = d.s; s.smog = Float32Array.from(s.smog); s.h = makeHeight(s.seed); return s; } catch (e) { return null; } }
+  function makeCritters(s, n = 45) { const out = []; for (let i = 0; i < n; i++) { const p = randLand(s); if (!p) continue; const bm = biomeAt(p.x, p.y), r = Math.random(); out.push({ x: p.x, y: p.y, tx: p.x, ty: p.y, k: bm === "cold" ? (r < 0.6 ? "fox" : "bunny") : bm === "hot" ? (r < 0.6 ? "lizard" : "bunny") : (r < 0.55 ? "bunny" : r < 0.8 ? "bird" : "hedgehog"), t: Math.random() * 3, ph: Math.random() * 6, hop: 0 }); } return out; }
+  function load() { try { const d = JSON.parse(localStorage.getItem(SAVE) || "null"); if (!d || d.v !== 2) return null; const s = d.s; s.smog = Float32Array.from(s.smog); s.h = makeHeight(s.seed); if (!s.critters) s.critters = makeCritters(s); return s; } catch (e) { return null; } }
   function save(s) { try { const o = Object.assign({}, s); delete o.h; o.smog = Array.from(s.smog, v => Math.round(v * 100) / 100); o.blobs = s.blobs.map(b => { const c = Object.assign({}, b); delete c.tgt; delete c.mate; delete c.chatW; delete c.path; delete c.pathEnd; return c; }); localStorage.setItem(SAVE, JSON.stringify({ v: 2, s: o })); } catch (e) {} }
 
   /* ---------- quests ---------- */
@@ -110,6 +114,7 @@
   const QUESTS = [
     { id: "feed", t: "Drop food and let a blob eat it", f: s => s.stats.godFood >= 1, xp: 40 },
     { id: "carry", t: "Pick up a blob and set it down gently", f: s => s.stats.carried >= 1, xp: 40 },
+    { id: "shake", t: "Tap a tree with ✋ to shake down fruit", f: s => (s.stats.shakes || 0) >= 1, xp: 40 },
     { id: "friend", t: "Watch two blobs become friends", f: s => s.stats.friends >= 1, xp: 50 },
     { id: "hamlet", t: "A tribe builds its first hut", f: s => anyT(s, t => tierOf(t) >= 1), xp: 60 },
     { id: "rain", t: "Make it rain", f: s => s.stats.rains >= 1, xp: 40 },
@@ -244,7 +249,7 @@
       /* ----- powers ----- */
       function use(w) {
         const T = TOOLS[tool];
-        if (T.id === "hand") { for (const t of s.tribes) if (t.bld.length && Math.hypot(t.cx - w.x, t.cy - 60 - w.y) < 50) { selT = t; sel = null; GG.sfx("click"); return; } sel = null; selT = null; return; }
+        if (T.id === "hand") { if (poke(w)) return; for (const t of s.tribes) if (t.bld.length && Math.hypot(t.cx - w.x, t.cy - 60 - w.y) < 50) { selT = t; sel = null; GG.sfx("click"); return; } sel = null; selT = null; return; }
         if (s.lvl < T.lv) { say(`${T.n} unlocks at god level ${T.lv}. Finish quests to level up!`, "#fca5a5"); return; }
         if (s.spark < T.c) { say(`Not enough ✨ sparks (need ${T.c}). Blobs pray for you over time.`, "#fca5a5"); GG.sfx("hurt"); return; }
         const land = isLand(s, w.x, w.y);
@@ -271,6 +276,20 @@
           for (const t of s.trees) if (Math.hypot(t.x - w.x, t.y - w.y) < 26) t.burn = 2;
         }
         if (T.id === "monster") { for (let i = 0; i < 3; i++) s.mons.push(newMon(w.x + rnd(-20, 20), w.y + rnd(-20, 20))); godAct(w.x, w.y, 500, -0.05, 0.2, "The Great One sent Gloomlings! 😱"); GG.sfx("roar"); }
+      }
+      function poke(w) {
+        const cr = s.critters.find(c => Math.hypot(c.x - w.x, c.y - 5 - w.y) < 14 / Math.min(1, cam.z));
+        if (cr) { cr.hop = 0.6; cr.tx = cr.x + rnd(-40, 40); cr.ty = cr.y + rnd(-30, 30); cr.t = 1; hearts.push({ x: cr.x, y: cr.y - 16, t: 0.8, i: "💗" }); GG.sfx("pop", { pitch: 1.8 }); return true; }
+        const tr = s.trees.find(t => t.g >= 1 && Math.hypot(t.x - w.x, t.y - 20 * t.s - w.y) < 18 * t.s + 6);
+        if (tr) { if (s.spark < 1) { say("Shaking a tree takes 1 ✨", "#fca5a5"); return true; } s.spark -= 1; tr.shake = 0.6; s.stats.shakes = (s.stats.shakes || 0) + 1;
+          const k = tr.k || biomeAt(tr.x, tr.y), pile = { x: tr.x + rnd(-12, 12), y: tr.y + 8, k: "food", n: 3, god: 1 }; s.piles.push(pile); rushTo(pile);
+          for (let i = 0; i < 6; i++) puffs.push({ x: tr.x + rnd(-14, 14), y: tr.y - 22, vx: rnd(-20, 20), vy: rnd(20, 60), t: 0.6, c: k === "cold" ? "#fff" : k === "hot" ? "#f472b6" : "#22c55e" });
+          GG.sfx("pickup"); say(k === "cold" ? "❄️ Snow and pinecones tumble down!" : k === "hot" ? "🌵 A cactus fruit drops!" : "🍎 Apples fall from the tree!"); return true; }
+        const rk = s.rocks.find(r => Math.hypot(r.x - w.x, r.y - 8 - w.y) < 16);
+        if (rk) { if (s.spark < 1) { say("Cracking a rock takes 1 ✨", "#fca5a5"); return true; } s.spark -= 1; rk.n = Math.max(0, rk.n - 3); s.piles.push({ x: rk.x + 14, y: rk.y + 6, k: "stone", n: 3 }); fx.shake(3); GG.sfx("hit", { pitch: 0.7 }); for (let i = 0; i < 8; i++) puffs.push({ x: rk.x, y: rk.y - 8, vx: rnd(-60, 60), vy: rnd(-60, 0), t: 0.5, c: "#9ca3af" }); if (rk.n <= 0) s.rocks.splice(s.rocks.indexOf(rk), 1); s.stats.cracks = (s.stats.cracks || 0) + 1; return true; }
+        const bu = s.bushes.find(b => Math.hypot(b.x - w.x, b.y - 6 - w.y) < 12);
+        if (bu && bu.b > 0) { const pile = { x: bu.x + 8, y: bu.y + 4, k: "food", n: bu.b, god: 1 }; bu.b = 0; s.piles.push(pile); rushTo(pile); GG.sfx("pop"); say("🫐 Berries burst out of the bush!"); return true; }
+        return false;
       }
       const BUSY = ["sleep", "held", "fly", "faint", "dizzy", "fight", "flee", "love", "trade", "explore"];
       function rushTo(pile) {
@@ -541,6 +560,7 @@
           if (b.st === "working") { if (b.t <= 0) finishWork(b); continue; }
           if (b.st === "held") { b.st = "idle"; continue; }
           if (b.st === "chatting" || b.st === "eat" || b.st === "idle" || b.st === "wait") { if (b.t <= 0) think(b); continue; }
+          if (b.st === "play") { const c = b.tgt; if (!c || b.t <= 0 || !s.critters.includes(c)) { b.st = "idle"; b.t = 0.5; b.tgt = null; b.joy = Math.min(1, b.joy + 0.1); if (c) mem(b, `Played with a ${c.k}`); continue; } moveTo(b, c.x, c.y, dt, 1.2); continue; }
           if (b.st === "graze") { if (b.t <= 0) { b.hunger = Math.max(0, b.hunger - 0.3); think(b); } continue; }
           if (b.st === "fight") { fightStep(b, dt); if (b.hp <= 0) { b.st = "faint"; b.t = 8; } continue; }
           if (b.st === "love" && b.mate && s.blobs.includes(b.mate)) { b.tx = b.mate.x; b.ty = b.mate.y; }
@@ -567,10 +587,19 @@
             }
           }
         }
-        for (const t of s.trees) { if (t.g < 1) t.g = Math.min(1, t.g + dt * (rainHere(t.x, t.y) ? 0.03 : 0.012) * (smogAtP(t.x, t.y) > 0.8 ? 0.2 : 1)); if (t.burn) { t.burn -= dt; if (t.burn <= 0) { t.burn = 0; t.g = 0.1; } } }
+        for (const t of s.trees) { if (t.shake > 0) t.shake -= dt; if (t.g < 1) t.g = Math.min(1, t.g + dt * (rainHere(t.x, t.y) ? 0.03 : 0.012) * (smogAtP(t.x, t.y) > 0.8 ? 0.2 : 1)); if (t.burn) { t.burn -= dt; if (t.burn <= 0) { t.burn = 0; t.g = 0.1; } } }
         for (const bu of s.bushes) if (bu.b < 3) { bu.rg += dt * (rainHere(bu.x, bu.y) ? 0.25 : 0.07) * (smogAtP(bu.x, bu.y) > 0.8 ? 0.2 : 1); if (bu.rg >= 1) { bu.rg = 0; bu.b++; } }
         if (Math.random() < dt * 0.06 && s.trees.length < 700) { const t = pick(s.trees); if (t && t.g >= 1) { const x = t.x + rnd(-70, 70), y = t.y + rnd(-50, 50); if (isLand(s, x, y)) s.trees.push({ x, y, s: rnd(0.8, 1.2), g: 0.1 }); } }
         if (Math.random() < dt * 0.04 && s.bushes.length < 200) { const p = randLand(s, 20); if (p) s.bushes.push({ x: p.x, y: p.y, b: 0, rg: 0 }); }
+        for (const c of s.critters) {
+          c.t -= dt; c.ph += dt * 8; c.hop = Math.max(0, c.hop - dt);
+          const near = nearest(s.blobs, c.x, c.y, b => !b.held, c.k === "bird" ? 60 : 45);
+          if (near) { const a = Math.atan2(c.y - near.y, c.x - near.x); c.tx = c.x + Math.cos(a) * 90; c.ty = c.y + Math.sin(a) * 60; c.t = 2; if (near.age < 2 && (near.st === "walk" || near.st === "idle") && Math.random() < dt * 0.6) { near.st = "play"; near.tgt = c; near.t = 4; bubble(near, "hehe!", c.k === "bird" ? "🐦" : "🐰", 1.5); } }
+          else if (c.t <= 0) { c.t = rnd(2, 6); c.tx = c.x + rnd(-80, 80); c.ty = c.y + rnd(-60, 60); }
+          const dx = c.tx - c.x, dy = c.ty - c.y, d = Math.hypot(dx, dy), sp = (near ? 60 : 22) * (c.k === "hedgehog" ? 0.6 : 1);
+          if (d > 2) { const nx = c.x + dx / d * sp * dt, ny = c.y + dy / d * sp * dt; if (isLand(s, nx, ny)) { c.x = nx; c.y = ny; c.dir = dx > 0 ? 1 : -1; } else c.t = 0; }
+        }
+        if (s.critters.length < 45 && Math.random() < dt * 0.02) s.critters.push(...makeCritters(s, 1));
         s.ventT -= dt;
         if (s.ventT <= 0) { s.ventT = rnd(110, 170); const p = s.vents.length >= 3 ? null : randLand(s, 200, (x, y) => s.tribes.every(t => !t.bld.length || Math.hypot(t.cx - x, t.cy - y) > 350)); if (p) { s.vents.push({ x: p.x, y: p.y, t: 0, m: 40 }); say("⚠️ A Gloom vent opened! Zap it with ⚡.", "#fca5a5"); GG.sfx("roar", { pitch: 0.7 }); } }
         for (const v of s.vents) { v.t += dt; smogAt(v.x, v.y, 1, c => Math.min(2, c + dt * 0.3)); v.m -= dt; if (v.m <= 0) { v.m = rnd(50, 80); if (s.mons.length < 3 + s.tribes.length) s.mons.push(newMon(v.x, v.y + 10)); } }
@@ -638,13 +667,14 @@
         const night = isNight(), L = [];
         for (const t of s.tribes) for (const bd of t.bld) if (vis(bd)) { if (bd.t === "farm") drawFarm(ctx, bd); else L.push({ y: bd.y, d: () => drawBuilding(ctx, bd, t.hue, time, night) }); }
         for (const t of s.tribes) if (t.bld.length && vis({ x: t.cx, y: t.cy })) L.push({ y: t.cy, d: () => drawStore(ctx, t, time) });
-        for (const t of s.trees) if (vis(t)) L.push({ y: t.y, d: () => { ctx.globalAlpha = t.burn ? 0.6 : 1; drawTree(ctx, t.x, t.y, t.s * (0.35 + 0.65 * t.g), t.burn); ctx.globalAlpha = 1; } });
+        for (const t of s.trees) if (vis(t)) L.push({ y: t.y, d: () => { ctx.globalAlpha = t.burn ? 0.6 : 1; drawTree(ctx, t.x, t.y, t.s * (0.35 + 0.65 * t.g), t.burn, t.k || biomeAt(t.x, t.y), t.shake > 0 ? Math.sin(t.shake * 40) * 0.08 : 0); ctx.globalAlpha = 1; } });
         for (const r of s.rocks) if (vis(r)) L.push({ y: r.y, d: () => drawRock(ctx, r) });
         for (const b of s.bushes) if (vis(b)) L.push({ y: b.y, d: () => drawBush(ctx, b.x, b.y, b.b) });
         for (const p of s.piles) if (vis(p)) L.push({ y: p.y, d: () => drawPile(ctx, p) });
         for (const g of s.graves) if (vis(g)) L.push({ y: g.y, d: () => { ctx.globalAlpha = Math.min(1, g.t / 5); ctx.font = "14px serif"; ctx.textAlign = "center"; ctx.fillText("🌸", g.x, g.y); ctx.globalAlpha = 1; } });
         for (const v of s.vents) if (vis(v)) L.push({ y: v.y, d: () => drawVent(ctx, v, time) });
         for (const m of s.mons) if (vis(m)) L.push({ y: m.y, d: () => drawMon(ctx, m) });
+        for (const c of s.critters) if (vis(c)) L.push({ y: c.y, d: () => drawCritter(ctx, c, time) });
         for (const b of s.blobs) if ((vis(b) || b.held) && !(b.inHut && b.st === "sleep")) L.push({ y: b.held ? 1e9 : b.y, d: () => drawBlob(ctx, b, 1, time, b === sel) });
         L.sort((a, b) => a.y - b.y); for (const e of L) e.d();
         if (cam.z > 0.55) for (const b of s.blobs) if (b.bub && vis(b) && !(b.inHut && b.st === "sleep")) drawBubble(ctx, b, cam.z);
@@ -700,7 +730,7 @@
         for (let i = toast.length - 1; i >= 0; i--) { const t = toast[i]; t.a -= 1 / 60; if (t.a <= 0) { toast.splice(i, 1); continue; } ctx.globalAlpha = Math.min(1, t.a); ctx.font = "700 13px system-ui,sans-serif"; const tw = Math.min(w - 20, ctx.measureText(t.t).width);
           ctx.fillStyle = "rgba(6,20,13,.85)"; ctx.fillRect(w / 2 - tw / 2 - 10, ty - 16, tw + 20, 23); U.text(ctx, t.t, w / 2, ty, 13, t.c, "center", 700); ctx.globalAlpha = 1; ty -= 27; }
         ctx.fillStyle = "rgba(6,20,13,.84)"; ctx.fillRect(0, tb.y0 - 22, w, h - tb.y0 + 22);
-        const T = TOOLS[tool]; U.text(ctx, `${T.n}${T.c ? ` · ${T.c}✨` : ""} — ${T.d}`, w / 2, tb.y0 - 7, Math.min(12, w / 48), "#c9d6cd", "center", 600);
+        const T = TOOLS[tool], tfs = Math.min(12, w / 48); let tip = `${T.n}${T.c ? ` · ${T.c}✨` : ""} — ${T.d}`; ctx.font = `600 ${tfs}px system-ui`; if (ctx.measureText(tip).width > w - 16) { const parts = T.d.split(". "); tip = `${T.n}${T.c ? ` · ${T.c}✨` : ""} — ${parts[0]}${parts.length > 1 ? "." : ""}`; if (ctx.measureText(tip).width > w - 16) tip = `${T.n}${T.c ? ` · ${T.c}✨` : ""}`; } U.text(ctx, tip, w / 2, tb.y0 - 7, tfs, "#c9d6cd", "center", 600);
         TOOLS.forEach((T, i) => { const r = Math.floor(i / tb.per), c = i % tb.per, x = tb.x0 + c * tb.bw, y = tb.y0 + r * tb.bh, locked = s.lvl < T.lv;
           ctx.fillStyle = i === tool ? "rgba(134,239,172,.28)" : "rgba(255,255,255,.06)"; rr(x + 2, y + 2, tb.bw - 4, tb.bh - 4, 9); ctx.fill(); if (i === tool) { ctx.strokeStyle = "#86efac"; ctx.lineWidth = 2; ctx.stroke(); }
           ctx.globalAlpha = locked ? 0.3 : s.spark >= T.c ? 1 : 0.5; ctx.font = `${tb.bh * 0.42}px serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(T.i, x + tb.bw / 2, y + tb.bh * 0.42); ctx.textBaseline = "alphabetic"; ctx.globalAlpha = 1;
@@ -759,6 +789,7 @@
         const next = tier < 4 ? ["Build a first hut", "Have 5 buildings", "Build a Town Hall (needs 10 blobs)", "Build a Castle (needs 18 blobs)"][tier] : "A mighty Kingdom!";
         U.text(ctx, `Next: ${next}`, x + 12, y + 214, 11, "#86efac", "left", 600);
         U.text(ctx, "Tip: drop 🪵 and 🪨 near the village to help it build", x + 12, y + 234, 10, "#c9d6cd", "left", 500);
+        btn(x + cw - 108, y + 6, 70, 24, "🎨 Color", () => { const d = 40; t.hue = (t.hue + d) % 360; for (const b of s.blobs) if (b.tribe === t.id) b.hue = (b.hue + d) % 360; GG.sfx("pop"); }, false, 11);
         btn(x + cw - 34, y + 6, 26, 24, "✕", () => { selT = null; }, false, 12);
       }
       return { destroy() { save(s); offPtr(); canvas.removeEventListener("wheel", wheel); }, resize() {} };
@@ -848,12 +879,28 @@
     c.beginPath(); c.moveTo(x - 3, y + 4); c.lineTo(x + 3, y + 4); c.lineTo(x, y + 9); c.fill();
     c.fillStyle = "#1e1b2e"; c.textAlign = "center"; c.fillText(txt, x, y); c.globalAlpha = 1;
   }
-  function drawTree(c, x, y, s, burn) {
+  function drawTree(c, x, y, s, burn, kind = "mild", sway = 0) {
     c.fillStyle = "rgba(0,0,0,.2)"; c.beginPath(); c.ellipse(x, y + 1, 12 * s, 4 * s, 0, 0, 7); c.fill();
+    if (sway) { c.save(); c.translate(x, y); c.rotate(sway); c.translate(-x, -y); }
+    if (kind === "cold" && !burn) { c.fillStyle = "#5b3a1a"; c.fillRect(x - 2 * s, y - 8 * s, 4 * s, 9 * s); for (let i = 0; i < 3; i++) { const w = (13 - i * 3) * s, yy = y - (6 + i * 9) * s; c.fillStyle = i % 2 ? "#1f5f3a" : "#256b42"; c.beginPath(); c.moveTo(x - w, yy); c.lineTo(x, yy - 14 * s); c.lineTo(x + w, yy); c.fill(); c.fillStyle = "rgba(255,255,255,.85)"; c.beginPath(); c.moveTo(x - w * 0.5, yy - 7 * s); c.lineTo(x, yy - 14 * s); c.lineTo(x + w * 0.5, yy - 7 * s); c.fill(); } if (sway) c.restore(); return; }
+    if (kind === "hot" && !burn) { c.fillStyle = "#3f9142"; c.beginPath(); c.roundRect(x - 4 * s, y - 26 * s, 8 * s, 26 * s, 4 * s); c.fill(); c.beginPath(); c.roundRect(x - 13 * s, y - 18 * s, 5 * s, 10 * s, 2.5 * s); c.roundRect(x - 13 * s, y - 12 * s, 10 * s, 4 * s, 2 * s); c.roundRect(x + 8 * s, y - 22 * s, 5 * s, 10 * s, 2.5 * s); c.roundRect(x + 3 * s, y - 15 * s, 10 * s, 4 * s, 2 * s); c.fill(); c.fillStyle = "#f472b6"; c.beginPath(); c.arc(x, y - 27 * s, 2.4 * s, 0, 7); c.fill(); if (sway) c.restore(); return; }
     c.fillStyle = burn ? "#3f2a1a" : "#7c4a24"; c.fillRect(x - 3 * s, y - 16 * s, 6 * s, 17 * s);
     const col = burn ? ["#3f3f46", "#52525b"] : ["#2f7d3a", "#4caf50"];
     c.fillStyle = col[0]; c.beginPath(); c.arc(x, y - 24 * s, 14 * s, 0, 7); c.arc(x - 9 * s, y - 17 * s, 9 * s, 0, 7); c.arc(x + 9 * s, y - 17 * s, 9 * s, 0, 7); c.fill();
     c.fillStyle = col[1]; c.beginPath(); c.arc(x - 3 * s, y - 28 * s, 8 * s, 0, 7); c.fill();
+    if (!burn && s > 0.7) { c.fillStyle = "#ef4444"; for (const [dx, dy] of [[-6, -20], [5, -26], [7, -16]]) { c.beginPath(); c.arc(x + dx * s, y + dy * s, 1.6 * s, 0, 7); c.fill(); } }
+    if (sway) c.restore();
+  }
+  function drawCritter(c, cr, time) {
+    const moving = Math.hypot(cr.tx - cr.x, cr.ty - cr.y) > 3, hop = moving || cr.hop > 0 ? Math.abs(Math.sin(cr.ph)) * 3 : 0, x = cr.x, y = cr.y - hop, f = cr.dir || 1;
+    c.fillStyle = "rgba(0,0,0,.18)"; c.beginPath(); c.ellipse(cr.x, cr.y + 1, 5, 1.6, 0, 0, 7); c.fill();
+    c.save(); c.translate(x, y); c.scale(f, 1);
+    if (cr.k === "bunny") { c.fillStyle = "#e7dcc8"; c.beginPath(); c.ellipse(0, -4, 5, 4, 0, 0, 7); c.fill(); c.beginPath(); c.ellipse(4, -7, 3, 2.6, 0, 0, 7); c.fill(); c.beginPath(); c.ellipse(3.5, -12, 1, 3.5, -0.2, 0, 7); c.ellipse(5.5, -12, 1, 3.5, 0.2, 0, 7); c.fill(); c.fillStyle = "#fff"; c.beginPath(); c.arc(-5, -4, 1.8, 0, 7); c.fill(); c.fillStyle = "#111"; c.fillRect(5, -8, 1, 1); }
+    else if (cr.k === "bird") { c.fillStyle = "#60a5fa"; c.beginPath(); c.ellipse(0, -4, 4, 3, 0, 0, 7); c.fill(); c.fillStyle = "#f59e0b"; c.beginPath(); c.moveTo(4, -5); c.lineTo(7, -4); c.lineTo(4, -3); c.fill(); c.fillStyle = "#1e3a8a"; c.beginPath(); c.ellipse(-1, -4, 2.5, 1.5, Math.sin(time * 20) * 0.5, 0, 7); c.fill(); c.fillStyle = "#111"; c.fillRect(2, -6, 1, 1); }
+    else if (cr.k === "hedgehog") { c.fillStyle = "#6b4a2a"; c.beginPath(); c.ellipse(0, -3, 6, 3.5, 0, Math.PI, 0); c.fill(); c.fillStyle = "#e8c9a0"; c.beginPath(); c.ellipse(5, -2, 2.5, 2, 0, 0, 7); c.fill(); c.fillStyle = "#111"; c.fillRect(6, -3, 1, 1); }
+    else if (cr.k === "fox") { c.fillStyle = "#ea580c"; c.beginPath(); c.ellipse(0, -5, 6, 3.5, 0, 0, 7); c.fill(); c.beginPath(); c.moveTo(5, -8); c.lineTo(10, -6); c.lineTo(5, -3); c.fill(); c.beginPath(); c.moveTo(5, -8); c.lineTo(6, -11); c.lineTo(7.5, -8); c.fill(); c.beginPath(); c.moveTo(-6, -5); c.quadraticCurveTo(-11, -9, -12, -3); c.lineTo(-7, -4); c.fill(); c.fillStyle = "#fff"; c.beginPath(); c.arc(-11.5, -4, 1.5, 0, 7); c.fill(); }
+    else { c.fillStyle = "#65a30d"; c.beginPath(); c.ellipse(0, -2, 6, 2, 0, 0, 7); c.fill(); c.beginPath(); c.moveTo(-5, -2); c.lineTo(-11, -1); c.lineTo(-5, -1); c.fill(); c.fillStyle = "#111"; c.fillRect(4, -3, 1, 1); }
+    c.restore();
   }
   function drawRock(c, r) { const s = r.s * (0.5 + 0.5 * r.n / 12); c.fillStyle = "rgba(0,0,0,.2)"; c.beginPath(); c.ellipse(r.x, r.y + 1, 14 * s, 4 * s, 0, 0, 7); c.fill(); c.fillStyle = "#6b7280"; c.beginPath(); c.moveTo(r.x - 14 * s, r.y); c.lineTo(r.x - 9 * s, r.y - 14 * s); c.lineTo(r.x + 2 * s, r.y - 18 * s); c.lineTo(r.x + 13 * s, r.y - 8 * s); c.lineTo(r.x + 14 * s, r.y); c.fill(); c.fillStyle = "#9ca3af"; c.beginPath(); c.moveTo(r.x - 8 * s, r.y - 13 * s); c.lineTo(r.x + 2 * s, r.y - 17 * s); c.lineTo(r.x + 4 * s, r.y - 9 * s); c.fill(); }
   function drawBush(c, x, y, b) { c.fillStyle = "rgba(0,0,0,.2)"; c.beginPath(); c.ellipse(x, y + 1, 10, 3, 0, 0, 7); c.fill(); c.fillStyle = "#3f8f3a"; c.beginPath(); c.arc(x - 5, y - 5, 6, 0, 7); c.arc(x + 5, y - 5, 6, 0, 7); c.arc(x, y - 9, 7, 0, 7); c.fill(); c.fillStyle = "#6366f1"; for (let i = 0; i < b; i++) { c.beginPath(); c.arc(x - 5 + i * 5, y - 7 - (i % 2) * 4, 2.2, 0, 7); c.fill(); } }
