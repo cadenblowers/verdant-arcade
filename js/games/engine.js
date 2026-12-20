@@ -10,6 +10,28 @@
  * api: { w, h, score(n), over(finalScore), local(evt) -> {x,y}, keys, loop(fn) }
  * ------------------------------------------------------------------ */
 (function () {
+  // Older browsers (Safari < 16, older Chrome) lack ctx.roundRect; add a simple version.
+  if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.roundRect) {
+    CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+      r = Math.max(0, Math.min(Array.isArray(r) ? (r[0] || 0) : (+r || 0), Math.abs(w) / 2, Math.abs(h) / 2));
+      this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r);
+      this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); return this;
+    };
+  }
+  // Anonymous crash reports (game, error text, browser), so we can fix games that break on
+  // devices we can't test. No account or personal info is sent. Max 5 per visit.
+  let reports = 0;
+  GG.report = function (msg, src, game) {
+    try {
+      const sb = GG.config && GG.config.supabase; if (!sb || !sb.url || reports >= 5) return; reports++;
+      fetch(sb.url + "/rest/v1/client_errors", { method: "POST", keepalive: true,
+        headers: { "Content-Type": "application/json", apikey: sb.anonKey, Authorization: "Bearer " + sb.anonKey, Prefer: "return=minimal" },
+        body: JSON.stringify({ game: String(game || GG.current || "").slice(0, 40), msg: String(msg || "").slice(0, 400), src: String(src || "").slice(0, 200),
+          ua: navigator.userAgent.slice(0, 300), screen: (screen.width + "x" + screen.height + "@" + (window.devicePixelRatio || 1)).slice(0, 40) }) }).catch(() => {});
+    } catch (e) {}
+  };
+  window.addEventListener("error", e => GG.report(e.message, (e.filename || "").split("/").pop() + ":" + e.lineno));
+  window.addEventListener("unhandledrejection", e => { const r = e.reason; GG.report("promise: " + (r && r.message || r), ""); });
   GG.games = [];
   GG.sfx = GG.sfx || function () {};
   GG.registerGame = g => g.featured ? GG.games.splice(GG.games.filter(x => x.featured).length, 0, g) : GG.games.push(g);
@@ -232,7 +254,15 @@
     const mood = game.music || { Action: "action", Strategy: "mystic", Puzzle: "puzzle", Arcade: "calm" }[game.category];
     if (GG.audio && mood) GG.audio.music(mood);
     let inst = null;
-    inst = game.create(canvas, ctx, api);
+    GG.current = game.id;
+    try { inst = game.create(canvas, ctx, api); }
+    catch (err) {
+      GG.report(err && err.message, "create", game.id); running = false;
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "#0b1410"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const m = Math.max(14, canvas.width / 40); ctx.fillStyle = "#e5e7eb"; ctx.font = "700 " + m + "px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("This game couldn't start on this browser.", canvas.width / 2, canvas.height / 2 - m);
+      ctx.font = m * 0.8 + "px sans-serif"; ctx.fillStyle = "#9ca3af"; ctx.fillText("We've been sent a report. Try updating your browser or another game.", canvas.width / 2, canvas.height / 2 + m * 0.6);
+    }
     return function stop() {
       running = false; cancelAnimationFrame(raf);
       window.removeEventListener("keydown", kd); window.removeEventListener("keyup", ku);

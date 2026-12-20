@@ -157,8 +157,8 @@ tr.me td{background:rgba(74,222,128,.08)}
 .stage{flex:1;display:flex;align-items:center;justify-content:center;position:relative;min-width:0;min-height:0}
 .stage canvas{max-width:100%;max-height:100%;border-radius:14px;box-shadow:0 0 0 1px var(--line),var(--shadow);background:#000;touch-action:none;image-rendering:auto}
 .side-ad{width:300px;display:flex;flex-direction:column;gap:12px}
-.adbreak{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,8,6,.94);border-radius:14px;z-index:5;flex-direction:column;gap:14px;text-align:center;padding:20px}
-.adbreak .ad{width:min(336px,90%);height:220px}
+.intermission{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,8,6,.94);border-radius:14px;z-index:5;flex-direction:column;gap:14px;text-align:center;padding:20px}
+.intermission .ad{width:min(336px,90%);height:220px}
 .hud-score{font-family:var(--display);font-weight:700;color:var(--leaf)}
 
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:var(--panel2);border:1px solid var(--line);padding:12px 18px;border-radius:12px;z-index:200;transition:transform .35s cubic-bezier(.2,.9,.3,1.2),opacity .2s;box-shadow:var(--shadow);font-size:14px;opacity:0;pointer-events:none}
@@ -245,9 +245,9 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 
 /* how to play + player controls */
 .icon-btn{width:38px;height:38px;padding:0;font-size:17px;flex:none}
-.adbreak{overflow:auto;align-items:stretch;justify-content:flex-start;padding:14px}
-.adbreak-in{margin:auto;display:flex;flex-direction:column;align-items:center;gap:12px;width:min(520px,100%)}
-.adbreak .ad{width:min(336px,100%);height:120px}
+.intermission{overflow:auto;align-items:stretch;justify-content:flex-start;padding:14px}
+.intermission-in{margin:auto;display:flex;flex-direction:column;align-items:center;gap:12px;width:min(520px,100%)}
+.intermission .ad{width:min(336px,100%);height:120px}
 .howto{width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
 .howto-h h3{font-size:20px;margin-top:2px}
 .howto-goal{margin:8px 0 4px;color:var(--text);font-size:15px;line-height:1.45}
@@ -260,7 +260,7 @@ button,a,.card{touch-action:manipulation}
   .player-top{padding:6px 8px;gap:6px}
   .player-top h3{font-size:15px}
   .player-body{padding:6px}
-  .adbreak .ad{height:90px}
+  .intermission .ad{height:90px}
 }
 /* fullscreen / full-window play */
 .player{height:100vh;height:100dvh}
@@ -293,3 +293,7 @@ button,a,.card{touch-action:manipulation}
 .topbar .acct.install{margin-left:auto}
 .topbar .acct.install:not([hidden]) + .acct{margin-left:0}
 .topbar .acct.install[hidden]{display:none!important}
+
+.ab-note{background:#16261c;border:1px solid #2f6b45;border-radius:14px;padding:14px 16px;text-align:left;width:100%}
+.ab-note b{color:#86efac}.ab-note p{margin:6px 0 10px;color:var(--muted);font-size:14px;line-height:1.45}
+.ab-btns{display:flex;gap:8px;flex-wrap:wrap}

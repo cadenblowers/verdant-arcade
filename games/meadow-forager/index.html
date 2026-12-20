@@ -488,7 +488,7 @@ async function showBoard(){prevState=state;state='board';card('Leaderboard','','
     const me=acctName();if(!me){const n=document.createElement('p');n.className='note';n.textContent='Sign in on Verdant Arcade and your best score shows here under your account name.';boardEl.append(n)}
     try{const list=PG.auth&&PG.auth.gameBoard?await PG.auth.gameBoard('meadow-forager'):null;
       if(!list){gl.textContent='The shared leaderboard needs a Verdant Arcade account. Sign in on the site to join it.';return}
-      const rows=list.slice(0,15).map(r=>({tag:String(r.nickname||'?').slice(0,18),score:Math.floor(+r.score||0)}));gl.replaceChildren(rowsEl(rows,me?{tag:me,score:rows.find(r=>r.tag===me)?.score}:null))}
+      const rows=list.slice(0,15).map(r=>({tag:String(r.nickname||'?').slice(0,18),score:Math.floor(+r.score||0)}));gl.replaceChildren(rowsEl(rows,me?{tag:me,score:(rows.find(r=>r.tag===me)||{}).score}:null))}
     catch(e){gl.textContent='Couldn\'t load the leaderboard right now.'}
     return}
   const h1=document.createElement('h3');h1.textContent='Everyone';const gl=document.createElement('div');gl.className='lbwrap';gl.textContent='Loading…';

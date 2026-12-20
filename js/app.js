@@ -1,3 +1,6 @@
+// If an ad blocker stops the ad script loading, games must still start.
+window.GG = window.GG || {};
+GG.ads = GG.ads || { mount() {}, checkBlocked(cb) { cb(true); }, adBreak(stage, done) { done(); return () => {}; } };
 /* App: routing, rendering of every page, the game player. */
 (function () {
   const C = GG.config, D = GG.data, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
