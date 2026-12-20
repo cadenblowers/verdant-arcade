@@ -71,7 +71,7 @@
         n.querySelector('[data-ab="skip"]').onclick = () => { dismissed = true; try { sessionStorage.setItem("va_ab_ok", "1"); } catch (e) {} n.remove(); };
       });
       if (A.provider === "adsense") GG.data.recordImpression(1);
-      const btn = box.querySelector("button");
+      const btn = box.querySelector(".intermission-in > button");
       const iv = setInterval(() => {
         t--;
         if (t <= 0) {
