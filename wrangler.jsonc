@@ -14,5 +14,8 @@
   "vars": {
     "SUPABASE_URL": "https://lnjfvgvrhcrpamcyqjgz.supabase.co",
     "SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxuamZ2Z3ZyaGNycGFtY3lxamd6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2NTE5NzQsImV4cCI6MjExMzIyNzk3NH0.4wqDybxhzjfSdR0xr8HBEYCivEEz1DMW4nPbhOWSraw"
-  }
+  },
+  // Cloudflare's branch previews need this block to exist. Empty on purpose:
+  // previews only have to show the site, not run the keep-alive.
+  "previews": {}
 }
