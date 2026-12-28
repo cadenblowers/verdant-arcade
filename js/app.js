@@ -71,11 +71,11 @@ GG.ads = GG.ads || { mount() {}, checkBlocked(cb) { cb(true); }, adBreak(stage, 
   function stat(k, v, n, cls = "") { return `<div class="stat"><div class="k">${k}</div><div class="v ${cls}">${v}</div>${n ? `<div class="n">${n}</div>` : ""}</div>`; }
 
   /* ---------------- share ---------------- */
-  $("#shareBtn").onclick = async () => {
-    const url = "https://verdantarcade.com/";
-    if (navigator.share) { try { await navigator.share({ title: C.siteName, text: "Free browser games, no download needed", url }); return; } catch (e) { if (e.name === "AbortError") return; } }
+  async function share(title, text, url) {
+    if (navigator.share) { try { await navigator.share({ title, text, url }); return; } catch (e) { if (e.name === "AbortError") return; } }
     try { await navigator.clipboard.writeText(url); toast("Link copied. Thanks for sharing!"); } catch (e) { toast(url); }
-  };
+  }
+  $("#shareBtn").onclick = () => share(C.siteName, "Free browser games, no download needed", "https://verdantarcade.com/");
 
   /* ---------------- leaderboard: best scores per game ---------------- */
   let lbGame = "meadow-forager", lbAsk = 0;
@@ -192,7 +192,11 @@ GG.ads = GG.ads || { mount() {}, checkBlocked(cb) { cb(true); }, adBreak(stage, 
     setTimeout(() => D.saveGames(), 50);
     current = null;
   }
-  $("#closePlayer").onclick = () => { closeGame(); history.back(); };
+  // Someone who came straight to a game from a link has no page of ours behind them, so closing shows the home page.
+  let direct = location.hash.startsWith("#play-");
+  $("#closePlayer").onclick = () => { closeGame(); if (direct) { direct = false; location.hash = "home"; } else history.back(); };
+  /* share: /play/<id>/ has the game's own picture for link previews, then opens the game */
+  $("#gameShareBtn").onclick = () => current && share(current.title, `Play ${current.title} with me, free in your browser`, `https://verdantarcade.com/play/${current.id}/`);
   document.addEventListener("click", e => {
     if (e.target.closest("a.guide-link")) return;
     const p = e.target.closest("[data-play]"); if (p) { e.preventDefault(); openGame(p.dataset.play); }

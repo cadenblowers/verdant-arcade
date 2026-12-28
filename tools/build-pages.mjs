@@ -64,7 +64,8 @@ ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" hr
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/styles.css?v=${cssV}">
-${head}</head>
+<meta name="twitter:card" content="summary_large_image">
+${head.includes("og:image") ? "" : `<meta property="og:image" content="${SITE}/img/share.jpg">\n`}${head}</head>
 <body>
 <header class="topbar">
   <div class="wrap">
@@ -113,6 +114,33 @@ ${sections(G.sections)}
 </article>
 <section><div class="section-head"><h2>More guides</h2><a href="/guides/" class="btn btn-ghost btn-sm">See all</a></div><div class="grid">${more.map(guideCard).join("")}</div></section>`
   });
+}
+
+/* ---------- share links: /play/<id>/ shows the game's own title and picture when posted, then opens the game ---------- */
+for (const id of live) {
+  const g = games[id], dir = path.join(root, "play", id), title = `${g.title}: play free in your browser`;
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, "index.html"), `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)} | Verdant Arcade</title>
+<meta name="description" content="${esc(g.desc)}">
+<link rel="canonical" href="${SITE}/guides/${id}/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="${SITE}/play/${id}/">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(g.desc)}">
+<meta property="og:site_name" content="Verdant Arcade">
+<meta property="og:image" content="${SITE}${img(id)}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icons/icon-192.png">
+<script>location.replace("/#play-${id}");</script>
+</head>
+<body style="background:#0b0f0d;color:#e8f5ec;font:16px system-ui;padding:24px"><a style="color:#4ade80" href="/#play-${id}">Play ${esc(g.title)}</a></body>
+</html>
+`);
 }
 
 page({
