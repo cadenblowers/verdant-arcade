@@ -82,16 +82,23 @@ export const GUIDES = {
     ]
   },
   "dead-acre": {
-    best: "tense twin-stick shooting", time: "5 to 20 minutes a run",
-    intro: "Dead Acre is a top-down shooter set on a farm at night. Your flashlight only shows what is in front of you, the husks come in waves, and the scrap they drop pays for everything you will need for the next one.",
+    best: "tense twin-stick shooting with a new build every run", time: "20 to 30 minutes a night, saved after every wave",
+    intro: "Dead Acre is a top-down shooter set on a farm at night. Husks come in waves from dusk until sunrise. Between waves you pick a free trick card, spend scrap on guns, and decide how you will survive the next one.",
     sections: [
+      ["How a night works", "The night lasts 15 waves, with a boss every fifth. Survive wave 15 and the sun comes up: you can finish the run there or stay for another, harder night. The game saves each time the shop opens, so you can stop and continue later."],
       ["Know the husks", "New types join as the waves climb.",
-        { table: [["Husk", "First seen", "How to handle it"], ["Walker", "Wave 1", "Slow. Save your better ammo"], ["Runner", "Wave 2", "Fast but fragile. Let it come to you"], ["Bloater", "Wave 4", "Bursts into acid, so shoot it from range"], ["Spitter", "Wave 5", "Attacks from a distance. Keep moving sideways"], ["Husk King", "Every 5th wave", "Calls in more husks. Clear them, then focus on him"], ["Brute", "Wave 7", "Its eyes turn yellow before it charges. Roll aside"]] }],
+        { table: [["Husk", "First seen", "How to handle it"], ["Walker", "Wave 1", "Slow. Save your better ammo"], ["Runner", "Wave 2", "Fast but fragile. Let it come to you"], ["Crawler", "Wave 3", "Low and quick, even in the corn. Look for its eyes"], ["Bloater", "Wave 4", "Bursts into acid, so shoot it from range"], ["Spitter", "Wave 6", "Lobs acid where you are heading. Change direction"], ["Screamer", "Wave 7", "Its shriek speeds up every husk nearby. Drop it first"], ["Brute", "Wave 8", "Its eyes turn yellow before it charges. Roll aside"], ["Burrower", "Wave 9", "Bullets cannot reach it underground. Move away, then shoot when it surfaces"], ["Plated", "Wave 11", "Armor stops most of a bullet from the front. Get behind it, or use fire and explosions"]] },
+        "A husk with a golden ring has three times the health and drops three times the scrap."],
+      ["The three bosses",
+        { ul: ["The Husk King (wave 5) stomps out a ring that travels across the ground. Roll through the ring as it reaches you.", "The Harvester (wave 10) shows a red path, then charges down it. Lure it into a tree or a building: the crash stuns it, and it takes 60% more damage until it recovers.", "Mother Rot (wave 15) sprays spirals of spores and plants pods that hatch into runners after five seconds. Shoot the pods early."] }],
       ["What to buy",
-        { table: [["Gun", "Scrap", "Why"], ["Pistol", "Free", "Never runs out of spare ammo"], ["Shotgun", "250", "Seven pellets, huge up close"], ["SMG", "400", "Hold to spray, good against runners"], ["Rifle", "650", "Passes through up to five husks"], ["Flamethrower", "900", "Burns crowds at short range"]] },
-        "Your first sentry turret costs 300 scrap and the second 450. You can place two. A medkit costs 60 and heals 50 health, which is often a better buy than one more upgrade."],
-      ["Perks that last", "Reaching certain waves unlocks bonuses for every future run: two extra grenades at wave 5, a free SMG at wave 10, 25 more health at wave 15 and 20% more scrap at wave 20.",
-        { ul: ["Watch the dark for glowing eyes. They show up before the husk does.", "Nothing can hurt you in the middle of a roll, so roll through a gap instead of backing into a corner.", "The shop does not open while scrap is still on the ground, so use that quiet moment to reload and pick your spot."] }]
+        { table: [["Gun", "Scrap", "Why"], ["Pistol", "Free", "Never runs out of spare ammo"], ["Shotgun", "200", "Seven pellets, huge up close"], ["SMG", "360", "Hold to spray, good against runners"], ["Rifle", "600", "Passes through up to five husks"], ["Flamethrower", "850", "Burns crowds at short range"], ["Thumper", "1100", "Lobs exploding shells"], ["Arc Coil", "1400", "Lightning that jumps between husks"]] },
+        "Every gun can be improved twice. Mk II adds damage and refills its ammo, and Mk III adds a special effect such as piercing pellets or bomblets. Improving a gun you like is often cheaper than buying the next one.",
+        "A sentry turret costs 280 scrap at first and stands where you are when you buy it, so end the wave somewhere you want to defend."],
+      ["Trick cards worth pairing",
+        { ul: ["Hot Lead and Cold Snap both work on every hit, so they suit the SMG and Arc Coil.", "Deadeye and Double Tap make slow, heavy guns such as the rifle better.", "Short Fuse sets off chains when husks bunch up. Lead them around in a circle first.", "Good Boy brings Biscuit, a farm dog who bites husks and slows them down."] }],
+      ["Getting stronger for good", "Each run earns medals: two for every wave survived, six for every boss and 30 for reaching sunrise. Spend them in the Homestead on permanent upgrades or on three more farmhands, who each start differently. Reaching waves 5, 10, 15 and 20 also unlocks lasting perks.",
+        { ul: ["Red barrels explode. Shoot one when husks crowd around it, and stand well back.", "Follow the yellow arrow during a wave. It leads to a supply drop, a neighbour who will fight beside you, or the generator when the lights go out.", "Nothing can hurt you in the middle of a roll, so roll through a gap instead of backing into a corner.", "The barn has three doors, so it is a good place to hold as long as you keep a way out."] }]
     ]
   },
   "grove-guardians": {
