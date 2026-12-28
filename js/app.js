@@ -185,7 +185,16 @@ GG.ads = GG.ads || { mount() {}, checkBlocked(cb) { cb(true); }, adBreak(stage, 
     setTimeout(() => D.saveGames(), 50);
     current = null;
   }
-  $("#closePlayer").onclick = () => { closeGame(); history.back(); };
+  // Someone who came straight to a game from a link has no page of ours behind them, so closing shows the home page.
+  let direct = location.hash.startsWith("#play-");
+  $("#closePlayer").onclick = () => { closeGame(); if (direct) { direct = false; location.hash = "home"; } else history.back(); };
+  /* share: /play/<id>/ has the game's own picture for link previews, then opens the game */
+  $("#shareBtn").onclick = async () => {
+    if (!current) return;
+    const url = `${location.origin}/play/${current.id}/`;
+    if (navigator.share && isTouch()) { try { await navigator.share({ title: current.title, text: `Play ${current.title} with me, free in your browser`, url }); return; } catch (e) { if (e.name === "AbortError") return; } }
+    try { await navigator.clipboard.writeText(url); toast("Link copied. Paste it to a friend."); } catch (e) { toast(url); }
+  };
   document.addEventListener("click", e => {
     if (e.target.closest("a.guide-link")) return;
     const p = e.target.closest("[data-play]"); if (p) { e.preventDefault(); openGame(p.dataset.play); }
