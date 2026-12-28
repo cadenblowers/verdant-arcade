@@ -146,10 +146,10 @@ GG.ads = GG.ads || { mount() {}, checkBlocked(cb) { cb(true); }, adBreak(stage, 
   window.addEventListener("gamepadconnected", () => { if (current) toast("🎮 Controller connected"); });
 
   /* ---------------- player ---------------- */
-  let stopGame = null, cancelBreak = null, current = null, sessionStart = 0;
+  let stopGame = null, cancelBreak = null, current = null, sessionStart = 0, lastScore = 0;
   function openGame(id) {
     const g = gameById(id); if (!g) return;
-    current = g;
+    current = g; lastScore = 0;
     $("#pTitle").textContent = g.title; $("#pScore").textContent = "0";
     $("#player").classList.add("open"); document.body.style.overflow = "hidden";
     GG.ads.mount($("#player"));
@@ -162,7 +162,7 @@ GG.ads = GG.ads || { mount() {}, checkBlocked(cb) { cb(true); }, adBreak(stage, 
       stopGame = GG.launch(g, cv, {
         tag: D.me.name !== "Guest" ? D.me.name : "",
         pad: () => toast("🎮 Controller connected"),
-        score: n => { $("#pScore").textContent = n; },
+        score: n => { $("#pScore").textContent = n; lastScore = n; },
         over: n => {
           const secs = (performance.now() - sessionStart) / 1000; sessionStart = performance.now();
           const r = D.recordPlay(g.id, n, secs); setTimeout(() => D.saveGames(), 300);
@@ -179,7 +179,7 @@ GG.ads = GG.ads || { mount() {}, checkBlocked(cb) { cb(true); }, adBreak(stage, 
     if (stopGame) {
       stopGame(); stopGame = null;
       const secs = (performance.now() - sessionStart) / 1000;
-      if (current && secs > 5) { const r = D.recordPlay(current.id, null, secs); if (r.levelUp) levelUp(r.levelUp); }
+      if (current && secs > 5) { const r = D.recordPlay(current.id, current.endless ? lastScore : null, secs); if (r.levelUp) levelUp(r.levelUp); }
     }
     $("#player").classList.remove("open"); document.body.style.overflow = "";
     setTimeout(() => D.saveGames(), 50);

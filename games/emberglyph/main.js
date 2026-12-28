@@ -132,13 +132,18 @@ let shake = 0;
 // ---------- sound: a few small synthesised noises ----------
 let ac, quiet = store.get('quiet') === '1';
 function sound(k, e) {
-  if (!ac || quiet) return; const far = e ? Math.hypot(e.x - you.x, e.z - you.z) : 0, v = .16 * Math.max(0, 1 - far / 16); if (v < .01) return;
+  if (!ac || quiet || !siteSound.sfx) return; const far = e ? Math.hypot(e.x - you.x, e.z - you.z) : 0, v = .16 * Math.max(0, 1 - far / 16); if (v < .01) return;
   const t = ac.currentTime, tone = (f, f2, at, d, type = 'triangle', g = v) => { const o = ac.createOscillator(), q = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t + at); o.frequency.exponentialRampToValueAtTime(f2, t + at + d); q.gain.setValueAtTime(g, t + at); q.gain.exponentialRampToValueAtTime(.0008, t + at + d); o.connect(q).connect(ac.destination); o.start(t + at); o.stop(t + at + d); };
   const hiss = (f, d, g = v) => { const s = ac.createBufferSource(), q = ac.createGain(), b = ac.createBiquadFilter(); s.buffer = noiseBuf; b.type = 'bandpass'; b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(f * .4, t + d); q.gain.setValueAtTime(g, t); q.gain.exponentialRampToValueAtTime(.0008, t + d); s.connect(b).connect(q).connect(ac.destination); s.start(t, Math.random()); s.stop(t + d); };
   if (k === 'swing') hiss(2400, .14, v * .8); else if (k === 'hit') { hiss(900, .12, v * 1.6); tone(170, 60, 0, .12, 'square', v * .5); } else if (k === 'bolt') { tone(320, 1100, 0, .22, 'sawtooth', v * .4); hiss(1800, .3); }
   else if (k === 'coin') { tone(990, 990, 0, .08); tone(1320, 1320, .07, .16); } else if (k === 'heal') [523, 659, 784].forEach((f, i) => tone(f, f, i * .07, .25)); else if (k === 'level') [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, f, i * .09, .4)); else if (k === 'warn') tone(90, 180, 0, 1.2, 'sawtooth', v * .7); else if (k === 'die') { tone(200, 40, 0, .6, 'sawtooth', v * .8); hiss(400, .5, v * 1.5); }
 }
-const music = new Music(store.get('nomusic') === '1');
+// The site's own sound button counts too. It saves to va_audio, which this page hears about as it changes.
+const readSite = () => { try { return parent === window ? null : JSON.parse(localStorage.getItem('va_audio')); } catch { return null; } };
+let siteSound = readSite() || { sfx: 1, music: 1 };
+const noMusic = () => store.get('nomusic') === '1' || !siteSound.music;
+const music = new Music(noMusic());
+addEventListener('storage', e => { if (e.key !== 'va_audio' || parent === window) return; siteSound = readSite() || { sfx: 1, music: 1 }; if (music.off !== noMusic()) music.toggle(); });
 let noiseBuf;
 function wake() { try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); if (!noiseBuf) { noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } ac.resume(); music.start(ac); } catch { /* no sound */ } }
 

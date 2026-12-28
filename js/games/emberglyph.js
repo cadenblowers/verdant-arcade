@@ -8,7 +8,7 @@
   GG.registerGame({
     id: "emberglyph", title: "Emberglyph", category: "Adventure", tags: ["mmo", "mmorpg", "multiplayer", "online", "rpg", "ascii", "text", "fantasy", "boss", "fishing", "racing", "story"],
     desc: "Online world made of glowing text: explore with other players, fight bosses together, fish, race and solve the mystery of the missing name.",
-    w: 1, h: 1, frame: "games/emberglyph/index.html",
+    w: 1, h: 1, frame: "games/emberglyph/index.html", endless: true, // there is no game over, so leaving counts the score
     howto: {
       goal: "Everyone shares one world. Find Maren by the well in Lanternrest for your first job, then level up, find better gear and work your way out to the King's Ring and the library under the well. When the Ink Tide or the Spill arrives, team up: everyone who helps gets paid.",
       touch: ["Drag anywhere to walk, or tap the ground", "Tap a monster to fight it, a person to talk", "Buttons on the right: attack, bolt, mend, cleave, potion, horse", "Pinch to zoom"],
