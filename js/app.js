@@ -70,6 +70,13 @@ GG.ads = GG.ads || { mount() {}, checkBlocked(cb) { cb(true); }, adBreak(stage, 
   /* ---------------- stats ---------------- */
   function stat(k, v, n, cls = "") { return `<div class="stat"><div class="k">${k}</div><div class="v ${cls}">${v}</div>${n ? `<div class="n">${n}</div>` : ""}</div>`; }
 
+  /* ---------------- share ---------------- */
+  $("#shareBtn").onclick = async () => {
+    const url = "https://verdantarcade.com/";
+    if (navigator.share) { try { await navigator.share({ title: C.siteName, text: "Free browser games, no download needed", url }); return; } catch (e) { if (e.name === "AbortError") return; } }
+    try { await navigator.clipboard.writeText(url); toast("Link copied. Thanks for sharing!"); } catch (e) { toast(url); }
+  };
+
   /* ---------------- leaderboard: best scores per game ---------------- */
   let lbGame = "meadow-forager", lbAsk = 0;
   const colors = ["#4ade80", "#38bdf8", "#fbbf24", "#a78bfa", "#fb7185", "#2dd4bf"];
