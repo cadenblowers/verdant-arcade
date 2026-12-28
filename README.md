@@ -34,7 +34,7 @@ Create `js/games/my-game.js`, call `GG.registerGame({...})` (see the top of `eng
 
 ## Search engines
 
-`robots.txt` lets every search engine in and points to `sitemap.xml`. When a push to main changes the sitemap, `.github/workflows/indexnow.yml` tells Bing, Yandex, Naver, Seznam, Yep and Amazon which pages changed, through [IndexNow](https://www.indexnow.org). The key is public by design: it is the name and content of the `.txt` file in the root, so don't delete that file. Google doesn't use IndexNow, it reads the sitemap through Search Console. Keep the `google-site-verification` tag in `index.html`.
+`robots.txt` lets every search engine in and points to `sitemap.xml`. When a push to main changes the sitemap, `.github/workflows/indexnow.yml` tells Bing, Yandex, Naver, Seznam, Yep and Amazon which pages changed, through [IndexNow](https://www.indexnow.org). The key is public by design: it is the name and content of the `.txt` file in the root, so don't delete that file. Google doesn't use IndexNow, it reads the sitemap through Search Console. Keep the `google-site-verification` and `msvalidate.01` (Bing) tags in `index.html`.
 
 ## Running it for $0
 
