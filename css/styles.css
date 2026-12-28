@@ -327,3 +327,7 @@ button,a,.card{touch-action:manipulation}
 .foot-nav a:hover{color:var(--text)}
 a:focus-visible,button:focus-visible{outline:2px solid var(--leaf);outline-offset:2px}
 .facts dd::first-letter{text-transform:uppercase}
+.grow{display:flex;align-items:center;justify-content:space-between;gap:16px 28px;flex-wrap:wrap;border-color:rgba(74,222,128,.4);padding:22px}
+.grow>div{flex:1 1 320px}
+.grow h2{font-size:22px}
+.grow p{margin:6px 0 0;color:var(--muted);line-height:1.55;max-width:640px}
