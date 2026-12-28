@@ -118,7 +118,7 @@ for (const id of live) {
 <p class="lead">${G.intro}</p>
 <div class="guide-cta"><a class="btn btn-primary" href="/#play-${id}">▶ Play ${esc(g.title)}</a></div>
 <img class="guide-shot" src="${img(id)}" alt="${esc(g.title)} being played" width="1100" height="680">
-<dl class="facts"><div><dt>Type</dt><dd>${esc(g.category)}</dd></div><div><dt>Best for</dt><dd>${G.best}</dd></div><div><dt>Play time</dt><dd>${G.time}</dd></div><div><dt>Works on</dt><dd>Phone, tablet and computer</dd></div><div><dt>Price</dt><dd>Free, no download or account needed</dd></div></dl>
+<dl class="facts"><div><dt>Type</dt><dd>${esc(g.category)}</dd></div><div><dt>Best for</dt><dd>${G.best}</dd></div><div><dt>Play time</dt><dd>${G.time}</dd></div><div><dt>Works on</dt><dd>Phone, tablet and computer, free with no download</dd></div></dl>
 <h2>The goal</h2>
 <p>${esc(h.goal)}</p>
 ${sections(G.sections)}
