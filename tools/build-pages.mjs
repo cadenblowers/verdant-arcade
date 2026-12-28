@@ -14,6 +14,8 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = f => fs.readFileSync(path.join(root, f), "utf8");
 const SITE = "https://verdantarcade.com";
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+// www visitors are sent to the main address, so saved games stay in one place.
+const WWW = read("index.html").match(/<script>if \(location\.hostname === "www\.[^\n]*\n/)[0];
 const cssV = read("index.html").match(/styles\.css\?v=([\w-]+)/)[1];
 
 // Read titles, descriptions and controls from the games themselves.
@@ -51,7 +53,7 @@ const datesFile = path.join(root, "tools/page-dates.json");
 const oldDates = fs.existsSync(datesFile) ? JSON.parse(fs.readFileSync(datesFile, "utf8")) : {};
 const dates = {}, now = new Date().toISOString().slice(0, 19) + "Z";
 function stamp(url, html) {
-  const hash = crypto.createHash("sha256").update(html.replace(/\?v=[\w-]+/g, "")).digest("hex").slice(0, 16);
+  const hash = crypto.createHash("sha256").update(html.replace(WWW, "").replace(/\?v=[\w-]+/g, "")).digest("hex").slice(0, 16);
   dates[url] = oldDates[url]?.hash === hash ? oldDates[url] : { hash, changed: now };
 }
 const ld = data => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>\n`;
@@ -62,7 +64,7 @@ function page({ url, title, desc, body, head = "", noindex }) {
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+${WWW}<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
 ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${SITE}${url}">\n<meta property="og:url" content="${SITE}${url}">`}
