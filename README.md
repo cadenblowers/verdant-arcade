@@ -1,6 +1,6 @@
 # Verdant Arcade
 
-Free browser games paid for by ads. 10% of the ad revenue we receive covers operating costs, and 90% goes to vetted environmental charities. Every dollar is published.
+Free browser games paid for by ads. 10% of the ad revenue we receive covers operating costs, and 90% goes to vetted environmental charities. 
 
 ## What's in here
 
@@ -10,8 +10,9 @@ css/styles.css          dark theme with nature accents
 js/config.js            THE FILE TO EDIT: revenue split, charities, ad settings
 js/data.js              data layer: progress, XP, levels, badges, money figures
 js/auth.js              accounts (device-only demo now, Supabase when configured)
-js/ads.js               all ad placements go through here
+js/intermission.js      all ad placements go through here (off until AdSense approves the site)
 js/app.js               routing, pages, leaderboard, tracker, game player
+tools/                  guides.mjs + pages.mjs hold the text of the guide and info pages; build-pages.mjs writes them
 js/games/engine.js      tiny game harness and helpers
 js/games/*.js           one file per game (11 so far; Seedling 2048 and Canopy Glide were retired in favour of Seed Drop, Blob Haven (cozy god-sim sandbox), Rewild (idle game) and Trail Rover). Add `howto` (goal, touch, keys, pad) and, for tap-based games, `pad: "cursor"` to get controller support. Set `fill: <short side>` to make a game fill the whole screen at any size (it reads `api.w` / `api.h` every frame), `featured: true` to list it first, and `ownEsc: true` if the game uses Escape itself
 games/meadow-forager/   Meadow Forager, a full game in its own page; it runs in an iframe and reports scores with postMessage
@@ -25,6 +26,10 @@ No build step and no framework. Open `index.html` through any static server, e.g
 
 Create `js/games/my-game.js`, call `GG.registerGame({...})` (see the top of `engine.js`), and add a `<script>` tag in `index.html`. It shows up in the library, search and categories automatically. Third-party HTML5 games can be wrapped the same way in an `<iframe>`. Check the licence allows ads first.
 
+## Guide and info pages
+
+`guides/`, `about/`, `giving/`, `updates/`, `contact/`, `privacy/`, `terms/`, `404.html` and `sitemap.xml` are written by a script, so don't edit them by hand. Edit `tools/guides.mjs` (one guide per game, screenshot in `img/guides/<id>.jpg`) or `tools/pages.mjs` (page text and the update log), then run `node tools/build-pages.mjs` and commit the result. Do this whenever you add a game or change its costs, enemies or controls.
+
 ## Running it for $0
 
 | Need | Free option | Limit to know about |
@@ -37,8 +42,8 @@ Create `js/games/my-game.js`, call `GG.registerGame({...})` (see the top of `eng
 
 ## Go-live checklist
 
-1. Deploy to Cloudflare Pages, then switch the banner to **Live** and delete the sample data in `data.js`.
-2. Add a Privacy Policy and Terms page. AdSense needs them, and so do GDPR/CCPA cookie consent if you serve personalised ads.
+1. Deploy to Cloudflare Pages, then check the site loads.
+2. Keep the privacy and terms pages up to date. Before ads go live, turn on Google's consent message (AdSense → Privacy & messaging) for visitors in Europe and the UK.
 3. Apply to AdSense. After approval, set `ads.provider = "adsense"` and fill in the IDs in `config.js`. For the pre-game ad break, apply for AdSense's H5 Games ads (the Ad Placement API).
 4. Create a free Supabase project and run `supabase/schema.sql` in its SQL Editor. Paste the project URL and anon key into `config.js` → `supabase`. Real accounts (email + password) switch on automatically. For "Continue with Google", turn on the Google provider in Supabase → Authentication. Deploy `functions/delete-account` so players can delete their accounts.
 5. Set up Every.org fundraiser links per charity, plus a webhook (a free Cloudflare Worker or Supabase Edge Function) that writes verified donations into `donations`.
@@ -55,6 +60,6 @@ Sign-up asks for birth month and year as a neutral question. Under-13s can play 
 * Ad revenue is taxable income to whoever owns the site. Donations may be deductible, within limits.
 * Never encourage people to click ads, and never auto-refresh ads. Both get AdSense accounts banned.
 
-## Anti-cheat
+## Ads and the giving promise
 
-Per-player revenue is a **share** of the real monthly payout, so faking impressions can't create money. It can only move a cheater up the board. Rate-limit impressions per player per minute, and only count donations confirmed by the webhook.
+AdSense doesn't allow paying, or promising to pay, anyone in return for people viewing ads. So the site never credits players or charities per ad seen, and never asks people to view ads to help a charity. The giving promise is a share of the revenue received, explained on `/giving/`.

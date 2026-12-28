@@ -5,7 +5,8 @@
   "main": "worker/keepalive.js",
   "compatibility_date": "2026-12-01",
   "assets": {
-    "directory": "."
+    "directory": ".",
+    "not_found_handling": "404-page"
   },
   "routes": [{ "pattern": "verdantarcade.com", "custom_domain": true }],
   // Every 2 hours, read from Supabase so the free project isn't paused.

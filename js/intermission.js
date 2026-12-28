@@ -1,17 +1,12 @@
 /* ------------------------------------------------------------------
  * Ad manager. All ad placements go through here so the provider can be
- * swapped (placeholder → Google AdSense / H5 Games ad breaks) in one place.
+ * swapped (off → Google AdSense) in one place.
  * Rules we follow: no pop-ups, nothing covering gameplay, at most one
  * ad break before a game starts, never ask people to click ads.
  * ------------------------------------------------------------------ */
 (function () {
-  const A = GG.config.ads;
-  const sizes = { leaderboard: "728×90 / responsive", rectangle: "300×250", inline: "Responsive in-feed" };
-
-  function placeholder(el, type) {
-    el.classList.add("ad");
-    el.innerHTML = `<b>Advertisement</b><span>${sizes[type] || "Ad"} · placeholder</span>`;
-  }
+  const A = GG.config.ads, LIVE = A.provider === "adsense";
+  document.documentElement.classList.toggle("no-ads", !LIVE);
 
   function adsense(el, type) {
     el.innerHTML = `<ins class="adsbygoogle" style="display:block" data-ad-client="${A.adsenseClient}"
@@ -41,47 +36,34 @@
     checkBlocked,
     // Render every [data-ad] element inside root.
     mount(root = document) {
+      if (!LIVE) return; // empty slots stay hidden until real ads are on
       root.querySelectorAll("[data-ad]:not([data-ad-done])").forEach(el => {
         el.setAttribute("data-ad-done", "1");
         const type = el.getAttribute("data-ad");
-        (A.provider === "adsense" ? adsense : placeholder)(el, type);
-        if (A.provider === "adsense") GG.data.recordImpression(1);
+        adsense(el, type);
       });
     },
 
-    // Short ad break shown before a game starts. With AdSense H5 Games Ads,
-    // replace the body with adBreak({type:'start', adBreakDone: done}).
+    // How-to-play screen shown before a game starts. With AdSense H5 Games Ads,
+    // call adBreak({type:'start', adBreakDone: done}) from the Play button.
     adBreak(stageEl, done, howto = "") {
       const box = document.createElement("div");
       box.className = "intermission";
-      let t = A.adBreakSeconds;
       box.innerHTML = `<div class="intermission-in">${howto}
-        <div class="ad"><b>Advertisement</b><span>Ad break · placeholder</span></div>
-        <div class="note">Ads keep every game free. 90% of what they earn funds nature.</div>
-        <button class="btn btn-ghost btn-sm" disabled>Starting in ${t}…</button></div>`;
+        <button class="btn btn-primary">▶ Play</button></div>`;
       stageEl.appendChild(box);
-      if (!dismissed) checkBlocked(isBlocked => {
+      if (LIVE && !dismissed) checkBlocked(isBlocked => {
         if (!isBlocked || !box.isConnected) return;
         const n = document.createElement("div"); n.className = "ab-note";
         n.innerHTML = `<b>🛡️ Looks like you have an ad blocker on</b>
-          <p>Ads are how Verdant Arcade stays free and funds nature: 90% of what they earn goes to environmental charities. Please pause your ad blocker for <b>verdantarcade.com</b>, then reload. Our ads never pop up or cover the game.</p>
+          <p>Verdant Arcade is free because of advertising. If you can, please allow ads on <b>verdantarcade.com</b>. They never pop up or cover the game.</p>
           <div class="ab-btns"><button class="btn btn-primary btn-sm" data-ab="reload">I turned it off, reload</button><button class="btn btn-ghost btn-sm" data-ab="skip">Play anyway</button></div>`;
         box.querySelector(".intermission-in").prepend(n);
         n.querySelector('[data-ab="reload"]').onclick = () => location.reload();
         n.querySelector('[data-ab="skip"]').onclick = () => { dismissed = true; try { sessionStorage.setItem("va_ab_ok", "1"); } catch (e) {} n.remove(); };
       });
-      if (A.provider === "adsense") GG.data.recordImpression(1);
-      const btn = box.querySelector(".intermission-in > button");
-      const iv = setInterval(() => {
-        t--;
-        if (t <= 0) {
-          clearInterval(iv);
-          btn.disabled = false; btn.textContent = "▶ Play";
-          btn.className = "btn btn-primary";
-          btn.onclick = () => { box.remove(); done(); };
-        } else btn.textContent = `Starting in ${t}…`;
-      }, 1000);
-      return () => { clearInterval(iv); box.remove(); };
+      box.querySelector(".intermission-in > button").onclick = () => { box.remove(); done(); };
+      return () => box.remove();
     }
   };
 })();
