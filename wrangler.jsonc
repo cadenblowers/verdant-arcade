@@ -5,7 +5,10 @@
   "main": "worker/index.js",
   "compatibility_date": "2026-12-01",
   "assets": {
-    "directory": "."
+    "directory": ".",
+    "not_found_handling": "404-page",
+    // Emberglyph's live connection has no file behind it.
+    "run_worker_first": ["/realm"]
   },
   "routes": [{ "pattern": "verdantarcade.com", "custom_domain": true }],
   // Emberglyph's shared world: one Durable Object that runs the game and keeps

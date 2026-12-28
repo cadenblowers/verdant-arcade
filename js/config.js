@@ -7,31 +7,26 @@ window.GG = window.GG || {};
 GG.config = {
   siteName: "Verdant Arcade",
 
+  // The giving promise, explained on /giving/. AdSense rules: never credit players or
+  // charities per ad seen, and never ask people to view ads to help a charity.
   // Of the ad revenue the site actually RECEIVES (after the ad network keeps its share):
   split: {
     operations: 0.10,   // hosting, domain, tools, game licences
     donations:  0.90    // passed on to vetted charities
   },
-  // Direct donations never touch the site: they go from the donor straight to
-  // the charity through the charity's own page (or Every.org once set up).
 
   // Accounts. Leave blank for device-only demo accounts. Fill both in (from
   // Supabase → Project Settings → API) to switch on real accounts. The anon key
   // is safe to publish; Row Level Security in schema.sql protects the data.
   supabase: { emails: true, google: false, url: "https://lnjfvgvrhcrpamcyqjgz.supabase.co", anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxuamZ2Z3ZyaGNycGFtY3lxamd6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2NTE5NzQsImV4cCI6MjExMzIyNzk3NH0.4wqDybxhzjfSdR0xr8HBEYCivEEz1DMW4nPbhOWSraw" },
 
-  // Ad provider. "placeholder" shows labelled boxes. Switch to "adsense"
+  // Ad provider. "off" shows no ads and no empty boxes. Switch to "adsense"
   // after Google approves the site, and fill in the client + slot ids.
   ads: {
-    provider: "placeholder",
+    provider: "off",
     adsenseClient: "ca-pub-7594758539279977",
-    slots: { leaderboard: "0000000000", rectangle: "0000000000", inline: "0000000000" },
-    adBreakSeconds: 4          // placeholder ad shown before a game starts
+    slots: { leaderboard: "0000000000", rectangle: "0000000000", inline: "0000000000" }
   },
-
-  // Used only to ESTIMATE a player's share of ad revenue until a real
-  // month closes. Replaced by actual revenue ÷ actual impressions.
-  estimatedRevenuePerThousandImpressions: 1.50,
 
   // Vetting rules every listed charity must pass (shown on the Charities page).
   vettingCriteria: [

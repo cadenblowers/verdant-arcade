@@ -1,0 +1,86 @@
+// Text for the site's own pages and the update log. After editing, run:
+//   node tools/build-pages.mjs
+
+// Newest first. Add a line here whenever something players will notice goes live.
+export const UPDATES = [
+  ["2026-12-28", ["New game: <a href=\"/guides/emberglyph/\">Emberglyph</a>, our first online game. Explore, fight, fish and race with other players in a world drawn entirely from text.", "Every game now has its own <a href=\"/guides/\">guide</a> with controls, strategy and tips.", "The leaderboard now ranks best scores in each game.", "Added <a href=\"/about/\">About</a>, <a href=\"/contact/\">Contact</a> and <a href=\"/terms/\">Terms</a> pages, and rewrote the <a href=\"/privacy/\">privacy policy</a>.", "Removed the preview banner and sample figures."]],
+  ["2026-12-21", ["New game: <a href=\"/guides/dead-acre/\">Dead Acre</a>, a top-down zombie shooter set on a farm at night."]],
+  ["2026-12-20", ["Fixed a black screen that some players with ad blockers saw when starting a game.", "Games now show a clear message if a browser cannot run them."]],
+  ["2026-12-19", ["New game: <a href=\"/guides/blob-haven/\">Blob Haven</a>, followed by an update with friendships, trade, elections, new landscapes and wild animals.", "New game: <a href=\"/guides/rewild/\">Rewild</a>, an idle game about restoring a valley.", "<a href=\"/guides/meadow-forager/\">Meadow Forager</a> gained a story, Pip's Shop, pets, goblins and bounties.", "<a href=\"/guides/reef-rescue/\">Reef Rescue</a> gained waves, power-ups and submarine upgrades.", "<a href=\"/guides/bee-line/\">Bee Line</a> gained hive banking, seasons and wasps.", "Games run more smoothly on phones, and the site can be installed as an app.", "Accounts are live, so progress can follow you between devices."]],
+  ["2026-12-18", ["Verdant Arcade opened.", "New games: <a href=\"/guides/overgrowth/\">Overgrowth</a>, <a href=\"/guides/rootbound/\">Rootbound</a>, <a href=\"/guides/trail-rover/\">Trail Rover</a>, <a href=\"/guides/seed-drop/\">Seed Drop</a>, <a href=\"/guides/bee-line/\">Bee Line</a> and <a href=\"/guides/wildfire-watch/\">Wildfire Watch</a>.", "<a href=\"/guides/grove-guardians/\">Grove Guardians</a> was rebuilt with eight stages, a hero, spells and star upgrades.", "Added controller support, fullscreen, sound and music to every game."]]
+];
+
+const ISSUES = "https://github.com/cadenblowers/verdant-arcade/issues";
+
+export const PAGES = [
+  {
+    url: "/about/", title: "About | Verdant Arcade", desc: "What Verdant Arcade is, how the games are made and how the site is paid for.",
+    body: ({ count, sections }) => `<article class="article"><h1>About Verdant Arcade</h1>
+<p class="lead">Verdant Arcade is a small, independent site with ${count} original browser games, most of them with a nature theme. You can play all of them free, on a phone, tablet or computer, without installing anything.</p>
+${sections([
+  ["What we care about", { ul: ["<b>Games with some depth.</b> We would rather keep improving one game than add ten thin ones. Most have upgrades, bosses, levels or a story to work through.", "<b>Playing your way.</b> Every game supports touch, keyboard and controller, and has a how-to-play screen.", "<b>No tricks.</b> There are no loot boxes, no paid advantages and no fake download buttons."] }],
+  ["Do I need an account?", "No. You can play everything as a guest, and your progress stays in your browser. A free account is for players aged 13 and over. It saves your progress across devices and puts your best scores on the leaderboards."],
+  ["How the site is paid for", "The site is meant to be supported by advertising. We have promised to give 90% of the advertising revenue we receive to environmental charities, and use 10% for running costs. The <a href=\"/giving/\">giving page</a> explains how that works and where things stand."],
+  ["Always changing", "Games are updated often. The <a href=\"/updates/\">updates page</a> lists what is new, and the <a href=\"/guides/\">guides</a> explain each game in detail. If you find a bug or have an idea, <a href=\"/contact/\">tell us</a>."]
+])}</article>`
+  },
+  {
+    url: "/giving/", title: "Giving | Verdant Arcade", desc: "Our promise to give 90% of advertising revenue to environmental charities, how we choose them and where things stand.",
+    body: ({ charities, criteria, esc }) => `<article class="article"><h1>Giving</h1>
+<p class="lead">We have promised to donate 90% of the advertising revenue the site receives to environmental charities. The other 10% goes on running costs such as the domain and hosting.</p>
+<h2>Where things stand</h2>
+<p>The site has not received any advertising revenue yet, so nothing has been donated yet. Once it does, this page will show what came in each month, what was given, and a receipt for each donation.</p>
+<p>"Revenue the site receives" means the amount the ad network actually pays us, after it keeps its own share.</p>
+<div class="callout"><b>Please play because you enjoy the games.</b> Donations do not depend on what any one player does. You never need to look at or click an ad to support a charity. If you want to help directly, give to the charity yourself, and all of it goes to them without passing through us.</div>
+<h2>How we choose charities</h2>
+<ul>${criteria.map(c => `<li>${esc(c)}</li>`).join("")}</ul>
+<h2>Charities on our list</h2>
+<p>We have asked each of these charities for permission to list them. None of them has endorsed Verdant Arcade or partnered with us, and we will remove any that would rather not be here. Ratings were checked in December 2026.</p>
+<div class="controls">${charities.map(c => `<div class="panel charity"><div class="top"><div class="ico" style="background:${c.color}22">${c.icon}</div><div><h3>${esc(c.name)}</h3><div class="cause">${esc(c.cause)}</div></div></div><p class="note">${esc(c.what)}</p><div class="checks">${c.checks.map(([s, t]) => `<div class="${s}">${esc(t)}</div>`).join("")}</div><a class="btn btn-ghost btn-sm" href="${c.url}" target="_blank" rel="noopener">Visit their website ↗</a></div>`).join("")}</div>
+<h2>Why the environment?</h2>
+<p>Computing uses a lot of electricity. According to the International Energy Agency, data centres used about 415 TWh in 2024, around 1.5% of all electricity used worldwide. In its base case, demand roughly doubles to about 945 TWh by 2030, with AI as the biggest driver.</p>
+<p>That is still a small share of the world's electricity, and the IEA notes that AI could also help cut emissions elsewhere. We cannot make computing carbon-free, and we will not claim that this site, or anything you do on it, is carbon neutral. Playing games uses a little energy too. We simply think supporting clean energy, forests, wildlife and oceans is a good use of the money.</p>
+<p class="sources">Source: IEA (2025), <a href="https://www.iea.org/reports/energy-and-ai" target="_blank" rel="noopener">Energy and AI</a>, CC BY 4.0.</p></article>`
+  },
+  {
+    url: "/contact/", title: "Contact | Verdant Arcade", desc: "How to report a bug, suggest an idea or ask about your account.",
+    body: ({ sections }) => `<article class="article"><h1>Contact</h1>
+<p class="lead">Found a bug, or have an idea for a game? We would like to hear about it.</p>
+${sections([
+  ["Report a bug or share an idea", `Post it on our <a href="${ISSUES}" target="_blank" rel="noopener">public feedback page on GitHub ↗</a>. You will need a free GitHub account. For a bug, it helps to say which game it was, what device and browser you use, and what happened just before.`, "The feedback page is public, so please do not post your email address, password or anything else personal."],
+  ["Account and privacy questions", { ul: ["<b>Forgot your password?</b> Choose Sign in, then Forgot password, and we will email you a reset link. Check your spam folder too.", "<b>Delete your account.</b> Open your <a href=\"/#profile\">profile</a> while signed in and choose Delete account. This erases your account and saved progress.", `<b>Something else about your data?</b> Open a request on the <a href="${ISSUES}" target="_blank" rel="noopener">feedback page</a> saying only that you have a privacy question, without any personal details, and we will arrange a private way to talk.`] }],
+  ["Before you write", "Many questions about how a game works are answered in its <a href=\"/guides/\">guide</a>, and recent changes are on the <a href=\"/updates/\">updates page</a>."]
+])}</article>`
+  },
+  {
+    url: "/privacy/", title: "Privacy policy | Verdant Arcade", desc: "What information Verdant Arcade collects, how cookies and advertising work here, and the choices you have.",
+    body: ({ sections }) => `<article class="article"><h1>Privacy policy</h1>
+<p class="lead">Last updated December 28, 2026. This policy covers verdantarcade.com.</p>
+${sections([
+  ["What we collect", { ul: ["<b>Without an account:</b> your scores, settings and game saves are stored in your own browser. We do not receive them.", "<b>With an account:</b> your email address, nickname and password (stored in encrypted form by our account provider), your game progress, such as scores, play time and badges, and the fact that you are 13 or older. We ask for your month and year of birth to check this, but do not store them.", "<b>In Emberglyph, our online game:</b> your character's name and progress are saved on our server, whether or not you have an account. If another player reports your chat, your last few messages are saved with the report. We use your IP address to limit how many connections come from one place, but do not store it.", "<b>Error reports:</b> if a game breaks, your browser sends us the error message, the name of the game, your browser and device type, and your screen size. Your name, email and account are not included.", "<b>Visitor statistics:</b> our host, Cloudflare, provides general traffic figures, such as page views and countries."] }],
+  ["Advertising and cookies", "We use Google AdSense for advertising.", { ul: ["Third-party vendors, including Google, use cookies to serve ads based on your earlier visits to this website or other websites.", "Google's use of advertising cookies lets it and its partners serve ads to you based on your visits to this site and other sites on the internet.", "You can opt out of personalised advertising in <a href=\"https://www.google.com/settings/ads\" target=\"_blank\" rel=\"noopener\">Google's Ads Settings</a>. You can also opt out of some other vendors' use of cookies for personalised advertising at <a href=\"https://www.aboutads.info/choices/\" target=\"_blank\" rel=\"noopener\">aboutads.info</a>."] }, "Google explains more in <a href=\"https://policies.google.com/technologies/partner-sites\" target=\"_blank\" rel=\"noopener\">How Google uses information from sites that use its services</a>. You can also block or delete cookies in your browser's settings. The games will still work, but clearing site data also erases guest progress."],
+  ["Services we rely on", { ul: ["<b>Cloudflare</b> hosts the site.", "<b>Supabase</b> stores accounts and saved progress.", "<b>Resend</b> sends password reset emails.", "<b>Google</b> provides advertising and fonts.", "<b>jsDelivr</b> delivers a code library used for sign-in."] }, "Like any website, these services see your IP address when your browser connects to them. They use it under their own privacy policies."],
+  ["What other players can see", "If you have an account, your nickname and best scores can appear on public leaderboards. In Emberglyph, other players can see your character's name and level, and anything you say in chat. Typing your own chat messages needs an account; guests can use ready-made phrases. Your email address is never shown. Pick a nickname that does not identify you."],
+  ["Children", "Everyone can play as a guest. Accounts are only for people aged 13 and over, and we do not knowingly collect personal information from younger children. If you think a younger child has an account, please <a href=\"/contact/\">contact us</a> and we will delete it."],
+  ["Your choices", "You can change your nickname at any time, or delete your account and saved progress from your <a href=\"/#profile\">profile</a>. We keep account information until you delete it. Depending on where you live, you may also have the right to ask for a copy of your data or for it to be corrected. We do not sell your account information."],
+  ["Changes", "If this policy changes, we will update this page and the date at the top."]
+])}</article>`
+  },
+  {
+    url: "/terms/", title: "Terms of use | Verdant Arcade", desc: "The simple rules for using Verdant Arcade.",
+    body: ({ sections }) => `<article class="article"><h1>Terms of use</h1>
+<p class="lead">Last updated December 28, 2026. By using verdantarcade.com you agree to these terms.</p>
+${sections([
+  ["Playing the games", "The games are free for personal use. You may stream, record and share videos of them. Please do not copy the games to another website or sell them."],
+  ["Accounts", "You must be 13 or older to make an account. Keep your password private, and use a nickname that is not offensive and does not pretend to be someone else. We may change a nickname or remove an account that breaks these rules."],
+  ["Fair play", "Do not cheat on leaderboards, attack the site or interfere with other players. In games with chat, be kind, and do not share personal details such as your full name, address or phone number. Players can mute and report each other, and chat is switched off for a day after reports from several players. We may remove scores that look false."],
+  ["No guarantees", "We work hard to keep the site running and your progress safe, but we provide it as it is. Games may change, and we cannot promise that the site will always be available or that saved progress will never be lost. As far as the law allows, we are not responsible for losses that come from using a free site."],
+  ["Links and ads", "The site links to other websites and may show ads. We are not responsible for what is on other sites."],
+  ["Changes and questions", "We may update these terms, and will change the date above when we do. Questions are welcome through the <a href=\"/contact/\">contact page</a>."]
+])}</article>`
+  },
+  {
+    url: "/404.html", noindex: true, title: "Page not found | Verdant Arcade", desc: "That page does not exist.",
+    body: () => `<article class="article"><h1>That page isn't here</h1><p class="lead">The link may be old, or there may be a typo in the address.</p><p><a class="btn btn-primary" href="/#games">Browse the games</a> <a class="btn btn-ghost" href="/guides/">Read the guides</a></p></article>`
+  }
+];

@@ -37,13 +37,6 @@ h1,h2,h3{font-family:var(--display);letter-spacing:-.02em;margin:0}
 .btn-ghost:hover{background:var(--panel2)}
 .btn-sm{padding:7px 12px;font-size:13px;border-radius:10px}
 
-/* Demo banner */
-.demo-banner{background:linear-gradient(90deg,rgba(251,191,36,.14),rgba(251,191,36,.05));border-bottom:1px solid rgba(251,191,36,.25);color:#fde68a;font-size:13px}
-.demo-banner .wrap{display:flex;gap:10px;align-items:center;padding-top:8px;padding-bottom:8px;flex-wrap:wrap}
-.toggle{display:inline-flex;background:rgba(0,0,0,.3);border-radius:999px;padding:3px}
-.toggle button{border:0;background:none;padding:4px 10px;border-radius:999px;font-size:12px;color:#fde68a}
-.toggle button.on{background:#fbbf24;color:#2a1d00;font-weight:600}
-
 /* Views */
 .view{display:none;animation:fade .35s ease}
 .view.active{display:block}
@@ -297,3 +290,40 @@ button,a,.card{touch-action:manipulation}
 .ab-note{background:#16261c;border:1px solid #2f6b45;border-radius:14px;padding:14px 16px;text-align:left;width:100%}
 .ab-note b{color:#86efac}.ab-note p{margin:6px 0 10px;color:var(--muted);font-size:14px;line-height:1.45}
 .ab-btns{display:flex;gap:8px;flex-wrap:wrap}
+
+/* ---------- guides and written pages ---------- */
+.no-ads [data-ad],.no-ads .side-ad{display:none}
+.article h1,.page-h1{font-size:clamp(30px,5vw,44px);line-height:1.1;margin:6px 0 12px}
+.article h2{font-size:24px;margin:34px 0 8px}
+.article{padding:28px 0}
+.article .lead,.lead2{font-size:18px;line-height:1.6;color:var(--text);max-width:820px}
+.lead2{color:var(--muted);margin:0 0 20px}
+.article li{margin:6px 0}
+.crumbs{font-size:13px!important;color:var(--muted)!important;margin:0 0 6px}
+.guide-cta{margin:20px 0}
+.guide-shot{display:block;width:100%;height:auto;max-height:560px;object-fit:contain;background:#070a08;border:1px solid var(--line);border-radius:var(--radius)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0 0}
+.facts div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.facts dt{font-size:12px;color:var(--muted)}
+.facts dd{margin:4px 0 0;font-size:14px;line-height:1.45}
+.table-wrap{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px 12px;margin:14px 0}
+.table-wrap th{cursor:default;text-transform:none;letter-spacing:0;font-size:13px}
+.table-wrap tr:last-child td{border-bottom:0}
+.table-wrap td{color:#c9d6cd;line-height:1.45}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:14px 0}
+.controls h3{margin:0;font-size:17px}
+.controls ul{margin:8px 0 0;padding-left:18px}
+.controls li{font-size:14px;line-height:1.5}
+.controls .charity .btn{margin-top:auto}
+.guide-card{color:var(--text);display:block}
+.guide-card img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;background:#070a08}
+.guide-link{padding:6px 0 6px 12px;margin:-6px 0;margin-left:auto}
+.guide-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.guide-list a{display:block;height:100%;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--text)}
+.guide-list a:hover{border-color:rgba(74,222,128,.5)}
+.guide-list span{display:block;margin-top:4px;font-size:13px;line-height:1.5;color:var(--muted)}
+.foot-nav{display:flex;flex-wrap:wrap;gap:4px 16px}
+.foot-nav a{color:var(--muted);padding:4px 0}
+.foot-nav a:hover{color:var(--text)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--leaf);outline-offset:2px}
+.facts dd::first-letter{text-transform:uppercase}

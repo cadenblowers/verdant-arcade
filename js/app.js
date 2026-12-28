@@ -4,9 +4,7 @@ GG.ads = GG.ads || { mount() {}, checkBlocked(cb) { cb(true); }, adBreak(stage, 
 /* App: routing, rendering of every page, the game player. */
 (function () {
   const C = GG.config, D = GG.data, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-  const money = GG.money;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const charity = id => C.charities.find(c => c.id === id) || C.charities[0];
   const gameById = id => GG.games.find(g => g.id === id);
 
   function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2600); }
@@ -41,11 +39,11 @@ GG.ads = GG.ads || { mount() {}, checkBlocked(cb) { cb(true); }, adBreak(stage, 
 
   /* ---------------- game cards ---------------- */
   function card(g) {
-    const plays = D.me.plays[g.id] || 0, best = D.me.best[g.id];
+    const best = D.me.best[g.id];
     return `<div class="card" data-play="${g.id}">
       <div class="thumb"><canvas data-thumb="${g.id}"></canvas><div class="play"><span>▶</span></div></div>
       <div class="meta"><h3>${esc(g.title)}</h3><div class="desc">${esc(g.desc)}</div>
-      <div class="row"><span class="badge">${esc(g.category)}</span><span>${best ? "Best " + best : plays ? plays + " plays" : "New"}</span></div></div></div>`;
+      <div class="row"><span class="badge">${esc(g.category)}</span>${best ? `<span>Best ${best}</span>` : ""}<a class="guide-link" href="/guides/${g.id}/">Guide</a></div></div></div>`;
   }
   function renderGrid(el, list, withAd) {
     let html = list.map(card);
@@ -71,109 +69,28 @@ GG.ads = GG.ads || { mount() {}, checkBlocked(cb) { cb(true); }, adBreak(stage, 
 
   /* ---------------- stats ---------------- */
   function stat(k, v, n, cls = "") { return `<div class="stat"><div class="k">${k}</div><div class="v ${cls}">${v}</div>${n ? `<div class="n">${n}</div>` : ""}</div>`; }
-  function renderStats() {
-    const T = D.totals();
-    $("#topTotal").innerHTML = `🌍 <b>${money(T.totalToNature, 0)}</b> to nature`;
-    $("#homeStats").innerHTML =
-      stat("Total generated", money(T.totalRaised, 0), "ad revenue + direct donations", "") +
-      stat("Sent to nature", money(T.totalToNature, 0), "receipts published", "leaf") +
-      stat("Players on the board", T.players.toLocaleString(), "", "sky") +
-      stat("Donation share", "90%", "of ad revenue · 10% runs the site", "sun");
-    $("#trkStats").innerHTML =
-      stat("Total generated", money(T.totalRaised), "ads + direct donations") +
-      stat("Ad revenue received", money(T.adRevenue), D.adsLive || D.mode === "sample" ? T.impressions.toLocaleString() + " ad impressions" : "ads aren't live yet", "sky") +
-      stat("Operating costs (10%)", money(T.ops), "hosting, domain, licences", "sun") +
-      stat("Donated from ads (90%)", money(T.adDonations), money(T.pending) + " awaiting payout", "leaf") +
-      stat("Direct donations", money(T.direct), "donor → charity directly", "leaf") +
-      stat("Total sent to nature", money(T.totalToNature), "paid out + direct", "leaf");
-    $("#trkStats").style.gridTemplateColumns = "repeat(auto-fill,minmax(180px,1fr))";
-    const max = Math.max(1, ...C.charities.map(c => T.byCharity[c.id] + (T.directByCharity[c.id] || 0)));
-    $("#trkCharities").innerHTML = C.charities.map(c => {
-      const v = T.byCharity[c.id] + (T.directByCharity[c.id] || 0);
-      return `<div><div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:5px"><span>${c.icon} ${c.name}</span><b>${money(v)}</b></div>
-        <div class="bar"><i style="width:${v / max * 100}%;background:${c.color}"></i></div></div>`;
-    }).join("");
-    const L = D.ledger();
-    $("#ledger tbody").innerHTML = L.length ? L.slice().reverse().map(r => `<tr>
-      <td>${new Date(r.month + "-15").toLocaleString(undefined, { month: "short", year: "numeric" })}</td>
-      <td class="num hide-s">${r.impressions.toLocaleString()}</td><td class="num">${money(r.adRevenue)}</td>
-      <td class="num">${money(r.ops)}</td><td class="num">${money(r.donations)}</td>
-      <td class="num" style="color:${r.receipts ? "var(--leaf)" : "var(--sun)"}">${r.receipts ? money(r.paidTotal) : "awaiting payout"}</td>
-      <td>${r.receipts ? `<a href="#tracker" onclick="return false">View (${Object.keys(r.paid).length})</a>` : "—"}</td></tr>`).join("")
-      : `<tr><td colspan="7" class="note" style="text-align:center;padding:24px">No revenue yet. The first month will appear here once the ad network pays out.</td></tr>`;
-    // impact
-    $("#impStats").innerHTML =
-      stat("Sent to nature", money(T.totalToNature), "", "leaf") +
-      stat("Charities funded", Object.values(T.byCharity).filter(Boolean).length + " / " + C.charities.length, "", "sky") +
-      stat("Months reported", L.filter(r => r.receipts).length, "", "sun") +
-      stat("Outcomes verified", "0", "awaiting first charity reports");
-    $("#impGrid").innerHTML = C.charities.map(c => {
-      const v = T.byCharity[c.id] + (T.directByCharity[c.id] || 0);
-      return `<div class="panel charity"><div class="top"><div class="ico" style="background:${c.color}22">${c.icon}</div><div><h3>${c.name}</h3><div class="cause">${c.cause}</div></div></div>
-        <div style="font-family:var(--display);font-size:26px;font-weight:700;color:${c.color}">${money(v)}</div>
-        <div class="checks"><div class="pend">Reported outcome: <i>${c.outcomeUnit}</i>. We add it once the charity publishes it.</div></div>
-        <a href="${c.url}" target="_blank" rel="noopener" class="note">Read their reports ↗</a></div>`;
-    }).join("");
-  }
 
-  /* ---------------- charities ---------------- */
-  function charityCard(c, pick) {
-    return `<div class="panel charity ${pick ? "cause-pick" : ""} ${pick && D.me.cause === c.id ? "selected" : ""}" ${pick ? `data-cause="${c.id}" style="cursor:pointer"` : ""}>
-      <div class="top"><div class="ico" style="background:${c.color}22">${c.icon}</div><div><h3>${c.name}</h3><div class="cause">${c.cause}</div></div></div>
-      <div class="note">${c.what}</div>
-      <div class="checks">${c.checks.map(([s, t]) => `<div class="${s}">${t}</div>`).join("")}</div>
-      ${pick ? "" : `<a class="btn btn-ghost btn-sm" href="${c.url}" target="_blank" rel="noopener">Visit &amp; donate ↗</a>`}</div>`;
-  }
-  function renderCharities() {
-    $("#criteria").innerHTML = C.vettingCriteria.map(c => `<li style="margin:4px 0">${c}</li>`).join("");
-    $("#chGrid").innerHTML = C.charities.map(c => charityCard(c)).join("");
-    $("#homeCharities").innerHTML = C.charities.slice(0, 3).map(c => charityCard(c)).join("");
-    $("#causeSel").innerHTML = C.charities.map(c => `<option value="${c.id}">${c.icon} ${c.name} (${c.cause})</option>`).join("");
-    $("#donateLinks").innerHTML = C.charities.map(c => `<a class="btn btn-ghost btn-sm" style="justify-content:space-between" href="${c.url}" target="_blank" rel="noopener"><span>${c.icon} ${c.name}</span><span>↗</span></a>`).join("");
-  }
-
-  /* ---------------- leaderboard ---------------- */
-  let sortKey = "toNature";
+  /* ---------------- leaderboard: best scores per game ---------------- */
+  let lbGame = "meadow-forager", lbAsk = 0;
   const colors = ["#4ade80", "#38bdf8", "#fbbf24", "#a78bfa", "#fb7185", "#2dd4bf"];
-  function renderLeaderboard() {
-    const P = D.players().sort((a, b) => b[sortKey] - a[sortKey]);
-    $("#lbTable tbody").innerHTML = P.map((p, i) => {
-      const ch = charity(p.cause);
-      return `<tr class="${p.isMe ? "me" : ""}"><td class="rank ${i < 3 ? "r" + (i + 1) : ""}">${i + 1}</td>
-        <td><span class="avatar" style="background:${colors[p.name.length % colors.length]}">${esc(p.name[0] || "?").toUpperCase()}</span>${esc(p.name)}<span class="lvl-tag">Lv ${p.level}</span>${p.isMe ? ' <span class="badge">you</span>' : ""}</td>
-        <td class="hide-s" title="${ch.name}">${ch.icon} ${ch.cause}</td>
-        <td class="num">${p.sample || D.adsLive ? "~" + money(p.adRevenue) : "—"}</td><td class="num">${money(p.donated)}</td>
-        <td class="num" style="color:var(--leaf);font-weight:600">${money(p.toNature)}</td></tr>`;
-    }).join("");
-    $$("#lbTable th[data-sort]").forEach(th => th.textContent = th.textContent.replace(/ ▼$/, "") + (th.dataset.sort === sortKey ? " ▼" : ""));
-    const me = P.find(p => p.isMe), rank = P.indexOf(me) + 1;
-    $("#meStats").innerHTML = stat("Rank", "#" + rank, "of " + P.length, "sky") + (D.adsLive || D.mode === "sample" ? stat("Ad revenue", "~" + money(me.adRevenue), me.impressions + " impressions", "") : stat("Ad revenue", "—", "Ads aren't live yet", "")) + stat("To nature", money(me.toNature), "", "leaf");
-    $("#nick").value = D.me.name === "Guest" ? "" : D.me.name;
-    $("#causeSel").value = D.me.cause;
+  $("#lbGame").innerHTML = GG.games.map(g => `<option value="${g.id}">${esc(g.title)}</option>`).join("");
+  $("#lbGame").addEventListener("change", e => { lbGame = e.target.value; renderLeaderboard(); });
+  async function renderLeaderboard() {
+    const ask = ++lbAsk, body = $("#lbTable tbody"), row = msg => `<tr><td colspan="3" class="note" style="text-align:center;padding:24px">${msg}</td></tr>`;
+    $("#lbGame").value = lbGame;
+    const best = D.me.best[lbGame];
+    $("#lbMine").innerHTML = (best ? `Your best: <b style="color:var(--text)">${best.toLocaleString()}</b>. ` : "You haven't set a score in this game yet. ") +
+      (D.signedIn() ? "" : `<a href="#profile">Make a free account</a> to appear on the board.`);
+    if (!body.children.length || body.dataset.game !== lbGame) body.innerHTML = row("Loading scores…");
+    body.dataset.game = lbGame;
+    let rows = null; try { rows = await GG.auth.gameBoard(lbGame); } catch (e) {}
+    if (ask !== lbAsk) return;
+    body.innerHTML = !rows ? row(GG.auth.ready ? "Scores can't be loaded right now. Please try again later." : "Loading scores…")
+      : !rows.length ? row("No scores yet. Be the first!")
+      : rows.map((r, i) => `<tr><td class="rank ${i < 3 ? "r" + (i + 1) : ""}">${i + 1}</td>
+        <td><span class="avatar" style="background:${colors[r.nickname.length % colors.length]}">${esc(r.nickname[0] || "?").toUpperCase()}</span>${esc(r.nickname)}</td>
+        <td class="num">${Number(r.score).toLocaleString()}</td></tr>`).join("");
   }
-  $("#lbTable thead").addEventListener("click", e => { const th = e.target.closest("[data-sort]"); if (th) { sortKey = th.dataset.sort; renderLeaderboard(); } });
-  $("#nick").addEventListener("change", e => { D.setName(e.target.value.trim() || "Guest"); toast("Nickname saved"); });
-  $("#causeSel").addEventListener("change", e => { D.setCause(e.target.value); toast("Your play now funds " + charity(e.target.value).name); });
-
-  /* ---------------- help ---------------- */
-  const shareURL = () => location.href.split("#")[0];
-  const shareText = "I'm playing free games that fund rainforests, wildlife and clean energy 🌿";
-  $("#shareBtn").onclick = async () => {
-    if (navigator.share) { try { await navigator.share({ title: C.siteName, text: shareText, url: shareURL() }); } catch (e) { if (e.name !== "AbortError") $("#copyBtn").click(); } }
-    else $("#copyBtn").click();
-  };
-  $("#copyBtn").onclick = async () => { try { await navigator.clipboard.writeText(shareURL()); toast("Link copied!"); } catch (e) { toast(shareURL()); } };
-  $("#shareLinks").innerHTML = [
-    ["X", `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=`],
-    ["Facebook", "https://www.facebook.com/sharer/sharer.php?u="],
-    ["Reddit", `https://www.reddit.com/submit?title=${encodeURIComponent(shareText)}&url=`]
-  ].map(([n, u]) => `<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" data-share="${u}">${n}</a>`).join("");
-  $("#shareLinks").addEventListener("click", e => { const a = e.target.closest("[data-share]"); if (a) a.href = a.dataset.share + encodeURIComponent(shareURL()); });
-  $("#demoDon").onclick = () => { const v = +$("#demoAmt").value; if (v > 0) { D.logDemoDonation(v); toast(`Test donation of ${money(v)} logged (prototype only)`); } };
-
-  /* ---------------- data mode toggle ---------------- */
-  function renderToggle() { $$("#modeToggle button").forEach(b => b.classList.toggle("on", b.dataset.mode === D.mode)); }
-  $("#modeToggle").addEventListener("click", e => { const b = e.target.closest("[data-mode]"); if (b) D.setMode(b.dataset.mode); });
 
   /* ---------------- how to play ---------------- */
   const isTouch = () => matchMedia("(hover:none),(pointer:coarse)").matches;
@@ -234,7 +151,6 @@ GG.ads = GG.ads || { mount() {}, checkBlocked(cb) { cb(true); }, adBreak(stage, 
     const g = gameById(id); if (!g) return;
     current = g;
     $("#pTitle").textContent = g.title; $("#pScore").textContent = "0";
-    $("#pCause").innerHTML = `Your play is funding <b style="color:var(--text)">${charity(D.me.cause).icon} ${charity(D.me.cause).name}</b>. <a href="#leaderboard" id="chg">Change</a>`;
     $("#player").classList.add("open"); document.body.style.overflow = "hidden";
     GG.ads.mount($("#player"));
     const stage = $("#stage"), cv = $("#gameCanvas");
@@ -271,8 +187,8 @@ GG.ads = GG.ads || { mount() {}, checkBlocked(cb) { cb(true); }, adBreak(stage, 
   }
   $("#closePlayer").onclick = () => { closeGame(); history.back(); };
   document.addEventListener("click", e => {
+    if (e.target.closest("a.guide-link")) return;
     const p = e.target.closest("[data-play]"); if (p) { e.preventDefault(); openGame(p.dataset.play); }
-    if (e.target.id === "chg") closeGame();
   });
   document.addEventListener("keydown", e => {
     if (!current) return;
@@ -403,22 +319,19 @@ GG.ads = GG.ads || { mount() {}, checkBlocked(cb) { cb(true); }, adBreak(stage, 
     $("#pfGuest").style.display = signed ? "none" : "";
     const plays = Object.values(m.plays).reduce((a, b) => a + b, 0), got = D.achievements().filter(a => a.at).length;
     $("#pfStats").innerHTML = stat("Games played", plays.toLocaleString(), "", "sky") + stat("Time played", fmtTime(m.playSeconds), "", "") +
-      stat("Badges", `${got} / ${D.achievements().length}`, "", "sun") + (D.adsLive ? stat("Your ad revenue", "~" + money(D.estRevenue(m)), m.impressions.toLocaleString() + " impressions", "") : stat("Your ad revenue", "—", "Ads aren't live yet: waiting on Google AdSense approval", "")) +
-      stat("Sent to nature", money(D.impactOf(m)), charity(m.cause).icon + " " + charity(m.cause).name, "leaf");
+      stat("Badges", `${got} / ${D.achievements().length}`, "", "sun");
     $("#pfGames").innerHTML = GG.games.map(g => `<div class="panel gstat card" data-play="${g.id}"><canvas data-thumb="${g.id}"></canvas><div style="min-width:0"><div class="note" style="margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(g.title)}</div><b>${m.best[g.id] ? m.best[g.id].toLocaleString() : "—"}</b><div class="note" style="margin:0;font-size:12px">${m.plays[g.id] || 0} play${(m.plays[g.id] || 0) === 1 ? "" : "s"}</div></div></div>`).join("");
     $$("#pfGames canvas[data-thumb]").forEach(bindThumb);
     const ach = D.achievements();
     $("#pfBadgeCount").textContent = `${got} of ${ach.length} unlocked`;
     $("#pfBadges").innerHTML = ach.map(a => `<div class="badge-card ${a.at ? "got" : "locked"}"><div class="ic">${a.icon}</div><h4>${a.title}</h4><p>${a.desc}</p>${a.at ? `<p style="color:var(--leaf)">✓ ${new Date(a.at).toLocaleDateString()}</p>` : ""}</div>`).join("");
     $("#pfNick").value = m.name === "Guest" ? "" : m.name;
-    $("#pfCause").innerHTML = C.charities.map(c => `<option value="${c.id}" ${c.id === m.cause ? "selected" : ""}>${c.icon} ${c.name} (${c.cause})</option>`).join("");
     $("#pfDataNote").textContent = !signed ? "You're playing as a guest. Your progress lives in this browser only. Clearing your browser data will erase it."
       : acc.provider === "device" ? "This prototype account lives in this browser. Once the database is switched on, accounts sync across devices."
       : "Your progress is saved to your account and syncs across devices. Deleting your account erases all of it.";
     $("#pfSignOut").style.display = $("#pfDelete").style.display = signed ? "" : "none";
   }
   $("#pfNick").addEventListener("change", e => { D.setName(e.target.value.trim() || "Guest"); toast("Nickname saved"); });
-  $("#pfCause").addEventListener("change", e => { D.setCause(e.target.value); toast("Your play now funds " + charity(e.target.value).name); });
   $("#pfSignOut").onclick = async () => { await A.signOut(); toast("Signed out. Playing as guest."); };
   let delArm = 0;
   $("#pfDelete").onclick = async () => {
@@ -434,10 +347,13 @@ GG.ads = GG.ads || { mount() {}, checkBlocked(cb) { cb(true); }, adBreak(stage, 
   if ($("#installBtn")) $("#installBtn").onclick = async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch (e) {} installEvt = null; $("#installBtn").hidden = true; };
 
   /* ---------------- router ---------------- */
+  // Old links to sections that now have their own page.
+  const MOVED = { tracker: "/giving/", impact: "/giving/", charities: "/giving/", why: "/giving/", help: "/about/", privacy: "/privacy/" };
   function route() {
     const h = (location.hash || "#home").slice(1);
     if (h.startsWith("play-")) { if (!current) openGame(h.slice(5)); return; }
     if (current) closeGame();
+    if (MOVED[h]) { location.replace(MOVED[h]); return; }
     const v = $("#view-" + h) ? h : "home";
     $$(".view").forEach(el => el.classList.toggle("active", el.id === "view-" + v));
     $$("#nav a").forEach(a => a.classList.toggle("active", a.getAttribute("href") === "#" + v));
@@ -454,12 +370,11 @@ GG.ads = GG.ads || { mount() {}, checkBlocked(cb) { cb(true); }, adBreak(stage, 
 
   /* ---------------- boot ---------------- */
   function renderAll() {
-    renderStats(); renderToggle(); renderAcct();
+    renderAcct();
     if ($("#view-leaderboard").classList.contains("active")) renderLeaderboard();
     if ($("#view-profile").classList.contains("active")) renderProfile();
   }
   D.on(renderAll);
-  renderCharities();
   renderGrid($("#homeGrid"), GG.games.slice(0, 6), false);
   D.onUnlock(a => setTimeout(() => toast(`${a.icon} Badge unlocked: ${a.title}`), 900));
   GG.auth.onChange(renderAll);

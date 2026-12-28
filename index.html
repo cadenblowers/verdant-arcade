@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="no-ads">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Verdant Arcade — free games that fund nature</title>
-<meta name="claude:search" content="A dark-mode browser gaming portal with nine playable games: a pixel-art adventure, a forest-fire strategy game, a bee swarm game, tower defense, hack and slash, real-time strategy, arcade and puzzle. Ad revenue funds environmental charities, with a money tracker, donor leaderboard, impact dashboard and vetted charity list. Prototype with sample data, similar to Poki or CrazyGames with a charity mission.">
-<meta name="description" content="Free browser games. Ads keep them free, and 90% of ad revenue goes to vetted environmental charities. Every dollar is published.">
+<title>Verdant Arcade: free browser games, no download</title>
+<meta name="description" content="Play original adventure, strategy, action and puzzle games free in your browser, on phone or computer. No download or account needed.">
+<link rel="canonical" href="https://verdantarcade.com/">
 <meta name="theme-color" content="#0b0f0d">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -15,31 +15,22 @@
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7594758539279977" crossorigin="anonymous"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=b5fad4ab">
+<link rel="stylesheet" href="css/styles.css?v=ga1">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌿</text></svg>">
 </head>
 <body>
-
-<div class="demo-banner" id="demoBanner">
-  <div class="wrap">
-    <span>🧪 <b>Preview.</b> We're not raising money yet, so the real totals are $0. Tap "Sample data" to see how the tracker will look. The charities listed haven't endorsed this site; we've asked for their permission.</span>
-    <span class="toggle" id="modeToggle"><button data-mode="live">Live (real)</button><button data-mode="sample">Sample data</button></span>
-  </div>
-</div>
 
 <header class="topbar">
   <div class="wrap">
     <a class="logo" href="#home"><span class="logo-mark">🌿</span><span>Verdant<span style="color:var(--leaf)">Arcade</span></span></a>
     <nav class="nav" id="nav">
       <a href="#games">Games</a>
+      <a href="/guides/">Guides</a>
       <a href="#leaderboard">Leaderboard</a>
-      <a href="#tracker">Money tracker</a>
-      <a href="#impact">Impact</a>
-      <a href="#charities">Charities</a>
-      <a href="#why">AI &amp; the planet</a>
-      <a href="#help">Help out</a>
+      <a href="/updates/">Updates</a>
+      <a href="/giving/">Giving</a>
+      <a href="/about/">About</a>
     </nav>
-    <span class="pill hide-m" id="topTotal">🌍 <b>$0</b> to nature</span>
     <button class="acct install" id="installBtn" hidden title="Install Verdant Arcade as an app">📲 <span>Install</span></button>
     <button class="acct" id="acctBtn">Sign in</button>
   </div>
@@ -52,9 +43,9 @@
     <section class="hero">
       <div class="hero-grid">
         <div>
-          <span class="eyebrow">● Free games · real-world impact</span>
-          <h1>Play free games.<br><span class="grad">Fund the planet.</span></h1>
-          <p class="lead">Adventure, strategy, action and arcade games that run in your browser, on your phone, or with a controller. No installs needed. Ads keep them free, and <b style="color:var(--text)">90% of the ad revenue we receive</b> goes to vetted environmental charities. We publish every dollar.</p>
+          <span class="eyebrow">● Free games · no download</span>
+          <h1>Original games,<br><span class="grad">grown with care.</span></h1>
+          <p class="lead">Adventure, strategy, action and puzzle games that run in your browser, on your phone, or with a controller. Play as a guest, or make a free account to keep your progress on every device.</p>
           <div class="hero-ctas">
             <button class="btn btn-primary" data-play="meadow-forager">▶ Play Meadow Forager</button>
             <a class="btn btn-ghost" href="#games">Browse all games</a>
@@ -65,34 +56,28 @@
           <div class="overlay"><div class="tag">Featured · Action</div><h3>Thornblade</h3></div>
         </div>
       </div>
-      <div class="stats" id="homeStats"></div>
     </section>
 
     <div class="ad-leader" data-ad="leaderboard"></div>
 
     <section>
-      <div class="section-head"><div><h2>Popular right now</h2><div class="sub">Tap any game to play instantly</div></div><a href="#games" class="btn btn-ghost btn-sm">See all →</a></div>
+      <div class="section-head"><div><h2>Good places to start</h2><div class="sub">Tap any game to play instantly</div></div><a href="#games" class="btn btn-ghost btn-sm">See all →</a></div>
       <div class="grid" id="homeGrid"></div>
     </section>
 
     <section>
-      <div class="panel">
-        <div class="section-head" style="margin-bottom:8px"><h2>How your play becomes impact</h2></div>
-        <div class="flow">
-          <span class="node">🎮 You play</span><span class="arrow">→</span>
-          <span class="node">📺 Ads are shown</span><span class="arrow">→</span>
-          <span class="node">💵 Ad network pays us</span><span class="arrow">→</span>
-          <span class="node">🔧 10% hosting &amp; ops</span><span class="arrow">+</span>
-          <span class="node" style="border-color:var(--leaf)">🌳 90% to charity</span><span class="arrow">→</span>
-          <span class="node">🧾 Receipts published</span>
-        </div>
-        <p class="note" style="margin-top:12px">Your play time is tracked anonymously under a nickname, so you can see roughly how much revenue <i>you</i> generated and which cause it went to. <a href="#leaderboard">See the leaderboard →</a></p>
-      </div>
+      <div class="section-head"><div><h2>Game guides</h2><div class="sub">How each game works, with controls, strategy and tips</div></div><a href="/guides/" class="btn btn-ghost btn-sm">All guides →</a></div>
+      <!-- guides:start (written by tools/build-pages.mjs) -->
+      <ul class="guide-list"><li><a href="/guides/meadow-forager/"><b>Meadow Forager</b><span>Pixel-art adventure: forage mushrooms, fight monsters, explore 5 biomes, caves and dungeons, and beat bosses.</span></a></li><li><a href="/guides/emberglyph/"><b>Emberglyph</b><span>Online world made of glowing text: explore with other players, fight bosses together, fish, race and solve the mystery of the missing name.</span></a></li><li><a href="/guides/blob-haven/"><b>Blob Haven</b><span>A living world of blobs with their own names, jobs, friends, enemies and memories. They farm, bake, trade, squabble, elect mayors and grow from camps into kingdoms. Be a kind god or a scary one. They'll remember.</span></a></li><li><a href="/guides/rewild/"><b>Rewild</b><span>Bring a dead valley back to life. Tap to grow, then fill the land with moss, flowers, bees, trees, birds, deer, rivers and wolves, and watch it bloom. It keeps growing even while you're away.</span></a></li><li><a href="/guides/trail-rover/"><b>Trail Rover</b><span>Tough physics driving across 30 wild trails. Watch your fuel, survive rocks, oil and jumps, collect coins to upgrade your rover and earn stars.</span></a></li><li><a href="/guides/overgrowth/"><b>Overgrowth</b><span>Survive 12 minutes against endless smog hordes. Level up, combine upgrades, evolve weapons and beat three bosses. Unlock spirits and permanent upgrades.</span></a></li><li><a href="/guides/dead-acre/"><b>Dead Acre</b><span>Hold the last farm through a night of blighted husks. Twin-stick shooting, five weapons, grenades, sentries, upgrades and a boss every five waves.</span></a></li><li><a href="/guides/grove-guardians/"><b>Grove Guardians</b><span>Tower defense across 8 stages. Build and upgrade four tower families, pick their final forms, command your hero and cast spells to hold back the smog.</span></a></li><li><a href="/guides/rootbound/"><b>Rootbound</b><span>A roguelike deckbuilder. Climb a branching map, battle polluters with cards, collect relics and build a deck strong enough to beat both bosses.</span></a></li><li><a href="/guides/rootwar/"><b>Rootwar</b><span>Real-time strategy: harvest sap, raise an army of the forest, and shut down the Smog Works.</span></a></li><li><a href="/guides/thornblade/"><b>Thornblade</b><span>Carve through blight hordes in a cursed glade. Slash, dash, chain combos, and face the Rot Titan.</span></a></li><li><a href="/guides/wildfire-watch/"><b>Wildfire Watch</b><span>Fires are breaking out across the forest. Douse them before they spread. How long can the forest survive?</span></a></li><li><a href="/guides/reef-rescue/"><b>Reef Rescue</b><span>Dive wave after wave to scoop sinking trash before it smothers the reef. Grab power-ups, dodge jellyfish and upgrade your sub with pearls.</span></a></li><li><a href="/guides/bee-line/"><b>Bee Line</b><span>Grow a bee swarm, gather pollen and race it home to the hive before you crash. Survive four seasons of pesticide clouds and wasps.</span></a></li><li><a href="/guides/seed-drop/"><b>Seed Drop</b><span>Drop seeds into the planter. Matching ones merge and grow, from tiny sprouts all the way to a whole planet. Don't overflow!</span></a></li></ul>
+      <!-- guides:end -->
     </section>
 
     <section>
-      <div class="section-head"><div><h2>Where the money will go</h2><div class="sub">Independently rated charities · permission requested</div></div><a href="#charities" class="btn btn-ghost btn-sm">How we vet →</a></div>
-      <div class="three" id="homeCharities"></div>
+      <div class="three">
+        <div class="panel"><h3 style="font-size:18px">Play your way</h3><p class="note">Every game works with touch, a keyboard or a controller, and fills the whole screen when you want it to. On Android and computers you can also install the site as an app.</p></div>
+        <div class="panel"><h3 style="font-size:18px">Keep your progress</h3><p class="note">Upgrades, unlocks and best scores are saved in your browser. A <a href="#profile">free account</a> keeps them with you on other devices and puts your scores on the <a href="#leaderboard">leaderboards</a>.</p></div>
+        <div class="panel"><h3 style="font-size:18px">Updated often</h3><p class="note">We keep improving the games after they come out. See <a href="/updates/">what's new</a>, or <a href="/contact/">send us an idea</a>.</p></div>
+      </div>
     </section>
   </div>
 
@@ -105,38 +90,21 @@
         <div class="chips" id="cats"></div>
       </div>
       <div class="grid" id="libGrid"></div>
-      <div class="panel" style="margin-top:18px"><p class="note"><b>Coming soon:</b> more games get added through a simple registry (one file per game). Indie developers will be able to submit games and choose to share revenue.</p></div>
     </section>
   </div>
 
   <!-- LEADERBOARD -->
   <div class="view" id="view-leaderboard">
     <section>
-      <div class="section-head"><div><h2>Impact leaderboard</h2><div class="sub">Ranked by total money each player has sent to nature: ad revenue from their play plus direct donations</div></div></div>
-      <div class="two" style="margin-bottom:16px">
-        <div class="panel">
-          <h3 style="font-size:17px">Your profile</h3>
-          <label class="lbl" for="nick">Nickname (shown publicly)</label>
-          <input class="field" id="nick" maxlength="18" placeholder="Pick a nickname">
-          <label class="lbl">Your cause (your ad revenue goes here)</label>
-          <select class="field" id="causeSel"></select>
-          <div class="stats" style="grid-template-columns:repeat(3,1fr);margin-top:14px" id="meStats"></div>
-        </div>
-        <div class="panel">
-          <h3 style="font-size:17px">How per-player revenue is counted</h3>
-          <p class="note">Ad networks pay us one lump sum per month, not per person. So we count the ads shown during your sessions (<b>impressions</b>) and give you your share of that month's actual revenue:</p>
-          <p class="note" style="background:var(--panel2);padding:10px 12px;border-radius:10px;font-family:monospace;color:var(--text)">your revenue = your impressions ÷ all impressions × month's ad revenue</p>
-          <p class="note">Until a month closes, the figure is an <b>estimate</b> (shown with ~). Direct donations only count once the donation platform confirms them, so nobody can fake their way up the board.</p>
-        </div>
+      <div class="section-head"><div><h2>Leaderboards</h2><div class="sub">The best scores in each game, from players with an account</div></div></div>
+      <div class="panel" style="margin-bottom:16px">
+        <label class="lbl" for="lbGame" style="margin-top:0">Game</label>
+        <select class="field" id="lbGame"></select>
+        <p class="note" id="lbMine" style="margin:12px 0 0"></p>
       </div>
       <div class="panel" style="overflow-x:auto">
         <table id="lbTable">
-          <thead><tr>
-            <th>#</th><th>Player</th><th class="hide-s">Cause</th>
-            <th class="num" data-sort="adRevenue">Ad revenue ~</th>
-            <th class="num" data-sort="donated">Donated</th>
-            <th class="num" data-sort="toNature">To nature ▼</th>
-          </tr></thead>
+          <thead><tr><th>#</th><th>Player</th><th class="num">Best score</th></tr></thead>
           <tbody></tbody>
         </table>
       </div>
@@ -144,120 +112,6 @@
     </section>
   </div>
 
-  <!-- TRACKER -->
-  <div class="view" id="view-tracker">
-    <section>
-      <div class="section-head"><div><h2>Money tracker</h2><div class="sub">Every dollar in and every dollar out, updated monthly</div></div></div>
-      <div class="stats" id="trkStats" style="margin-top:0"></div>
-      <div class="two" style="margin-top:16px">
-        <div class="panel">
-          <h3 style="font-size:17px">The split: 90% to nature, 10% to run the site</h3>
-          <div class="split"><i style="width:90%;background:var(--leaf)"></i><i style="width:10%;background:var(--sun)"></i></div>
-          <div class="legend"><span style="--c:var(--leaf)">90% donated to charities</span><span style="--c:var(--sun)">10% operating costs</span></div>
-          <p class="note" style="margin-top:12px"><b>10% of the ad revenue we receive</b> covers the costs of running Verdant Arcade: domain, hosting overages, game licences and accounting. The other <b>90%</b> is donated. "Revenue we receive" means what the ad network actually pays us after it keeps its own share, which is the only money we control.</p>
-          <p class="note"><b>Direct donations</b> never pass through us. They go from you straight to the charity, so 100% (minus the card processor's fee) reaches them.</p>
-        </div>
-        <div class="panel">
-          <h3 style="font-size:17px">Given to each charity</h3>
-          <div id="trkCharities" style="display:flex;flex-direction:column;gap:12px;margin-top:12px"></div>
-        </div>
-      </div>
-      <div class="panel" style="margin-top:16px;overflow-x:auto">
-        <h3 style="font-size:17px;margin-bottom:8px">Monthly ledger</h3>
-        <table id="ledger"><thead><tr><th>Month</th><th class="num hide-s">Impressions</th><th class="num">Ad revenue</th><th class="num">10% ops</th><th class="num">90% to donate</th><th class="num">Paid out</th><th>Receipts</th></tr></thead><tbody></tbody></table>
-        <p class="note" style="margin-top:10px">Ad networks pay about a month after the month ends, so the newest month always shows "awaiting payout". Each receipt links to the charity's donation confirmation.</p>
-      </div>
-    </section>
-  </div>
-
-  <!-- IMPACT -->
-  <div class="view" id="view-impact">
-    <section>
-      <div class="section-head"><div><h2>Environmental impact dashboard</h2><div class="sub">Only outcomes the charities themselves report, with links</div></div></div>
-      <div class="stats" id="impStats" style="margin-top:0"></div>
-      <div class="grid" id="impGrid" style="margin-top:16px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))"></div>
-      <div class="two" style="margin-top:16px">
-        <div class="panel">
-          <h3 style="font-size:17px">✅ What we claim</h3>
-          <ul class="note"><li>Exactly how much money we sent, to whom and when, with receipts.</li><li>Outcomes the charity itself reports for its programmes, linked to their report.</li></ul>
-        </div>
-        <div class="panel">
-          <h3 style="font-size:17px">🚫 What we don't claim</h3>
-          <ul class="note"><li>That this site, or your AI use, is "carbon neutral" or "offset".</li><li>That a specific tree, acre or animal exists because of you, unless the charity says so.</li><li>Our own estimates of tonnes of CO₂ avoided.</li></ul>
-        </div>
-      </div>
-    </section>
-  </div>
-
-  <!-- CHARITIES -->
-  <div class="view" id="view-charities">
-    <section>
-      <div class="section-head"><div><h2>Vetted charities</h2><div class="sub">Every organisation must pass all of these checks</div></div></div>
-      <div class="panel" style="margin-bottom:16px"><ol class="note" id="criteria" style="margin:0;padding-left:20px"></ol></div>
-      <div class="grid" id="chGrid" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))"></div>
-      <p class="note warn" style="margin-top:14px">We've contacted each charity to ask permission to list them. None of them has endorsed or partnered with Verdant Arcade yet, and we won't send or advertise donations to any charity that says no. Ratings were checked in December 2026 and are re-checked every year. A charity that fails any check is removed and its share goes to the others.</p>
-    </section>
-  </div>
-
-  <!-- WHY -->
-  <div class="view" id="view-why">
-    <section class="article">
-      <span class="eyebrow">The mission</span>
-      <h2 style="font-size:34px;margin:10px 0 6px">AI runs on electricity. We think it should help pay the bill.</h2>
-      <p>Every AI chat, image and recommendation runs in a data centre. According to the International Energy Agency, data centres used about <b>415 TWh</b> of electricity in 2024, around <b>1.5%</b> of all electricity used worldwide, and that has grown about 12% a year. In its base case, demand roughly <b>doubles to about 945 TWh by 2030</b> (just under 3% of global electricity), with AI as the biggest driver. The IEA also projects that emissions linked to data centres rise from about 180 to 300 million tonnes of CO₂.</p>
-      <div class="callout"><b>Context matters:</b> even at 3%, data centres stay a small share of global electricity, and the IEA notes that AI could also help cut emissions elsewhere, for example in grids and in materials research. The impact is real and growing, but it isn't the whole climate story.</div>
-      <h3>What we do about it</h3>
-      <p>We can't make AI carbon-free, and we won't pretend to. What we can do is turn attention, the thing ad networks pay for, into steady funding for groups doing proven work:</p>
-      <ul>
-        <li><b>Clean power &amp; climate policy</b> (Clean Air Task Force, Giving Green Fund), the work most directly tied to the electricity AI uses.</li>
-        <li><b>Forests</b> (Rainforest Trust): protecting standing forest that stores carbon and shelters wildlife.</li>
-        <li><b>Wildlife</b> (Wildlife Conservation Society) and <b>oceans</b> (Ocean Conservancy).</li>
-      </ul>
-      <h3>The business model, in full</h3>
-      <ul>
-        <li>The site is free to play. No accounts, paywalls or loot boxes.</li>
-        <li>Ads are the only income. We use a few non-intrusive slots and one short ad break before a game starts. We never ask you to click ads.</li>
-        <li><b>10%</b> of ad revenue covers operating costs. <b>90%</b> is donated every month.</li>
-        <li>Everything is published on the <a href="#tracker">money tracker</a>.</li>
-      </ul>
-      <h3>Honest limits</h3>
-      <p>Playing games uses a little energy too. A few minutes of browser gaming draws far less power than streaming video, but it isn't zero. We'd rather tell you that than overclaim.</p>
-      <p class="sources">Sources: IEA (2025), <a href="https://www.iea.org/reports/energy-and-ai" target="_blank" rel="noopener">Energy and AI</a>, CC BY 4.0.</p>
-    </section>
-  </div>
-
-  <!-- HELP -->
-  <div class="view" id="view-help">
-    <section>
-      <div class="section-head"><div><h2>Help out</h2><div class="sub">Three ways to multiply your impact</div></div></div>
-      <div class="three">
-        <div class="panel">
-          <h3 style="font-size:18px">📣 Share</h3>
-          <p class="note">More players means more ad revenue for nature. Sharing is the single biggest thing you can do.</p>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-            <button class="btn btn-primary btn-sm" id="shareBtn">Share Verdant Arcade</button>
-            <button class="btn btn-ghost btn-sm" id="copyBtn">Copy link</button>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px" id="shareLinks"></div>
-        </div>
-        <div class="panel">
-          <h3 style="font-size:18px">💚 Donate directly</h3>
-          <p class="note">Gives straight to the charity: we never touch the money. Donations made through our link get credited to your nickname on the leaderboard.</p>
-          <div id="donateLinks" style="display:flex;flex-direction:column;gap:8px;margin-top:10px"></div>
-        </div>
-        <div class="panel">
-          <h3 style="font-size:18px">🎮 Just play</h3>
-          <p class="note">Every session you play earns ad revenue for your chosen cause. Pick your cause on the <a href="#leaderboard">leaderboard</a>.</p>
-          <a class="btn btn-ghost btn-sm" href="#games" style="margin-top:10px">Find a game</a>
-          <div style="margin-top:16px;border-top:1px dashed var(--line);padding-top:12px">
-            <div class="note warn"><b>Prototype test:</b> log a pretend donation to see the leaderboard update. Real donations get verified by the donation platform.</div>
-            <div style="display:flex;gap:8px;margin-top:8px"><input class="field" id="demoAmt" type="number" min="1" value="10" style="width:100px"><button class="btn btn-ghost btn-sm" id="demoDon">Log test donation</button></div>
-          </div>
-        </div>
-      </div>
-      <div class="ad-rect" data-ad="rectangle" style="max-width:336px;margin:20px auto 0"></div>
-    </section>
-  </div>
   <!-- PROFILE -->
   <div class="view" id="view-profile">
     <section>
@@ -285,8 +139,6 @@
           <h3 style="font-size:17px">Profile settings</h3>
           <label class="lbl" for="pfNick">Nickname (shown publicly)</label>
           <input class="field" id="pfNick" maxlength="18" autocomplete="nickname">
-          <label class="lbl" for="pfCause">Your cause (your ad revenue goes here)</label>
-          <select class="field" id="pfCause"></select>
         </div>
         <div class="panel">
           <h3 style="font-size:17px">Your data</h3>
@@ -300,34 +152,12 @@
     </section>
   </div>
 
-  <!-- PRIVACY -->
-  <div class="view" id="view-privacy">
-    <section class="article">
-      <span class="eyebrow">Draft for review</span>
-      <h2 style="font-size:32px;margin:10px 0 6px">Privacy</h2>
-      <p class="note warn">This is a plain-English draft. Have it checked before launch, and use a privacy policy generator or lawyer for the final version.</p>
-      <h3>What we collect</h3>
-      <ul>
-        <li><b>Without an account:</b> nothing personal. Your scores and progress stay in your own browser, except in Emberglyph (below).</li>
-        <li><b>With an account:</b> your email, a nickname, your game progress (scores, play time, badges) and which cause you picked. We store that you're 13 or older, not your birthday.</li>
-        <li><b>In Emberglyph, our online game:</b> the character name you type, your character's progress, and any chat that another player reports are saved on our server. Other players can see your character and what you say. Typing your own messages needs an account.</li>
-        <li><b>Crash reports:</b> if a game breaks, your browser sends us the error message, which game it was, your browser and device type, and screen size. No name, email or account is attached.</li>
-        <li><b>Ads:</b> our ad partner (Google AdSense) uses cookies to show and measure ads. You can choose non-personalised ads in the cookie banner.</li>
-      </ul>
-      <h3>Kids under 13</h3>
-      <p>Everyone can play every game. We don't create accounts for under-13s or knowingly collect their personal information. If you think a child has made an account, contact us and we'll delete it.</p>
-      <h3>What we never do</h3>
-      <ul><li>Sell your data.</li><li>Show your email publicly. Only your nickname appears on the leaderboard.</li></ul>
-      <h3>Your choices</h3>
-      <p>You can change your nickname or delete your account and all its data at any time from your <a href="#profile">profile</a>.</p>
-    </section>
-  </div>
 </main>
 
 <footer>
   <div class="wrap">
-    <div>🌿 Verdant Arcade · 90% of ad revenue to nature · <a href="#tracker">See every dollar</a></div>
-    <div>Prototype build · Not affiliated with the charities listed · <a href="#why">Our honesty policy</a> · <a href="#privacy">Privacy</a></div>
+    <div>🌿 Verdant Arcade · Free browser games</div>
+    <nav class="foot-nav" aria-label="Site"><a href="/guides/">Guides</a><a href="/updates/">Updates</a><a href="/about/">About</a><a href="/giving/">Giving</a><a href="/contact/">Contact</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></nav>
   </div>
 </footer>
 
@@ -346,7 +176,6 @@
     <div class="stage" id="stage"><canvas id="gameCanvas"></canvas></div>
     <aside class="side-ad">
       <div class="ad-rect" data-ad="rectangle"></div>
-      <div class="panel"><div class="note" id="pCause"></div></div>
     </aside>
   </div>
 </div>
@@ -370,33 +199,33 @@
     <p class="note" id="authSub" style="margin:4px 0 12px">Track levels, best scores and badges on any device.</p>
     <div class="tabs" id="authTabs"><button data-tab="signup" class="on">Create account</button><button data-tab="signin">Sign in</button></div>
     <form id="authForm" autocomplete="on"></form>
-    <p class="note" style="margin-top:12px;font-size:12px">By continuing you agree to our <a href="#privacy" data-close>privacy policy</a>. We never show your email publicly.</p>
+    <p class="note" style="margin-top:12px;font-size:12px">By continuing you agree to our <a href="/terms/" target="_blank">terms</a> and <a href="/privacy/" target="_blank">privacy policy</a>. We never show your email publicly.</p>
   </div>
 </div>
 
 <div class="toast" id="toast"></div>
 
-<script src="js/config.js?v=b5fad4ab"></script>
-<script src="js/data.js?v=b5fad4ab"></script>
-<script src="js/auth.js?v=b5fad4ab"></script>
-<script src="js/intermission.js?v=b5fad4ab"></script>
-<script src="js/games/engine.js?v=b5fad4ab"></script>
-<script src="js/games/audio.js?v=b5fad4ab"></script>
-<script src="js/games/meadow-forager.js?v=b5fad4ab"></script>
+<script src="js/config.js?v=ga1"></script>
+<script src="js/data.js?v=ga1"></script>
+<script src="js/auth.js?v=ga1"></script>
+<script src="js/intermission.js?v=ga1"></script>
+<script src="js/games/engine.js?v=ga1"></script>
+<script src="js/games/audio.js?v=ga1"></script>
+<script src="js/games/meadow-forager.js?v=ga1"></script>
 <script src="js/games/emberglyph.js?v=eg1"></script>
-<script src="js/games/grove-guardians.js?v=b5fad4ab"></script>
-<script src="js/games/thornblade.js?v=b5fad4ab"></script>
-<script src="js/games/rootwar.js?v=b5fad4ab"></script>
-<script src="js/games/arcade.js?v=b5fad4ab"></script>
-<script src="js/games/beeline.js?v=b5fad4ab"></script>
-<script src="js/games/wildfire.js?v=b5fad4ab"></script>
-<script src="js/games/overgrowth.js?v=b5fad4ab"></script>
-<script src="js/games/rootbound.js?v=b5fad4ab"></script>
-<script src="js/games/trail-rover.js?v=b5fad4ab"></script>
-<script src="js/games/seed-drop.js?v=b5fad4ab"></script>
-<script src="js/games/blob-haven.js?v=b5fad4ab"></script>
-<script src="js/games/rewild.js?v=b5fad4ab"></script>
+<script src="js/games/grove-guardians.js?v=ga1"></script>
+<script src="js/games/thornblade.js?v=ga1"></script>
+<script src="js/games/rootwar.js?v=ga1"></script>
+<script src="js/games/arcade.js?v=ga1"></script>
+<script src="js/games/beeline.js?v=ga1"></script>
+<script src="js/games/wildfire.js?v=ga1"></script>
+<script src="js/games/overgrowth.js?v=ga1"></script>
+<script src="js/games/rootbound.js?v=ga1"></script>
+<script src="js/games/trail-rover.js?v=ga1"></script>
+<script src="js/games/seed-drop.js?v=ga1"></script>
+<script src="js/games/blob-haven.js?v=ga1"></script>
+<script src="js/games/rewild.js?v=ga1"></script>
 <script src="js/games/dead-acre.js?v=da1"></script>
-<script src="js/app.js?v=b5fad4ab"></script>
+<script src="js/app.js?v=ga1"></script>
 </body>
 </html>
