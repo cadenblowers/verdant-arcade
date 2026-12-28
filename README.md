@@ -16,6 +16,8 @@ tools/                  guides.mjs + pages.mjs hold the text of the guide and in
 js/games/engine.js      tiny game harness and helpers
 js/games/*.js           one file per game (11 so far; Seedling 2048 and Canopy Glide were retired in favour of Seed Drop, Blob Haven (cozy god-sim sandbox), Rewild (idle game) and Trail Rover). Add `howto` (goal, touch, keys, pad) and, for tap-based games, `pad: "cursor"` to get controller support. Set `fill: <short side>` to make a game fill the whole screen at any size (it reads `api.w` / `api.h` every frame), `featured: true` to list it first, and `ownEsc: true` if the game uses Escape itself
 games/meadow-forager/   Meadow Forager, a full game in its own page; it runs in an iframe and reports scores with postMessage
+games/emberglyph/       Emberglyph, the online world. Runs in an iframe like Meadow Forager. sim.js holds the rules, used by both the browser and the server
+worker/                 the Cloudflare Worker: keepalive.js (Supabase cron) and realm.js (Emberglyph's shared world, one Durable Object with its own database)
 supabase/schema.sql     database for going live (run once)
 supabase/functions/     delete-account function (lets players erase their data)
 ```
@@ -28,7 +30,7 @@ Create `js/games/my-game.js`, call `GG.registerGame({...})` (see the top of `eng
 
 ## Guide and info pages
 
-`guides/`, `about/`, `giving/`, `updates/`, `contact/`, `privacy/`, `terms/`, `404.html` and `sitemap.xml` are written by a script, so don't edit them by hand. Edit `tools/guides.mjs` (one guide per game, screenshot in `img/guides/<id>.jpg`) or `tools/pages.mjs` (page text and the update log), then run `node tools/build-pages.mjs` and commit the result. Do this whenever you add a game or change its costs, enemies or controls.
+`guides/`, `about/`, `giving/`, `updates/`, `contact/`, `privacy/`, `terms/`, `404.html` and `sitemap.xml` are written by a script, so don't edit them by hand. Edit `tools/guides.mjs` (one guide per game, screenshot in `img/guides/<id>.jpg`) or `tools/pages.mjs` (page text and the update log), then run `node tools/build-pages.mjs` and commit the result. The script also writes `play/<id>/`, the links the 🔗 button shares: they show the game's own picture when posted, then open the game. Do this whenever you add a game or change its costs, enemies or controls.
 
 ## Running it for $0
 

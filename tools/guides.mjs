@@ -22,6 +22,22 @@ export const GUIDES = {
         { ul: ["Hold the sword button, then let go, for a spin attack that hits all around you and does more damage.", "Cut down bushes and smash pots. Some hide coins or a heart.", "Defeat monsters within about three seconds of each other to build a combo that multiplies your score, up to three times.", "Beating a boss wakes a waystone, so you can start a later run from the level after it with some upgrades already chosen.", "Follow the arrow at the screen edge. It always points to the nearest mushroom.", "Each level offers a bounty, such as clearing it without being hit. The reward grows by 2 coins per level.", "Hunt for Whisperstones. There are 18, and each one adds a page to your journal.", "Each boss you beat also makes the next boss tougher, so learn to dodge as well as hit."] }]
     ]
   },
+  "emberglyph": {
+    best: "exploring and fighting alongside other people", time: "as long as you like, your character is saved",
+    intro: "Emberglyph is an online world where everything you see, from the grass to the bosses, is drawn with letters and symbols. Everyone plays in the same place at the same time, so the person fishing next to you is real.",
+    sections: [
+      ["Where to go, and when", "The village of Lanternrest is safe. Everything outside it gets harder the further you walk, and the jobs Maren gives you lead you through it in order.",
+        { table: [["Place", "What lives there", "Levels"], ["Bell Meadow, south", "Inkblots", "1 to 3"], ["Rosebriar, west", "Bristlewolves", "3 to 5"], ["Hollow Wood, east over the bridge", "Lost Wisps, who attack from a distance", "5 to 7"], ["Cairnfield, north", "Cairn Guards", "7 to 10"], ["The King's Ring, far north", "Old Antler, the first boss", "12"], ["The Drowned Library, under the well", "Moths, quills and tomes, then the Unwriter", "12 to 18"]] },
+        "The library opens once you have helped to beat Old Antler. The highest level is 25."],
+      ["Things that happen to everyone", "Two events bring the whole world together. Everyone who helps is paid in full, so extra people never cost you anything.",
+        { ul: ["<b>The Ink Tide</b> sends three waves of monsters at the village about every 12 minutes. Stop them before they put out the light at the well.", "<b>The Spill</b> is a giant inkblot that rises somewhere in the open about every 15 minutes and stays for 6. A purple dot marks it on your map. It splits into smaller blots twice, and when a red circle appears under it, step out before it lands. Helping to beat it always earns a Rare item or better."] }],
+      ["Your four skills",
+        { table: [["Skill", "Learned at", "What it does"], ["Slash", "Level 1", "Your basic attack. Costs nothing"], ["Ember bolt", "Level 1", "Nearly double damage from up to 11 metres away"], ["Mend", "Level 2", "Heals you and everyone near you by about a third"], ["Cleave", "Level 3", "Hits everything around you at once"]] }],
+      ["When you do not feel like fighting", "Pell lends you a fishing rod, and there are eight kinds of fish to find. Any campfire turns fish into a meal that makes you stronger for a while, and a stew shares its bonus with everyone around the fire. Juno, south of the village, runs a horse race with a gold medal for laps under 28.5 seconds. There is also a long mystery to solve, about a name that someone scratched off the village stone."],
+      ["Tips",
+        { ul: ["Get on your horse for any long walk. It is almost twice as fast, and it costs nothing.", "Pull a fishing line only when the float goes right under. The small dips are nibbles.", "Mend heals other players too, so stand close to your friends when you use it.", "Tap another player to invite them to a party. Up to five people share job progress when they stay close.", "Visit every day. The gift by the well grows for seven days in a row, and every seventh day adds a Rare item.", "Sign in to Verdant Arcade before you start, and your character will follow you to your other devices."] }]
+    ]
+  },
   "blob-haven": {
     best: "watching a tiny world run itself", time: "as long as you like, it saves as you go",
     intro: "Blob Haven is a cosy god game. You look after an island of blobs who have names, jobs, friendships, grudges and good memories. You can guide them carefully, spoil them, or simply watch what they do.",

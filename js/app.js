@@ -70,6 +70,13 @@ GG.ads = GG.ads || { mount() {}, checkBlocked(cb) { cb(true); }, adBreak(stage, 
   /* ---------------- stats ---------------- */
   function stat(k, v, n, cls = "") { return `<div class="stat"><div class="k">${k}</div><div class="v ${cls}">${v}</div>${n ? `<div class="n">${n}</div>` : ""}</div>`; }
 
+  /* ---------------- share ---------------- */
+  async function share(title, text, url) {
+    if (navigator.share) { try { await navigator.share({ title, text, url }); return; } catch (e) { if (e.name === "AbortError") return; } }
+    try { await navigator.clipboard.writeText(url); toast("Link copied. Thanks for sharing!"); } catch (e) { toast(url); }
+  }
+  $("#shareBtn").onclick = () => share(C.siteName, "Free browser games, no download needed", "https://verdantarcade.com/");
+
   /* ---------------- leaderboard: best scores per game ---------------- */
   let lbGame = "meadow-forager", lbAsk = 0;
   const colors = ["#4ade80", "#38bdf8", "#fbbf24", "#a78bfa", "#fb7185", "#2dd4bf"];
@@ -146,10 +153,10 @@ GG.ads = GG.ads || { mount() {}, checkBlocked(cb) { cb(true); }, adBreak(stage, 
   window.addEventListener("gamepadconnected", () => { if (current) toast("🎮 Controller connected"); });
 
   /* ---------------- player ---------------- */
-  let stopGame = null, cancelBreak = null, current = null, sessionStart = 0;
+  let stopGame = null, cancelBreak = null, current = null, sessionStart = 0, lastScore = 0;
   function openGame(id) {
     const g = gameById(id); if (!g) return;
-    current = g;
+    current = g; lastScore = 0;
     $("#pTitle").textContent = g.title; $("#pScore").textContent = "0";
     $("#player").classList.add("open"); document.body.style.overflow = "hidden";
     GG.ads.mount($("#player"));
@@ -162,7 +169,7 @@ GG.ads = GG.ads || { mount() {}, checkBlocked(cb) { cb(true); }, adBreak(stage, 
       stopGame = GG.launch(g, cv, {
         tag: D.me.name !== "Guest" ? D.me.name : "",
         pad: () => toast("🎮 Controller connected"),
-        score: n => { $("#pScore").textContent = n; },
+        score: n => { $("#pScore").textContent = n; lastScore = n; },
         over: n => {
           const secs = (performance.now() - sessionStart) / 1000; sessionStart = performance.now();
           const r = D.recordPlay(g.id, n, secs); setTimeout(() => D.saveGames(), 300);
@@ -179,13 +186,17 @@ GG.ads = GG.ads || { mount() {}, checkBlocked(cb) { cb(true); }, adBreak(stage, 
     if (stopGame) {
       stopGame(); stopGame = null;
       const secs = (performance.now() - sessionStart) / 1000;
-      if (current && secs > 5) { const r = D.recordPlay(current.id, null, secs); if (r.levelUp) levelUp(r.levelUp); }
+      if (current && secs > 5) { const r = D.recordPlay(current.id, current.endless ? lastScore : null, secs); if (r.levelUp) levelUp(r.levelUp); }
     }
     $("#player").classList.remove("open"); document.body.style.overflow = "";
     setTimeout(() => D.saveGames(), 50);
     current = null;
   }
-  $("#closePlayer").onclick = () => { closeGame(); history.back(); };
+  // Someone who came straight to a game from a link has no page of ours behind them, so closing shows the home page.
+  let direct = location.hash.startsWith("#play-");
+  $("#closePlayer").onclick = () => { closeGame(); if (direct) { direct = false; location.hash = "home"; } else history.back(); };
+  /* share: /play/<id>/ has the game's own picture for link previews, then opens the game */
+  $("#gameShareBtn").onclick = () => current && share(current.title, `Play ${current.title} with me, free in your browser`, `https://verdantarcade.com/play/${current.id}/`);
   document.addEventListener("click", e => {
     if (e.target.closest("a.guide-link")) return;
     const p = e.target.closest("[data-play]"); if (p) { e.preventDefault(); openGame(p.dataset.play); }
