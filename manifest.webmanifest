@@ -1,7 +1,7 @@
 {
   "name": "Verdant Arcade",
   "short_name": "Verdant",
-  "description": "Free games that fund nature. 90% of ad revenue goes to vetted environmental charities.",
+  "description": "Original browser games, free to play on your phone or computer.",
   "id": "/",
   "start_url": "/?source=app",
   "scope": "/",
