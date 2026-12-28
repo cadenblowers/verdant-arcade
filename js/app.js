@@ -70,6 +70,13 @@ GG.ads = GG.ads || { mount() {}, checkBlocked(cb) { cb(true); }, adBreak(stage, 
   /* ---------------- stats ---------------- */
   function stat(k, v, n, cls = "") { return `<div class="stat"><div class="k">${k}</div><div class="v ${cls}">${v}</div>${n ? `<div class="n">${n}</div>` : ""}</div>`; }
 
+  /* ---------------- share ---------------- */
+  async function share(title, text, url) {
+    if (navigator.share) { try { await navigator.share({ title, text, url }); return; } catch (e) { if (e.name === "AbortError") return; } }
+    try { await navigator.clipboard.writeText(url); toast("Link copied. Thanks for sharing!"); } catch (e) { toast(url); }
+  }
+  $("#shareBtn").onclick = () => share(C.siteName, "Free browser games, no download needed", "https://verdantarcade.com/");
+
   /* ---------------- leaderboard: best scores per game ---------------- */
   let lbGame = "meadow-forager", lbAsk = 0;
   const colors = ["#4ade80", "#38bdf8", "#fbbf24", "#a78bfa", "#fb7185", "#2dd4bf"];
@@ -189,12 +196,7 @@ GG.ads = GG.ads || { mount() {}, checkBlocked(cb) { cb(true); }, adBreak(stage, 
   let direct = location.hash.startsWith("#play-");
   $("#closePlayer").onclick = () => { closeGame(); if (direct) { direct = false; location.hash = "home"; } else history.back(); };
   /* share: /play/<id>/ has the game's own picture for link previews, then opens the game */
-  $("#shareBtn").onclick = async () => {
-    if (!current) return;
-    const url = `${location.origin}/play/${current.id}/`;
-    if (navigator.share && isTouch()) { try { await navigator.share({ title: current.title, text: `Play ${current.title} with me, free in your browser`, url }); return; } catch (e) { if (e.name === "AbortError") return; } }
-    try { await navigator.clipboard.writeText(url); toast("Link copied. Paste it to a friend."); } catch (e) { toast(url); }
-  };
+  $("#gameShareBtn").onclick = () => current && share(current.title, `Play ${current.title} with me, free in your browser`, `https://verdantarcade.com/play/${current.id}/`);
   document.addEventListener("click", e => {
     if (e.target.closest("a.guide-link")) return;
     const p = e.target.closest("[data-play]"); if (p) { e.preventDefault(); openGame(p.dataset.play); }

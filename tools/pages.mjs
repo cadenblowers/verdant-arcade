@@ -20,7 +20,7 @@ export const PAGES = [
 ${sections([
   ["What we care about", { ul: ["<b>Games with some depth.</b> We would rather keep improving one game than add ten thin ones. Most have upgrades, bosses, levels or a story to work through.", "<b>Playing your way.</b> Every game supports touch, keyboard and controller, and has a how-to-play screen.", "<b>No tricks.</b> There are no loot boxes, no paid advantages and no fake download buttons."] }],
   ["Do I need an account?", "No. You can play everything as a guest, and your progress stays in your browser. A free account is for players aged 13 and over. It saves your progress across devices and puts your best scores on the leaderboards."],
-  ["How the site is paid for", "The site is meant to be supported by advertising. We have promised to give 90% of the advertising revenue we receive to environmental charities, and use 10% for running costs. The <a href=\"/giving/\">giving page</a> explains how that works and where things stand."],
+  ["How the site is paid for", "The site is free to play. We plan to pay for it with advertising, but no ads are running yet. We have promised to give 90% of the advertising revenue we receive to environmental charities, and use 10% for running costs. The <a href=\"/giving/\">giving page</a> explains how that works and where things stand."],
   ["Always changing", "Games are updated often. The <a href=\"/updates/\">updates page</a> lists what is new, and the <a href=\"/guides/\">guides</a> explain each game in detail. If you find a bug or have an idea, <a href=\"/contact/\">tell us</a>."]
 ])}</article>`
   },
