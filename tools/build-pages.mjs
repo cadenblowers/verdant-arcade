@@ -4,6 +4,7 @@
 // the update log, and commit what it writes:  node tools/build-pages.mjs
 import fs from "node:fs";
 import path from "node:path";
+import crypto from "node:crypto";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 import { GUIDES, ORDER } from "./guides.mjs";
@@ -45,6 +46,16 @@ const FOOT = `<footer>
   </div>
 </footer>`;
 
+// When each page last really changed, for the sitemap. A stylesheet version bump doesn't count.
+const datesFile = path.join(root, "tools/page-dates.json");
+const oldDates = fs.existsSync(datesFile) ? JSON.parse(fs.readFileSync(datesFile, "utf8")) : {};
+const dates = {}, now = new Date().toISOString().slice(0, 19) + "Z";
+function stamp(url, html) {
+  const hash = crypto.createHash("sha256").update(html.replace(/\?v=[\w-]+/g, "")).digest("hex").slice(0, 16);
+  dates[url] = oldDates[url]?.hash === hash ? oldDates[url] : { hash, changed: now };
+}
+const ld = data => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>\n`;
+
 function page({ url, title, desc, body, head = "", noindex }) {
   const nav = [["/#games", "Games"], ["/guides/", "Guides"], ["/#leaderboard", "Leaderboard"], ["/updates/", "Updates"], ["/giving/", "Giving"], ["/about/", "About"]];
   const html = `<!DOCTYPE html>
@@ -54,7 +65,8 @@ function page({ url, title, desc, body, head = "", noindex }) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
-${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${SITE}${url}">`}
+${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${SITE}${url}">\n<meta property="og:url" content="${SITE}${url}">`}
+<meta property="og:type" content="website">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:site_name" content="Verdant Arcade">
@@ -83,6 +95,7 @@ ${FOOT}
   const out = path.join(root, url === "/404.html" ? "404.html" : url.slice(1) + "index.html");
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, html);
+  if (!noindex) stamp(url, html);
 }
 
 /* ---------- guides ---------- */
@@ -95,16 +108,17 @@ for (const id of live) {
   const more = live.filter(x => x !== id && games[x].category === g.category).concat(live.filter(x => x !== id && games[x].category !== g.category)).slice(0, 3);
   const controls = [["Touch", h.touch], ["Keyboard and mouse", h.keys], ["Controller", h.pad]].filter(r => r[1]);
   page({
-    url: `/guides/${id}/`, title: `${g.title} guide: how to play and tips | Verdant Arcade`,
-    desc: `${g.desc} Controls, strategy and tips.`,
-    head: ADS + `<meta property="og:image" content="${SITE}${img(id)}">\n<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "VideoGame", name: g.title, description: g.desc, genre: g.category, url: `${SITE}/guides/${id}/`, image: SITE + img(id), gamePlatform: "Web browser", isAccessibleForFree: true })}</script>\n`,
+    url: `/guides/${id}/`, title: `${g.title}: ${G.search[0]} | Verdant Arcade`,
+    desc: G.search[1],
+    head: ADS + `<meta property="og:image" content="${SITE}${img(id)}">\n` + ld({ "@context": "https://schema.org", "@type": "VideoGame", name: g.title, description: g.desc, genre: g.category, url: `${SITE}/guides/${id}/`, image: SITE + img(id), gamePlatform: "Web browser", isAccessibleForFree: true, publisher: { "@type": "Organization", name: "Verdant Arcade", url: SITE + "/" } })
+      + ld({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [["Home", "/"], ["Guides", "/guides/"], [g.title, `/guides/${id}/`]].map(([name, u], i) => ({ "@type": "ListItem", position: i + 1, name, item: SITE + u })) }),
     body: `<article class="article guide">
 <p class="crumbs"><a href="/">Home</a> / <a href="/guides/">Guides</a> / ${esc(g.title)}</p>
 <h1>${esc(g.title)}</h1>
 <p class="lead">${G.intro}</p>
 <div class="guide-cta"><a class="btn btn-primary" href="/#play-${id}">▶ Play ${esc(g.title)}</a></div>
 <img class="guide-shot" src="${img(id)}" alt="${esc(g.title)} being played" width="1100" height="680">
-<dl class="facts"><div><dt>Type</dt><dd>${esc(g.category)}</dd></div><div><dt>Best for</dt><dd>${G.best}</dd></div><div><dt>Play time</dt><dd>${G.time}</dd></div><div><dt>Works on</dt><dd>Phone, tablet and computer</dd></div></dl>
+<dl class="facts"><div><dt>Type</dt><dd>${esc(g.category)}</dd></div><div><dt>Best for</dt><dd>${G.best}</dd></div><div><dt>Play time</dt><dd>${G.time}</dd></div><div><dt>Works on</dt><dd>Phone, tablet and computer</dd></div><div><dt>Price</dt><dd>Free, no download or account needed</dd></div></dl>
 <h2>The goal</h2>
 <p>${esc(h.goal)}</p>
 ${sections(G.sections)}
@@ -144,7 +158,7 @@ for (const id of live) {
 }
 
 page({
-  url: "/guides/", title: "Game guides and tips | Verdant Arcade", head: ADS,
+  url: "/guides/", title: `All ${live.length} free browser games, with guides | Verdant Arcade`, head: ADS,
   desc: `How to play all ${live.length} games on Verdant Arcade, with controls, strategy and tips for each one.`,
   body: `<section><h1 class="page-h1">Game guides</h1>
 <p class="lead2">Every game on Verdant Arcade has its own guide, with the controls, how scoring and upgrades work, and tips for getting further. Not sure where to start? Use the table to find one that suits your mood.</p>
@@ -165,9 +179,12 @@ page({
 const list = `<!-- guides:start (written by tools/build-pages.mjs) -->
       <ul class="guide-list">${live.map(id => `<li><a href="/guides/${id}/"><b>${esc(games[id].title)}</b><span>${esc(games[id].desc)}</span></a></li>`).join("")}</ul>
       <!-- guides:end -->`;
-fs.writeFileSync(path.join(root, "index.html"), liveSrc.replace(/<!-- guides:start[\s\S]*?<!-- guides:end -->/, () => list));
+const home = liveSrc.replace(/<!-- guides:start[\s\S]*?<!-- guides:end -->/, () => list);
+fs.writeFileSync(path.join(root, "index.html"), home);
+stamp("/", home);
 
 /* ---------- sitemap ---------- */
 const urls = ["/", "/guides/", ...live.map(id => `/guides/${id}/`), "/updates/", ...PAGES.filter(p => !p.noindex).map(p => p.url)];
-fs.writeFileSync(path.join(root, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `  <url><loc>${SITE}${u}</loc></url>`).join("\n")}\n</urlset>\n`);
+fs.writeFileSync(path.join(root, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `  <url><loc>${SITE}${u}</loc><lastmod>${dates[u].changed}</lastmod></url>`).join("\n")}\n</urlset>\n`);
+fs.writeFileSync(datesFile, JSON.stringify(dates, null, 1) + "\n");
 console.log(`Wrote ${urls.length} addresses for ${live.length} games.`);

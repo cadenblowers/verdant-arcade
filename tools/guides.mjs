@@ -1,10 +1,13 @@
 // The written guides, one per game. Every number here comes from the game's own
 // code, so when you rebalance a game, update its guide too, then run:
 //   node tools/build-pages.mjs
+// search: what the game is in a few words (page title) and a summary of at most
+// 160 characters. Search engines show both, so keep them true and plain.
 // Section shape: [heading, block, block, ...] where a block is a paragraph
 // string, { ul: [...] } or { table: [header row, ...rows] }.
 export const GUIDES = {
   "meadow-forager": {
+    search: ["free pixel-art adventure game", "Forage mushrooms, fight monsters and beat five bosses in a pixel-art adventure. Play free in your browser, with a guide to blessings and bosses."],
     best: "exploring, sword fights and unlocking things between runs", time: "10 to 30 minutes a run",
     intro: "Meadow Forager is a pixel-art adventure about carrying light into dark places. You are the last apprentice of the Mycel Circle, and every level hides a chest that stays locked until you have picked every glowing mushroom on the map. Your run is saved at the start of each level, so you can close the game and carry on later.",
     sections: [
@@ -23,6 +26,7 @@ export const GUIDES = {
     ]
   },
   "emberglyph": {
+    search: ["free online RPG made of text", "A free multiplayer RPG drawn entirely in glowing text. Explore, fish and fight bosses with other players in your browser, with a guide and tips."],
     best: "exploring and fighting alongside other people", time: "as long as you like, your character is saved",
     intro: "Emberglyph is an online world where everything you see, from the grass to the bosses, is drawn with letters and symbols. Everyone plays in the same place at the same time, so the person fishing next to you is real.",
     sections: [
@@ -39,6 +43,7 @@ export const GUIDES = {
     ]
   },
   "blob-haven": {
+    search: ["free god game in your browser", "Watch over an island of blobs with names, jobs, friends and grudges. A free god game for phone or computer, with a guide to helping them thrive."],
     best: "watching a tiny world run itself", time: "as long as you like, it saves as you go",
     intro: "Blob Haven is a cosy god game. You look after an island of blobs who have names, jobs, friendships, grudges and good memories. You can guide them carefully, spoil them, or simply watch what they do.",
     sections: [
@@ -52,6 +57,7 @@ export const GUIDES = {
     ]
   },
   "rewild": {
+    search: ["free idle game about nature", "Bring a dead valley back to life, from moss to wolves, in a calm idle game that keeps growing while you're away. Free in your browser, guide included."],
     best: "a calm game to check in on", time: "a few minutes at a time",
     intro: "Rewild is an idle game about bringing a dead valley back to life. You tap bare ground to grow Life, spend it on moss, flowers and bees, and slowly work your way up to rivers, wolves and an old-growth forest.",
     sections: [
@@ -64,6 +70,7 @@ export const GUIDES = {
     ]
   },
   "trail-rover": {
+    search: ["free physics driving game", "Drive 30 steep trails without running out of fuel or flipping over. A free physics driving game for phone or computer, with upgrade tips."],
     best: "physics driving with a real challenge", time: "under a minute a level",
     intro: "Trail Rover is a side-on driving game across 30 trails. The hills are steep, the fuel is limited and landing on your roof ends the attempt, so it rewards a light touch on the pedals.",
     sections: [
@@ -76,6 +83,7 @@ export const GUIDES = {
     ]
   },
   "overgrowth": {
+    search: ["free survival roguelite game", "Survive 12 minutes of smog hordes with weapons that fire themselves. A free roguelite in your browser, with a guide to upgrades and bosses."],
     best: "building a powerful character run after run", time: "up to 12 minutes a run",
     intro: "Overgrowth is a survival game where your weapons fire by themselves and all you control is where you stand. Smog creatures pour in from every side, and you have 12 minutes and three bosses to get through.",
     sections: [
@@ -88,6 +96,7 @@ export const GUIDES = {
     ]
   },
   "dead-acre": {
+    search: ["free top-down zombie shooter", "Hold a farm through 15 waves of zombies until sunrise. A free top-down shooter for phone or computer, with a guide to guns, husks and bosses."],
     best: "tense twin-stick shooting with a new build every run", time: "20 to 30 minutes a night, saved after every wave",
     intro: "Dead Acre is a top-down shooter set on a farm at night. Husks come in waves from dusk until sunrise. Between waves you pick a free trick card, spend scrap on guns, and decide how you will survive the next one.",
     sections: [
@@ -108,6 +117,7 @@ export const GUIDES = {
     ]
   },
   "grove-guardians": {
+    search: ["free tower defense game", "Defend your grove across eight stages with four tower families, a hero and spells. Free tower defense in your browser, with a strategy guide."],
     best: "planning a defense and tuning it", time: "5 to 10 minutes a stage",
     intro: "Grove Guardians is a tower defense game across eight stages. Smog creatures follow the road to your grove, and you hold them back with four families of towers, a hero you move yourself and two spells.",
     sections: [
@@ -120,6 +130,7 @@ export const GUIDES = {
     ]
   },
   "rootbound": {
+    search: ["free roguelike deckbuilder", "Climb a branching map, build a small, sharp deck and beat both bosses. A free roguelike card game in your browser, with a strategy guide."],
     best: "card players who like hard choices", time: "20 to 40 minutes a run, saved as you go",
     intro: "Rootbound is a deck-building game played one battle at a time. You climb a branching map, add a card after each win, and try to shape a small deck that can beat the boss at the top of both acts.",
     sections: [
@@ -131,6 +142,7 @@ export const GUIDES = {
     ]
   },
   "rootwar": {
+    search: ["free real-time strategy game", "Harvest sap, raise a forest army and shut down the Smog Works. A quick, free real-time strategy game in your browser, with a guide to winning."],
     best: "a quick strategy battle", time: "5 to 10 minutes a battle",
     intro: "Rootwar is a small real-time strategy game on a single screen. Your Great Tree stands on the left, the Smog Works on the right, and three pools of golden sap lie between them.",
     sections: [
@@ -143,6 +155,7 @@ export const GUIDES = {
     ]
   },
   "thornblade": {
+    search: ["free hack-and-slash game", "Slash, dash and chain combos through endless waves, then face the Rot Titan. A free hack-and-slash game in your browser, with a guide and tips."],
     best: "fast fights and quick reactions", time: "3 to 10 minutes a run",
     intro: "Thornblade is an arena fighter with one blade, one dash and no end to the waves. It is simple to learn, and staying alive comes down to timing.",
     sections: [
@@ -154,6 +167,7 @@ export const GUIDES = {
     ]
   },
   "wildfire-watch": {
+    search: ["free firefighting game", "Put out forest fires before they spread, with eight drops of water and a shifting wind. A quick, free strategy game in your browser, with tips."],
     best: "quick thinking under pressure", time: "2 to 5 minutes",
     intro: "Wildfire Watch gives you 42 trees, eight drops of water and a wind that will not sit still. Put fires out early and the forest holds. Fall behind and it spreads.",
     sections: [
@@ -165,6 +179,7 @@ export const GUIDES = {
     ]
   },
   "reef-rescue": {
+    search: ["free ocean cleanup game", "Steer a small submarine, catch sinking litter and let the wildlife swim past. A free arcade game for phone or computer, with a guide and tips."],
     best: "a relaxed arcade break", time: "2 to 6 minutes a dive",
     intro: "In Reef Rescue you slide a small submarine along the sea floor, catching litter before it settles on the coral and letting the wildlife swim past.",
     sections: [
@@ -176,6 +191,7 @@ export const GUIDES = {
     ]
   },
   "bee-line": {
+    search: ["free snake-style bee game", "Grow a swarm, gather pollen and get it home to the hive before you crash. A free snake-style game in your browser, with a guide and tips."],
     best: "quick games with a gamble in them", time: "2 to 5 minutes",
     intro: "Bee Line takes the classic snake idea and adds a choice. Pollen is worth nothing until you bring it home to the hive, and the longer you wait, the more it is worth.",
     sections: [
@@ -187,6 +203,7 @@ export const GUIDES = {
     ]
   },
   "seed-drop": {
+    search: ["free merge puzzle game", "Drop seeds, match them and grow from a sprout to a whole planet. A free merge puzzle with real physics for phone or computer, with tips."],
     best: "a gentle puzzle that is hard to put down", time: "5 to 10 minutes",
     intro: "Seed Drop is a merging puzzle with real physics. Drop two matching things together and they become the next one up, from a tiny sprout to a whole planet.",
     sections: [

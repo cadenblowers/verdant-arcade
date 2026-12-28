@@ -30,7 +30,11 @@ Create `js/games/my-game.js`, call `GG.registerGame({...})` (see the top of `eng
 
 ## Guide and info pages
 
-`guides/`, `about/`, `giving/`, `updates/`, `contact/`, `privacy/`, `terms/`, `404.html` and `sitemap.xml` are written by a script, so don't edit them by hand. Edit `tools/guides.mjs` (one guide per game, screenshot in `img/guides/<id>.jpg`) or `tools/pages.mjs` (page text and the update log), then run `node tools/build-pages.mjs` and commit the result. The script also writes `play/<id>/`, the links the 🔗 button shares: they show the game's own picture when posted, then open the game. Do this whenever you add a game or change its costs, enemies or controls.
+`guides/`, `about/`, `giving/`, `updates/`, `contact/`, `privacy/`, `terms/`, `404.html` and `sitemap.xml` are written by a script, so don't edit them by hand. Edit `tools/guides.mjs` (one guide per game, screenshot in `img/guides/<id>.jpg`) or `tools/pages.mjs` (page text and the update log), then run `node tools/build-pages.mjs` and commit the result. The script also writes `play/<id>/`, the links the 🔗 button shares: they show the game's own picture when posted, then open the game. Each guide's `search` line is the title and summary search engines show. `tools/page-dates.json` remembers when each page last changed. Do this whenever you add a game or change its costs, enemies or controls.
+
+## Search engines
+
+`robots.txt` lets every search engine in and points to `sitemap.xml`. When a push to main changes the sitemap, `.github/workflows/indexnow.yml` tells Bing, Yandex, Naver, Seznam, Yep and Amazon which pages changed, through [IndexNow](https://www.indexnow.org). The key is public by design: it is the name and content of the `.txt` file in the root, so don't delete that file. Google doesn't use IndexNow, it reads the sitemap through Search Console. Keep the `google-site-verification` tag in `index.html`.
 
 ## Running it for $0
 
