@@ -331,4 +331,3 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--leaf);outline-offse
 .grow>div{flex:1 1 320px}
 .grow h2{font-size:22px}
 .grow p{margin:6px 0 0;color:var(--muted);line-height:1.55;max-width:640px}
-#growing{scroll-margin-top:110px}
