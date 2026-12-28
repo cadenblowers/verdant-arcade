@@ -1,0 +1,21 @@
+# Tells search engines that use IndexNow (Bing, Yandex, Naver, Seznam, Yep, Amazon)
+# which pages changed. Running it by hand sends every page.
+name: Tell search engines
+on:
+  push:
+    branches: [main]
+    paths: [sitemap.xml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  indexnow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - env:
+          BEFORE: ${{ github.event.before }}
+        run: node tools/indexnow.mjs
