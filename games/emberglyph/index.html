@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Emberglyph: a free online world made of text | Verdant Arcade</title>
+<meta name="description" content="A free online role-playing game drawn entirely from glowing text. Explore, fight, fish, race and solve a mystery with other players, right in your browser.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07080f">
+<!-- Where the shared world lives. "solo" runs the world inside this page instead. -->
+<meta name="realm" content="/realm">
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="world"></canvas>
+<canvas id="over"></canvas>
+
+<main id="title">
+  <h1>Emberglyph</h1>
+  <p id="tag">A small world made of text</p>
+  <form id="start">
+    <label for="name">Your name</label>
+    <input id="name" maxlength="14" autocomplete="off" spellcheck="false" placeholder="2 to 14 letters">
+    <fieldset><legend>Cloak</legend><div id="cloaks"></div></fieldset>
+    <p id="err" role="alert"></p>
+    <button id="play">Enter the world</button>
+    <button id="code" type="button" hidden>I have a character on another device</button>
+    <button id="solo" type="button" hidden>Play alone instead</button>
+    <p id="kind">Other players can see your name. Don't use your real one.</p>
+  </form>
+</main>
+
+<div id="game" hidden>
+  <section id="me" aria-label="Your character">
+    <div><b id="myname"></b> <span id="lvl"></span></div>
+    <div class="bar hp"><i id="hp"></i><span id="hpt"></span></div>
+    <div class="bar mp"><i id="mp"></i><span id="mpt"></span></div>
+    <div class="bar xp"><i id="xp"></i></div>
+    <div id="purse"></div>
+    <div id="now"></div>
+    <div id="party"></div>
+  </section>
+  <nav id="top"><button id="bbag">Bag</button><button id="bmap">Map</button><button id="bmenu">Menu</button></nav>
+  <div id="goals"><button id="quest"></button><button id="tale" hidden></button></div>
+  <div id="tide" hidden><b></b><div class="bar"><i></i></div></div>
+  <div id="ask" hidden><span></span><button id="yes">Join</button><button id="no">No</button></div>
+  <div id="place"><b></b><span></span></div>
+  <div id="toast" role="status"></div>
+  <section id="chat"><div id="log" aria-live="polite"></div>
+    <form id="say"><input id="msg" maxlength="120" autocomplete="off" placeholder="Say something" aria-label="Chat message"></form></section>
+  <div id="stick"><i></i></div>
+  <button id="talk" hidden></button>
+  <div id="skills"></div>
+  <div id="dead" hidden><b>You fell</b><span id="wakeat"></span></div>
+</div>
+<dialog id="panel"></dialog>
+<script type="module" src="main.js"></script>
+</body>
+</html>
