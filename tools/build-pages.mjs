@@ -43,7 +43,7 @@ const sections = list => list.map(([h, ...bs]) => `<h2>${h}</h2>\n${bs.map(block
 
 const FOOT = `<footer>
   <div class="wrap">
-    <div><img class="foot-mark" src="/icons/logo-96.png" alt="" width="18" height="18"> Verdant Arcade · Free browser games</div>
+    <div><img class="foot-mark" src="/icons/logo-96.png?v=3" alt="" width="18" height="18"> Verdant Arcade · Free browser games</div>
     <nav class="foot-nav" aria-label="Site"><a href="/guides/">Guides</a><a href="/updates/">Updates</a><a href="/about/">About</a><a href="/giving/">Giving</a><a href="/contact/">Contact</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></nav>
   </div>
 </footer>`;
@@ -74,8 +74,8 @@ ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" hr
 <meta property="og:site_name" content="Verdant Arcade">
 <meta name="theme-color" content="#0b0f0d">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/favicon.ico?v=2" sizes="16x16 32x32 48x48">
-<link rel="icon" href="/icons/icon-192.png?v=2" sizes="192x192" type="image/png">
+<link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48">
+<link rel="icon" href="/icons/icon-192.png?v=3" sizes="192x192" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/styles.css?v=${cssV}">
@@ -84,7 +84,7 @@ ${head.includes("og:image") ? "" : `<meta property="og:image" content="${SITE}/i
 <body>
 <header class="topbar">
   <div class="wrap">
-    <a class="logo" href="/"><img class="logo-mark" src="/icons/logo-96.png" alt="" width="36" height="36"><span>Verdant<span style="color:var(--leaf)">Arcade</span></span></a>
+    <a class="logo" href="/"><img class="logo-mark" src="/icons/logo-96.png?v=3" alt="" width="36" height="36"><span>Verdant<span style="color:var(--leaf)">Arcade</span></span></a>
     <nav class="nav" aria-label="Main">${nav.map(([h, t]) => `<a href="${h}"${h === url || (h !== "/" && !h.includes("#") && url.startsWith(h)) ? ' class="active"' : ""}>${t}</a>`).join("")}</nav>
   </div>
 </header>
@@ -152,8 +152,8 @@ for (const id of live) {
 <meta property="og:site_name" content="Verdant Arcade">
 <meta property="og:image" content="${SITE}${img(id)}">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="/favicon.ico?v=2" sizes="16x16 32x32 48x48">
-<link rel="icon" href="/icons/icon-192.png?v=2" sizes="192x192" type="image/png">
+<link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48">
+<link rel="icon" href="/icons/icon-192.png?v=3" sizes="192x192" type="image/png">
 <script>location.replace("/#play-${id}");</script>
 </head>
 <body style="background:#0b0f0d;color:#e8f5ec;font:16px system-ui;padding:24px"><a style="color:#4ade80" href="/#play-${id}">Play ${esc(g.title)}</a></body>
