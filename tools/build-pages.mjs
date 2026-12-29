@@ -59,7 +59,7 @@ function stamp(url, html) {
 const ld = data => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>\n`;
 
 function page({ url, title, desc, body, head = "", noindex }) {
-  const nav = [["/#games", "Games"], ["/guides/", "Guides"], ["/#leaderboard", "Leaderboard"], ["/updates/", "Updates"], ["/giving/", "Giving"], ["/about/", "About"]];
+  const nav = [["/#games", "Games"], ["/#daily", "Daily"], ["/guides/", "Guides"], ["/#leaderboard", "Leaderboard"], ["/updates/", "Updates"], ["/giving/", "Giving"], ["/about/", "About"]];
   const html = `<!DOCTYPE html>
 <html lang="en">
 <head>

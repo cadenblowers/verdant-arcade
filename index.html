@@ -27,7 +27,7 @@
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7594758539279977" crossorigin="anonymous"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=gr3">
+<link rel="stylesheet" href="css/styles.css?v=dc1">
 <link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48">
 <link rel="icon" href="/icons/icon-192.png?v=3" sizes="192x192" type="image/png">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://verdantarcade.com/#website","url":"https://verdantarcade.com/","name":"Verdant Arcade","description":"Original browser games, free on phone or computer.","inLanguage":"en","publisher":{"@id":"https://verdantarcade.com/#org"}},{"@type":"Organization","@id":"https://verdantarcade.com/#org","name":"Verdant Arcade","url":"https://verdantarcade.com/","logo":"https://verdantarcade.com/icons/icon-512.png"}]}</script>
@@ -39,6 +39,7 @@
     <a class="logo" href="#home"><img class="logo-mark" src="/icons/logo-96.png?v=3" alt="" width="36" height="36"><span>Verdant<span style="color:var(--leaf)">Arcade</span></span></a>
     <nav class="nav" id="nav">
       <a href="#games">Games</a>
+      <a href="#daily">Daily</a>
       <a href="/guides/">Guides</a>
       <a href="#leaderboard">Leaderboard</a>
       <a href="/updates/">Updates</a>
@@ -72,6 +73,13 @@
       </div>
     </section>
 
+    <section style="padding-bottom:0"><div class="panel daily" id="homeDaily"></div></section>
+
+    <section id="keepRow" hidden>
+      <div class="section-head"><div><h2>Keep playing</h2><div class="sub">Pick up where you left off</div></div></div>
+      <div class="grid" id="keepGrid"></div>
+    </section>
+
     <div class="ad-leader" data-ad="leaderboard"></div>
 
     <section>
@@ -90,7 +98,7 @@
       <div class="three">
         <div class="panel"><h3 style="font-size:18px">Play your way</h3><p class="note">Every game works with touch, a keyboard or a controller, and fills the whole screen when you want it to. On Android and computers you can also install the site as an app.</p></div>
         <div class="panel"><h3 style="font-size:18px">Keep your progress</h3><p class="note">Upgrades, unlocks and best scores are saved in your browser. A <a href="#profile">free account</a> keeps them with you on other devices and puts your scores on the <a href="#leaderboard">leaderboards</a>.</p></div>
-        <div class="panel"><h3 style="font-size:18px">Updated often</h3><p class="note">We keep improving the games after they come out. See <a href="/updates/">what's new</a>, or <a href="/contact/">send us an idea</a>.</p></div>
+        <div class="panel"><h3 style="font-size:18px">Updated often</h3><p class="note">We keep improving the games after they come out. See <a href="/updates/">what's new</a>, or <a href="/contact/">send us a message</a>.</p></div>
       </div>
     </section>
 
@@ -114,6 +122,26 @@
         <div class="chips" id="cats"></div>
       </div>
       <div class="grid" id="libGrid"></div>
+    </section>
+  </div>
+
+  <!-- DAILY CHALLENGE -->
+  <div class="view" id="view-daily">
+    <section>
+      <div class="section-head"><div><h2>Daily challenge</h2><div class="sub">One challenge a day, the same for everyone. Try as often as you like, your best score counts.</div></div></div>
+      <div class="panel daily" id="dailyCard"></div>
+      <div class="two" style="margin-top:16px">
+        <div class="panel"><h3 style="font-size:18px">Today's scores</h3><p class="note" id="dailyMine" style="margin:8px 0 4px"></p><table id="dailyNow"><tbody></tbody></table></div>
+        <div class="panel"><h3 style="font-size:18px">Yesterday</h3><p class="note" id="dailyWas" style="margin:8px 0 4px"></p><table id="dailyOld"><tbody></tbody></table></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- MESSAGES (only the site owner's account gets anything here) -->
+  <div class="view" id="view-inbox">
+    <section>
+      <div class="section-head"><div><h2>Messages</h2><div class="sub" id="inboxSub"></div></div></div>
+      <div id="inboxList"></div>
     </section>
   </div>
 
@@ -206,6 +234,17 @@
 </div>
 
 
+<!-- After a game: what to play next -->
+<div class="modal" id="nextModal" role="dialog" aria-modal="true" aria-labelledby="nextTitle">
+  <div class="modal-card next-card">
+    <button class="modal-x" id="nextClose" aria-label="Close">✕</button>
+    <h3 id="nextTitle" style="font-size:22px;padding-right:40px"></h3>
+    <p class="note" id="nextSub" style="margin:4px 0 14px"></p>
+    <div class="next-list" id="nextList"></div>
+    <a class="next-msg" id="nextMsg" href="/contact/"></a>
+  </div>
+</div>
+
 <!-- How to play -->
 <div class="modal" id="howModal" role="dialog" aria-modal="true" aria-labelledby="howTitle">
   <div class="modal-card">
@@ -231,26 +270,27 @@
 <div class="toast" id="toast"></div>
 
 <script src="js/config.js?v=ga1"></script>
-<script src="js/data.js?v=ga1"></script>
-<script src="js/auth.js?v=ga1"></script>
+<script src="js/data.js?v=dc1"></script>
+<script src="js/auth.js?v=dc1"></script>
 <script src="js/intermission.js?v=ga1"></script>
-<script src="js/games/engine.js?v=ga1"></script>
+<script src="js/games/engine.js?v=dc1"></script>
 <script src="js/games/audio.js?v=ga1"></script>
 <script src="js/games/meadow-forager.js?v=mf3"></script>
 <script src="js/games/emberglyph.js?v=eg1"></script>
 <script src="js/games/grove-guardians.js?v=ga1"></script>
-<script src="js/games/thornblade.js?v=ga1"></script>
+<script src="js/games/thornblade.js?v=dc1"></script>
 <script src="js/games/rootwar.js?v=ga1"></script>
 <script src="js/games/arcade.js?v=ga1"></script>
-<script src="js/games/beeline.js?v=ga1"></script>
-<script src="js/games/wildfire.js?v=ga1"></script>
+<script src="js/games/beeline.js?v=dc1"></script>
+<script src="js/games/wildfire.js?v=dc1"></script>
 <script src="js/games/overgrowth.js?v=ga1"></script>
 <script src="js/games/rootbound.js?v=ga1"></script>
 <script src="js/games/trail-rover.js?v=ga1"></script>
-<script src="js/games/seed-drop.js?v=ga1"></script>
+<script src="js/games/seed-drop.js?v=dc1"></script>
 <script src="js/games/blob-haven.js?v=ga1"></script>
 <script src="js/games/rewild.js?v=ga1"></script>
 <script src="js/games/dead-acre.js?v=da2"></script>
-<script src="js/app.js?v=sh2"></script>
+<script src="js/daily.js?v=dc1"></script>
+<script src="js/app.js?v=dc1"></script>
 </body>
 </html>

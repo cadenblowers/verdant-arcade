@@ -332,3 +332,36 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--leaf);outline-offse
 .grow>div{flex:1 1 320px}
 .grow h2{font-size:22px}
 .grow p{margin:6px 0 0;color:var(--muted);line-height:1.55;max-width:640px}
+
+/* ---------- daily challenge, play next, messages ---------- */
+.daily{display:flex;gap:20px;align-items:center;border-color:rgba(251,191,36,.4);background:radial-gradient(500px 220px at 0 0,rgba(251,191,36,.12),transparent),var(--panel)}
+.daily .eyebrow{color:var(--sun)}
+.daily-thumb{width:220px;flex:none;aspect-ratio:16/10;border-radius:12px;overflow:hidden;cursor:pointer}
+.daily-thumb canvas{width:100%;height:100%;display:block}
+.daily-main{flex:1;min-width:0}
+.daily-main h2{font-size:24px;margin:4px 0}
+.daily-main p{margin:0;color:#c9d6cd;line-height:1.5;font-size:15px}
+.goals{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.goals span{border:1px solid var(--line);background:var(--panel2);border-radius:99px;padding:4px 12px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.goals .got{border-color:var(--sun);color:var(--text)}
+.daily-btns{display:flex;flex-direction:column;gap:8px;flex:none}
+@media (max-width:760px){.daily{flex-direction:column;align-items:stretch;gap:14px}.daily-thumb{width:100%;aspect-ratio:2.4}.daily-btns{flex-direction:row}.daily-btns .btn{flex:1}}
+.next-card{width:min(480px,100%)}
+.next-list{display:flex;flex-direction:column;gap:8px}
+.next-game{display:flex;gap:14px;align-items:center;width:100%;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:8px}
+.next-game:hover{border-color:rgba(74,222,128,.5)}
+.next-game canvas{width:112px;height:70px;border-radius:8px;flex:none}
+.next-game b{display:block;font-family:var(--display);font-size:17px}
+.next-game i{font-style:normal;font-size:13px;color:var(--muted)}
+.next-msg{display:block;text-align:center;font-size:14px;margin-top:14px;padding:6px}
+textarea.field{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 12px;font:inherit;font-size:16px;line-height:1.5;width:100%;min-height:140px;resize:vertical}
+.field:focus-visible{outline:2px solid var(--leaf);outline-offset:1px}
+.msg-form{margin:18px 0}
+.msg-form .btn{margin-top:14px}
+.msg-form .hp{position:absolute;left:-9999px}
+.msg-form .tick{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:14px;color:#c9d6cd;line-height:1.5}
+.msg-form .tick[hidden]{display:none}
+.msg{margin-bottom:12px}
+.msg.new{border-color:rgba(74,222,128,.5)}
+.msg p{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 12px;line-height:1.55}
+.msg .ab-btns{margin-top:12px}

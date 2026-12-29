@@ -51,10 +51,17 @@
     },
     create(canvas, ctx, api) {
       const keys = api.keys, fx = GG.FX();
-      let balls = [], aim = W / 2, cur = 0, next = 0, cool = 0, score = 0, best = +(localStorage.getItem("va_bestSeedDrop") || 0), over = false, overT = 0, dangerT = 0, combo = 0, comboT = 0, prev = {}, biggest = 0, ptrDown = false, id = 0;
+      let balls = [], aim = W / 2, cur = 0, next = 0, cool = 0, score = 0, best = +(localStorage.getItem("va_bestSeedDrop") || 0), over = false, overT = 0, dangerT = 0, combo = 0, comboT = 0, prev = {}, biggest = 0, ptrDown = false, id = 0, rnd = Math.random;
       const pressed = (...k) => k.some(x => api.taps.has(x) || (keys[x] && !prev[x]));
-      const rollNext = () => Math.floor(Math.random() * Math.min(5, 3 + Math.floor(biggest / 3)));
-      function reset() { balls = []; score = 0; over = false; overT = 0; dangerT = 0; cur = rollNext(); next = rollNext(); cool = 0.3; biggest = 0; api.score(0); }
+      const rollNext = () => Math.floor(rnd() * Math.min(5, 3 + Math.floor(biggest / 3)));
+      function reset() { rnd = api.rng(); balls = []; score = 0; over = false; overT = 0; dangerT = 0; cur = rollNext(); next = rollNext(); cool = 0.3; biggest = 0;
+        // Daily twist: the planter starts with four plants already in it, side by side in a random order.
+        if (api.twist === "full") {
+          const four = [6, 3, 7, 4].map(t => [rnd(), t]).sort((a, b) => a[0] - b[0]).map(o => o[1]);
+          let x = L + 2; const gap = (R - L - four.reduce((w, t) => w + T[t][1] * 2, 0) - 4) / 3;
+          four.forEach(t => { x += T[t][1]; const y = FLOOR - T[t][1]; balls.push({ id: id++, x, y, px: x, py: y, t, age: 1, rot: 0 }); x += T[t][1] + gap; });
+        }
+        api.score(0); }
       reset();
       function drop() {
         if (over || cool > 0) return;
@@ -115,7 +122,7 @@
           for (let i = 0; i < 4; i++) physics(dt / 4);
           const high = balls.some(b => b.age > 1 && b.y - T[b.t][1] < LINE);
           dangerT = high ? dangerT + dt : Math.max(0, dangerT - dt * 2);
-          if (dangerT > 2.2) { over = true; overT = 0; GG.sfx("lose"); if (score > best) { best = score; localStorage.setItem("va_bestSeedDrop", best); } api.over(score); }
+          if (dangerT > 2.2) { over = true; overT = 0; GG.sfx("lose"); if (!api.twist && score > best) { best = score; localStorage.setItem("va_bestSeedDrop", best); } api.over(score); }
         } else overT += dt;
         // draw
         fx.begin(ctx, dt);

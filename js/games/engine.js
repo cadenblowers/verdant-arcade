@@ -8,6 +8,9 @@
  *   });
  *
  * api: { w, h, score(n), over(finalScore), local(evt) -> {x,y}, keys, loop(fn) }
+ * For the daily challenge (js/daily.js) a game also gets api.twist (the day's twist, or "")
+ * and api.rng(n): a random function that gives everyone the same numbers that day, and is
+ * plain Math.random the rest of the time.
  * ------------------------------------------------------------------ */
 (function () {
   // Older browsers (Safari < 16, older Chrome) lack ctx.roundRect; add a simple version.
@@ -172,6 +175,9 @@
   // Read the first connected controller directly (for analog movement / menus).
   GG.gamepad = function () { try { for (const g of (navigator.getGamepads ? navigator.getGamepads() : [])) if (g && g.connected) return g; } catch (e) {} return null; };
 
+  // Scrambles a seed, so that neighbouring seeds don't give look-alike numbers.
+  const mix = s => { s = Math.imul(s ^ (s >>> 16), 0x85ebca6b); s = Math.imul(s ^ (s >>> 13), 0xc2b2ae35); return (s ^ (s >>> 16)) >>> 0; };
+
   // Launch a game into a canvas element. Returns a stop() function.
   GG.launch = function (game, canvas, hooks) {
     // Games that live in their own page run in an iframe and talk back with postMessage.
@@ -226,6 +232,8 @@
     const pad = makePad(game, hooks);
     const api = {
       w: view.w, h: view.h, keys, taps, pad, ptrs: [],
+      twist: hooks.daily ? hooks.daily.twist || "" : "",
+      rng: (n = 0) => hooks.daily ? GG.seeded(mix(hooks.daily.seed ^ Math.imul(n, 0x9e3779b1))) : Math.random,
       score: n => hooks.score && hooks.score(n),
       over: n => hooks.over && hooks.over(n),
       local(e) {

@@ -99,6 +99,87 @@ GG.ads = GG.ads || { mount() {}, checkBlocked(cb) { cb(true); }, adBreak(stage, 
         <td class="num">${Number(r.score).toLocaleString()}</td></tr>`).join("");
   }
 
+  /* ---------------- daily challenge (js/daily.js) ---------------- */
+  const till = () => { const m = Math.ceil(GG.daily.msLeft() / 6e4); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`; };
+  const days = n => `${n} day${n === 1 ? "" : "s"}`;
+  function renderDailyCard(el) {
+    const c = GG.daily.today(), g = gameById(c.game), me = D.daily(c.day), page = el.id === "dailyCard";
+    const next = c.goals.findIndex(x => me.score < x);
+    el.innerHTML = `<div class="daily-thumb" data-play="daily"><canvas data-thumb="${g.id}"></canvas></div>
+      <div class="daily-main"><div class="eyebrow">Today's challenge · ${esc(g.title)}</div>
+        <h2>${esc(c.name)}</h2><p>${esc(c.rule)}</p>
+        <div class="goals">${c.goals.map((n, i) => `<span class="${me.score >= n ? "got" : ""}">${["🥉", "🥈", "🥇"][i]} ${n.toLocaleString()}</span>`).join("")}</div>
+        <p class="note" style="margin:0">${me.score ? `Your best today: <b style="color:var(--text)">${me.score.toLocaleString()}</b>. ${next < 0 ? "You got gold!" : `${(c.goals[next] - me.score).toLocaleString()} more for ${["bronze", "silver", "gold"][next]}.`} ` : ""}${me.streak ? `🔥 ${days(me.streak)} in a row${me.score ? "" : ", play today to keep it"}. ` : ""}New challenge in ${till()}.</p></div>
+      <div class="daily-btns"><button class="btn btn-primary" data-play="daily">▶ ${me.score ? "Play again" : "Play today's"}</button>${page ? (me.score ? `<button class="btn btn-ghost" data-daily-share>Share my score</button>` : "") : `<a class="btn btn-ghost" href="#daily">See scores</a>`}</div>`;
+    el.querySelectorAll("canvas[data-thumb]").forEach(bindThumb);
+  }
+  const scoreRows = (rows, max) => rows.slice(0, max).map((r, i) => `<tr class="${r.me ? "me" : ""}"><td class="rank ${i < 3 ? "r" + (i + 1) : ""}">${i + 1}</td><td>${esc(r.nickname)}</td><td class="num">${Number(r.score).toLocaleString()}</td></tr>`).join("");
+  let dailyAsk = 0;
+  async function renderDaily() {
+    const ask = ++dailyAsk, c = GG.daily.today(), old = GG.daily.of(GG.daily.key(Date.now() - 864e5)), og = gameById(old.game);
+    renderDailyCard($("#dailyCard"));
+    $("#dailyMine").innerHTML = D.signedIn() ? "" : `<a href="#" data-auth="signup">Make a free account</a> to put your score on the board. A score you set today still counts.`;
+    $("#dailyWas").textContent = `${og.title}: ${old.name}`;
+    const none = msg => `<tr><td class="note" style="border:0;padding:14px 0">${msg}</td></tr>`;
+    const show = (sel, rows, max, empty) => { $(sel + " tbody").innerHTML = rows ? (rows.length ? scoreRows(rows, max) : none(empty)) : none(A.ready ? "Scores can't be loaded right now." : "Loading scores…"); };
+    const [now, was] = await Promise.all([c.day, old.day].map(d => A.dailyBoard(d).catch(() => null)));
+    if (ask !== dailyAsk) return;
+    show("#dailyNow", now, 50, "No scores yet today. Be the first!"); show("#dailyOld", was, 10, "Nobody put a score on the board.");
+  }
+  document.addEventListener("click", e => {
+    if (!e.target.closest("[data-daily-share]")) return;
+    const c = GG.daily.today(), s = D.daily(c.day), g = gameById(c.game);
+    share("Verdant Arcade daily challenge", `I scored ${s.score.toLocaleString()} ${GG.daily.medal(c, s.score)} in today's ${g.title} challenge. Can you beat it?`, "https://verdantarcade.com/#daily");
+  });
+  async function dailyDone(c, score) {
+    if (!(score > 0)) return;
+    const had = D.daily(c.day).score; D.recordDaily(c.day, score);
+    if (score > had) try { await A.submitDaily(c.day, score); } catch (e) { console.warn("Daily score not sent", e); }
+  }
+
+  /* ---------------- home rows that depend on the player ---------------- */
+  function renderHome() {
+    renderDailyCard($("#homeDaily"));
+    const list = D.recent().map(gameById).filter(Boolean).slice(0, 4);
+    $("#keepRow").hidden = !list.length;
+    if (list.length) renderGrid($("#keepGrid"), list, false);
+  }
+
+  /* ---------------- after a game: what to play next (once per game per visit) ---------------- */
+  const suggested = new Set();
+  function suggest(g, score, daily) {
+    if (!daily && suggested.has(g.id)) return; suggested.add(g.id);
+    const me = daily && D.daily(daily.day);
+    $("#nextTitle").textContent = me && me.score ? `Daily challenge done ${GG.daily.medal(daily, me.score)}` : `Liked ${g.title}? Try one of these`;
+    $("#nextSub").innerHTML = me && me.score ? `Your best today: <b>${me.score.toLocaleString()}</b> · 🔥 ${days(me.streak)} in a row. Come back tomorrow for a new one. <a href="#daily" data-next-close>See the scores</a>` : "Free, and they start right away.";
+    $("#nextList").innerHTML = GG.playNext(g.id, D.me.plays).map(x => `<button class="next-game" data-play="${x.id}"><canvas data-thumb="${x.id}"></canvas><span><b>${esc(x.title)}</b><i>${esc(x.category)}${D.me.plays[x.id] ? "" : " · new to you"}</i></span></button>`).join("");
+    $("#nextMsg").href = `/contact/?game=${g.id}`; $("#nextMsg").textContent = `Tell us what you think of ${g.title}`;
+    $("#nextModal").classList.add("open");
+    $$("#nextList canvas").forEach(bindThumb);
+  }
+  const closeNext = () => $("#nextModal").classList.remove("open");
+  $("#nextClose").onclick = closeNext;
+  $("#nextModal").addEventListener("click", e => { if (e.target.id === "nextModal" || e.target.closest("[data-next-close]")) closeNext(); });
+
+  /* ---------------- messages, for the site owner ---------------- */
+  const KIND = { bug: "🐞 Bug", idea: "💡 Idea", feedback: "💬 Feedback", question: "❓ Question", other: "✉️ Other" };
+  async function renderInbox() {
+    const list = $("#inboxList");
+    if (!A.owner) { $("#inboxSub").textContent = ""; list.innerHTML = `<div class="empty">${A.ready ? "Sign in with the site owner's account to read messages." : "Loading…"}</div>`; return; }
+    let rows; try { rows = await A.inbox(); } catch (e) { list.innerHTML = `<div class="empty">Messages can't be loaded right now.</div>`; return; }
+    $("#inboxSub").textContent = `${rows.filter(r => !r.read_at).length} new · ${rows.length} in total. Only you can see these.`;
+    list.innerHTML = rows.map(r => { const g = gameById(r.game); return `<div class="panel msg ${r.read_at ? "" : "new"}" data-id="${r.id}">
+      <div class="note"><b>${KIND[r.kind] || "Message"}</b>${g ? " · " + esc(g.title) : ""} · ${new Date(r.created_at).toLocaleString()}</div>
+      <p>${esc(r.body)}</p>${r.device ? `<div class="note">${esc(r.device)}</div>` : ""}
+      <div class="ab-btns">${r.reply_to ? `<a class="btn btn-primary btn-sm" href="mailto:${encodeURIComponent(r.reply_to)}?subject=${encodeURIComponent("Your message to Verdant Arcade")}">Reply by email</a>` : ""}<button class="btn btn-ghost btn-sm" data-read="${r.read_at ? "" : 1}">${r.read_at ? "Mark as new" : "Mark as read"}</button><button class="btn btn-ghost btn-sm" data-del>Delete</button></div></div>`; }).join("") || `<div class="empty">No messages yet.</div>`;
+  }
+  $("#inboxList").addEventListener("click", async e => {
+    const b = e.target.closest("button"), m = e.target.closest(".msg"); if (!b || !m) return;
+    if (b.hasAttribute("data-del") && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Tap again to delete"; return; }
+    try { await (b.hasAttribute("data-del") ? A.deleteMessage(m.dataset.id) : A.markMessage(m.dataset.id, !!b.dataset.read)); } catch (x) { toast("That didn't work. Try again."); }
+    renderInbox();
+  });
+
   /* ---------------- how to play ---------------- */
   const isTouch = () => matchMedia("(hover:none),(pointer:coarse)").matches;
   const padOn = () => { try { return [...(navigator.getGamepads ? navigator.getGamepads() : [])].some(g => g && g.connected); } catch (e) { return false; } };
@@ -153,11 +234,13 @@ GG.ads = GG.ads || { mount() {}, checkBlocked(cb) { cb(true); }, adBreak(stage, 
   window.addEventListener("gamepadconnected", () => { if (current) toast("🎮 Controller connected"); });
 
   /* ---------------- player ---------------- */
-  let stopGame = null, cancelBreak = null, current = null, sessionStart = 0, lastScore = 0;
+  // openGame("daily") starts today's challenge instead of a normal game.
+  let stopGame = null, cancelBreak = null, current = null, sessionStart = 0, lastScore = 0, daily = null, opened = 0;
   function openGame(id) {
-    const g = gameById(id); if (!g) return;
-    current = g; lastScore = 0;
-    $("#pTitle").textContent = g.title; $("#pScore").textContent = "0";
+    const day = id === "daily" ? GG.daily.today() : null, g = gameById(day ? day.game : id); if (!g) return;
+    closeNext(); daily = day;
+    current = g; lastScore = 0; opened = 0;
+    $("#pTitle").textContent = day ? `Daily: ${g.title}` : g.title; $("#pScore").textContent = "0";
     $("#player").classList.add("open"); document.body.style.overflow = "hidden";
     GG.ads.mount($("#player"));
     const stage = $("#stage"), cv = $("#gameCanvas");
@@ -165,19 +248,20 @@ GG.ads = GG.ads || { mount() {}, checkBlocked(cb) { cb(true); }, adBreak(stage, 
     stage.querySelectorAll(".rotate-hint").forEach(n => n.remove());
     if (!g.fill && g.w > g.h && innerHeight > innerWidth) stage.insertAdjacentHTML("beforeend", `<div class="rotate-hint">↻ Turn your phone sideways for a bigger view</div>`);
     cancelBreak = GG.ads.adBreak(stage, () => {
-      cancelBreak = null; sessionStart = performance.now();
+      cancelBreak = null; sessionStart = opened = performance.now();
       stopGame = GG.launch(g, cv, {
         tag: D.me.name !== "Guest" ? D.me.name : "",
+        daily: day,
         pad: () => toast("🎮 Controller connected"),
         score: n => { $("#pScore").textContent = n; lastScore = n; },
         over: n => {
           const secs = (performance.now() - sessionStart) / 1000; sessionStart = performance.now();
-          const r = D.recordPlay(g.id, n, secs); setTimeout(() => D.saveGames(), 300);
-          toast(`Game over · ${n} points · +${r.xp} XP`);
+          const r = D.recordPlay(g.id, n, secs, !!day); if (day) dailyDone(day, n); setTimeout(() => D.saveGames(), 300);
+          toast(day ? `${n} points ${GG.daily.medal(day, n)} · best today ${D.daily(day.day).score}` : `Game over · ${n} points · +${r.xp} XP`);
           if (r.levelUp) levelUp(r.levelUp);
         }
       });
-    }, howtoHTML(g, false));
+    }, (day ? `<div class="panel" style="width:100%;text-align:left"><span class="eyebrow">Daily challenge</span><h3 style="font-size:20px;margin:4px 0">${esc(day.name)}</h3><p class="note" style="margin:0">${esc(day.rule)} Goals: 🥉 ${day.goals[0]} · 🥈 ${day.goals[1]} · 🥇 ${day.goals[2]}</p></div>` : "") + howtoHTML(g, false));
     if (location.hash !== "#play-" + id) location.hash = "play-" + id;
   }
   function closeGame() {
@@ -186,23 +270,25 @@ GG.ads = GG.ads || { mount() {}, checkBlocked(cb) { cb(true); }, adBreak(stage, 
     if (stopGame) {
       stopGame(); stopGame = null;
       const secs = (performance.now() - sessionStart) / 1000;
-      if (current && secs > 5) { const r = D.recordPlay(current.id, current.endless ? lastScore : null, secs); if (r.levelUp) levelUp(r.levelUp); }
+      if (current && secs > 5) { const r = D.recordPlay(current.id, current.endless ? lastScore : null, secs, !!daily); if (r.levelUp) levelUp(r.levelUp); }
+      if (daily) dailyDone(daily, lastScore); // leaving mid-run still counts what you had
+      if (performance.now() - opened > 20000) suggest(current, lastScore, daily);
     }
     $("#player").classList.remove("open"); document.body.style.overflow = "";
     setTimeout(() => D.saveGames(), 50);
-    current = null;
+    current = daily = null;
   }
   // Someone who came straight to a game from a link has no page of ours behind them, so closing shows the home page.
   let direct = location.hash.startsWith("#play-");
   $("#closePlayer").onclick = () => { closeGame(); if (direct) { direct = false; location.hash = "home"; } else history.back(); };
   /* share: /play/<id>/ has the game's own picture for link previews, then opens the game */
-  $("#gameShareBtn").onclick = () => current && share(current.title, `Play ${current.title} with me, free in your browser`, `https://verdantarcade.com/play/${current.id}/`);
+  $("#gameShareBtn").onclick = () => daily ? share("Verdant Arcade daily challenge", `Try today's ${current.title} challenge with me`, "https://verdantarcade.com/#daily") : current && share(current.title, `Play ${current.title} with me, free in your browser`, `https://verdantarcade.com/play/${current.id}/`);
   document.addEventListener("click", e => {
     if (e.target.closest("a.guide-link")) return;
     const p = e.target.closest("[data-play]"); if (p) { e.preventDefault(); openGame(p.dataset.play); }
   });
   document.addEventListener("keydown", e => {
-    if (!current) return;
+    if (!current) { if (e.key === "Escape") closeNext(); return; }
     if (e.key === "Escape") { if ($("#howModal").classList.contains("open")) closeHow(); else if ($("#player").classList.contains("fs")) exitFS(); else if (!current.ownEsc) $("#closePlayer").click(); }
     if (e.key === "F11" || (e.key.toLowerCase() === "f" && e.altKey)) { e.preventDefault(); $("#fsBtn").click(); }
   });
@@ -326,11 +412,11 @@ GG.ads = GG.ads || { mount() {}, checkBlocked(cb) { cb(true); }, adBreak(stage, 
     $("#pfKind").textContent = signed ? (acc.provider === "device" ? "Account · saved on this device" : "Account · " + (acc.email || "")) : "Guest · progress saved on this device";
     $("#pfXp").style.width = Math.round(L.into / L.need * 100) + "%";
     $("#pfXpText").textContent = `${L.into} / ${L.need} XP to level ${L.level + 1} · ${m.xp.toLocaleString()} XP total`;
-    $("#pfActions").innerHTML = signed ? "" : `<button class="btn btn-primary" data-auth="signup">Create account</button><button class="btn btn-ghost" data-auth="signin">Sign in</button>`;
+    $("#pfActions").innerHTML = signed ? (A.owner ? `<a class="btn btn-primary" href="#inbox">✉️ Read messages</a>` : "") : `<button class="btn btn-primary" data-auth="signup">Create account</button><button class="btn btn-ghost" data-auth="signin">Sign in</button>`;
     $("#pfGuest").style.display = signed ? "none" : "";
     const plays = Object.values(m.plays).reduce((a, b) => a + b, 0), got = D.achievements().filter(a => a.at).length;
     $("#pfStats").innerHTML = stat("Games played", plays.toLocaleString(), "", "sky") + stat("Time played", fmtTime(m.playSeconds), "", "") +
-      stat("Badges", `${got} / ${D.achievements().length}`, "", "sun");
+      stat("Badges", `${got} / ${D.achievements().length}`, "", "sun") + stat("Daily streak", days(D.daily(GG.daily.key()).streak), `Longest: ${days(D.daily(GG.daily.key()).longest)}`, "leaf");
     $("#pfGames").innerHTML = GG.games.map(g => `<div class="panel gstat card" data-play="${g.id}"><canvas data-thumb="${g.id}"></canvas><div style="min-width:0"><div class="note" style="margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(g.title)}</div><b>${m.best[g.id] ? m.best[g.id].toLocaleString() : "—"}</b><div class="note" style="margin:0;font-size:12px">${m.plays[g.id] || 0} play${(m.plays[g.id] || 0) === 1 ? "" : "s"}</div></div></div>`).join("");
     $$("#pfGames canvas[data-thumb]").forEach(bindThumb);
     const ach = D.achievements();
@@ -373,6 +459,9 @@ GG.ads = GG.ads || { mount() {}, checkBlocked(cb) { cb(true); }, adBreak(stage, 
       $$(".view.active canvas[data-thumb]").forEach(bindThumb);
       GG.ads.mount($(".view.active"));
     });
+    if (v === "home") renderHome();
+    if (v === "daily") renderDaily();
+    if (v === "inbox") renderInbox();
     if (v === "games") renderLibrary();
     if (v === "leaderboard") renderLeaderboard();
     if (v === "profile") renderProfile();
@@ -388,7 +477,7 @@ GG.ads = GG.ads || { mount() {}, checkBlocked(cb) { cb(true); }, adBreak(stage, 
   D.on(renderAll);
   renderGrid($("#homeGrid"), GG.games.slice(0, 6), false);
   D.onUnlock(a => setTimeout(() => toast(`${a.icon} Badge unlocked: ${a.title}`), 900));
-  GG.auth.onChange(renderAll);
+  GG.auth.onChange(() => { renderAll(); if (current) return; if ($("#view-home").classList.contains("active")) renderHome(); if ($("#view-daily").classList.contains("active")) renderDaily(); if ($("#view-inbox").classList.contains("active")) renderInbox(); });
   GG.auth.init();
   renderAll();
   route();
