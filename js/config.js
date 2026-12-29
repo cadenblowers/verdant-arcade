@@ -38,11 +38,13 @@ GG.config = {
   ],
 
   // Ratings were checked December 2026. Re-verify before launch and yearly.
+  // donate = the charity's own donation page. Use a lasting page, not a campaign link that expires.
   charities: [
     {
       id: "rainforest-trust", name: "Rainforest Trust", cause: "Forests", icon: "🌳", color: "#22c55e",
       what: "Buys and permanently protects threatened tropical forest through local partners.",
       url: "https://www.rainforesttrust.org/",
+      donate: "https://www.rainforesttrust.org/get-involved/ways-to-give/",
       checks: [
         ["ok", "Charity Navigator 4 stars, 100% score"],
         ["ok", "CharityWatch A+ (Top-Rated)"],
@@ -54,6 +56,7 @@ GG.config = {
       id: "catf", name: "Clean Air Task Force", cause: "Climate", icon: "⚡", color: "#38bdf8",
       what: "Climate policy and clean-firm-power advocacy. Directly relevant to the energy demand of AI data centres.",
       url: "https://www.catf.us/",
+      donate: "https://www.catf.us/donate/",
       checks: [
         ["ok", "Giving Green Top Climate Nonprofit (2025–26)"],
         ["ok", "Registered US 501(c)(3)"],
@@ -65,6 +68,7 @@ GG.config = {
       id: "giving-green-fund", name: "Giving Green Fund", cause: "Climate", icon: "🌍", color: "#a78bfa",
       what: "An expert-run fund that re-grants to the highest-impact climate nonprofits it can find. Good default if you're unsure.",
       url: "https://www.givinggreen.earth/",
+      donate: "https://www.givinggreen.earth/give",
       // Used with permission (Dec 29 2026). Their brand guide: full-color logo only on white or light backgrounds, never recolored, keep the clear space.
       logo: "/img/charities/giving-green.png",
       checks: [
@@ -78,6 +82,7 @@ GG.config = {
       id: "wcs", name: "Wildlife Conservation Society", cause: "Wildlife", icon: "🐘", color: "#fbbf24",
       what: "Field conservation and protected-area management in 50+ countries.",
       url: "https://www.wcs.org/",
+      donate: "https://www.wcs.org/wcs-donate",
       checks: [
         ["ok", "Charity Navigator ~95% (4 stars)"],
         ["ok", "BBB Wise Giving: meets all 20 standards"],
@@ -89,6 +94,7 @@ GG.config = {
       id: "ocean-conservancy", name: "Ocean Conservancy", cause: "Oceans", icon: "🌊", color: "#2dd4bf",
       what: "Ocean science, policy, and the International Coastal Cleanup.",
       url: "https://oceanconservancy.org/",
+      donate: "https://oceanconservancy.org/give-support/ways-to-give/",
       checks: [
         ["ok", "Charity Navigator ~94%"],
         ["ok", "Registered US 501(c)(3)"],
