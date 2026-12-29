@@ -13,6 +13,8 @@ js/auth.js              accounts (device-only demo now, Supabase when configured
 js/intermission.js      all ad placements go through here (off until AdSense approves the site)
 js/app.js               routing, pages, leaderboard, tracker, game player
 tools/                  guides.mjs + pages.mjs hold the text of the guide and info pages; build-pages.mjs writes them
+js/daily.js             daily challenge list and rules, and which games to suggest next
+js/contact.js           the message box on the contact page
 js/games/engine.js      tiny game harness and helpers
 js/games/*.js           one file per game (11 so far; Seedling 2048 and Canopy Glide were retired in favour of Seed Drop, Blob Haven (cozy god-sim sandbox), Rewild (idle game) and Trail Rover). Add `howto` (goal, touch, keys, pad) and, for tap-based games, `pad: "cursor"` to get controller support. Set `fill: <short side>` to make a game fill the whole screen at any size (it reads `api.w` / `api.h` every frame), `featured: true` to list it first, and `ownEsc: true` if the game uses Escape itself
 games/meadow-forager/   Meadow Forager, a full game in its own page; it runs in an iframe and reports scores with postMessage
@@ -27,6 +29,12 @@ No build step and no framework. Open `index.html` through any static server, e.g
 ## Add a game
 
 Create `js/games/my-game.js`, call `GG.registerGame({...})` (see the top of `engine.js`), and add a `<script>` tag in `index.html`. It shows up in the library, search and categories automatically. Third-party HTML5 games can be wrapped the same way in an `<iframe>`. Check the licence allows ads first.
+
+## Daily challenge and messages
+
+`js/daily.js` holds the list of daily challenges and the "play next" suggestions. To let a game into the daily list, use `api.rng()` for whatever should be the same for everyone and `api.twist` for the rule change. Days change at midnight UTC. Scores are stored in `daily_scores`, written only through `submit_daily()`.
+
+Messages from `/contact/` go into the `messages` table through `send_message()`, which has spam limits. Only accounts listed in `site_owners` can read them, at `/#inbox` (there is a button on their profile).
 
 ## Guide and info pages
 

@@ -76,10 +76,12 @@
     },
     create(canvas, ctx, api) {
       const fx = GG.FX();
-      let cells, water, score, time, over, overAt, ignT, cloud, cloudT, sel, hover, putOut, best = GG.store.get("bestFire", 0), splashes, wind, windT, quick;
+      let cells, water, score, time, over, overAt, ignT, cloud, cloudT, sel, hover, putOut, best = GG.store.get("bestFire", 0), splashes, wind, windT, quick, rnd = Math.random;
+      const TANK = api.twist === "dry" ? 5 : 8; // daily twist: a smaller water tank
       function reset() {
+        rnd = api.rng();
         cells = []; for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) cells.push({ c, r, state: "tree", fire: 0, t: 0 });
-        water = 8; score = 0; time = 0; over = false; ignT = 2.5; cloud = null; cloudT = 22; sel = { c: 2, r: 3 }; putOut = 0; splashes = []; wind = [1, 0]; windT = 25; quick = 0; api.score(0);
+        water = TANK; score = 0; time = 0; over = false; ignT = 2.5; cloud = null; cloudT = 22; sel = { c: 2, r: 3 }; putOut = 0; splashes = []; wind = [1, 0]; windT = 25; quick = 0; api.score(0);
       }
       reset();
       const at = (c, r) => cells.find(k => k.c === c && k.r === r);
@@ -114,13 +116,13 @@
 
       api.loop((dt, t) => {
         if (!over) {
-          time += dt; water = Math.min(8, water + dt / 1.15);
+          time += dt; water = Math.min(TANK, water + dt / 1.15);
           const heat = 1 + time / 45;
           ignT -= dt;
           if (ignT <= 0) {
-            ignT = Math.max(0.7, 3.2 - time / 40) * (0.6 + Math.random() * 0.8);
+            ignT = Math.max(0.7, 3.2 - time / 40) * (0.6 + rnd() * 0.8);
             const ok = cells.filter(k => k.state === "tree" && k.fire <= 0);
-            if (ok.length) { const k = ok[Math.floor(Math.random() * ok.length)]; k.fire = 0.05; const p = cellXY(k.c, k.r); fx.burst({ x: p.x, y: p.y, n: 6, c: ["#fb923c", "#fde047"], sp: 60, life: 0.4, glow: true, size: 2, up: 40 }); }
+            if (ok.length) { const k = ok[Math.floor(rnd() * ok.length)]; k.fire = 0.05; const p = cellXY(k.c, k.r); fx.burst({ x: p.x, y: p.y, n: 6, c: ["#fb923c", "#fde047"], sp: 60, life: 0.4, glow: true, size: 2, up: 40 }); }
           }
           for (const k of cells) {
             k.t += dt;
@@ -145,13 +147,13 @@
             }
           }
           splashes = splashes.filter(sp => !sp.done);
-          windT -= dt; if (windT <= 0) { windT = 20 + Math.random() * 15; wind = [[1, 0], [-1, 0], [0, 1], [0, -1]][Math.floor(Math.random() * 4)]; fx.text(W / 2, OY - 30, "The wind changed!", "#e0f2fe", 15); }
+          windT -= dt; if (windT <= 0) { windT = 20 + rnd() * 15; wind = [[1, 0], [-1, 0], [0, 1], [0, -1]][Math.floor(rnd() * 4)]; fx.text(W / 2, OY - 30, "The wind changed!", "#e0f2fe", 15); }
           cloudT -= dt;
-          if (!cloud && cloudT <= 0) { cloudT = 24 + Math.random() * 10; cloud = { x: -50, y: 70, vx: 48 }; }
+          if (!cloud && cloudT <= 0) { cloudT = 24 + rnd() * 10; cloud = { x: -50, y: 70, vx: 48 }; }
           if (cloud) { cloud.x += cloud.vx * dt; cloud.y = 70 + Math.sin(t * 2) * 4; if (cloud.x > W + 60) cloud = null; }
           const total = score + Math.floor(time);
           api.score(total);
-          if (health() < 0.4) { over = true; overAt = performance.now(); GG.sfx("lose"); if (total > best) { best = total; GG.store.set("bestFire", best); } api.over(total); fx.flash("#ef4444"); }
+          if (health() < 0.4) { over = true; overAt = performance.now(); GG.sfx("lose"); if (!api.twist && total > best) { best = total; GG.store.set("bestFire", best); } api.over(total); fx.flash("#ef4444"); }
         }
         // draw
         fx.begin(ctx, dt);
@@ -182,7 +184,7 @@
         ctx.fillStyle = hp > 0.6 ? "#4ade80" : hp > 0.45 ? "#fbbf24" : "#f87171"; U.rr(ctx, 18, 46, (W - 36) * hp, 10, 5); ctx.fill();
         ctx.fillStyle = "rgba(255,255,255,.5)"; ctx.fillRect(18 + (W - 36) * 0.4, 43, 2, 16);
         U.text(ctx, `🌲 Forest ${Math.round(hp * 100)}%`, 18, 70, 12, "#c9d6cd", "left", 600);
-        for (let i = 0; i < 8; i++) { const full = water - i; ctx.globalAlpha = full >= 1 ? 1 : full > 0 ? 0.3 + full * 0.5 : 0.18; U.text(ctx, "💧", W - 26 - i * 20, 70, 14, "#fff", "center"); }
+        for (let i = 0; i < TANK; i++) { const full = water - i; ctx.globalAlpha = full >= 1 ? 1 : full > 0 ? 0.3 + full * 0.5 : 0.18; U.text(ctx, "💧", W - 26 - i * 20, 70, 14, "#fff", "center"); }
         ctx.globalAlpha = 1;
         if (time < 5 && !over) U.text(ctx, "Tap burning trees to put them out!", W / 2, H - 14, 14, "#fde68a", "center", 600);
         if (over) U.banner(ctx, W, H, "The forest burned", `${score + Math.floor(time)} points · ${putOut} fires out · tap or press Space to try again`, "#fb923c");

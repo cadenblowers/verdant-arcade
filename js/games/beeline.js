@@ -63,12 +63,13 @@
     create(canvas, ctx, api) {
       const fx = GG.FX();
       const SEASONS = [{ n: "Spring", tint: null }, { n: "Summer", tint: "rgba(253,186,116,.10)" }, { n: "Autumn", tint: "rgba(234,88,12,.16)" }, { n: "Winter", tint: "rgba(219,234,254,.22)" }];
-      let body, dir, queue, food, clouds, wasps, score, best = GG.store.get("bestBee", 0), over, overAt, stepT, speed, cloudT, ready, hive, pollen, shield, slowT, season, banked;
+      let body, dir, queue, food, clouds, wasps, score, best = GG.store.get("bestBee", 0), over, overAt, stepT, speed, cloudT, ready, hive, pollen, shield, slowT, season, banked, rnd = Math.random;
       const occupied = c => body.some(b => b.x === c.x && b.y === c.y) || food.some(f => f.x === c.x && f.y === c.y) || (hive && hive.x === c.x && hive.y === c.y);
-      function freeCell(minHead = 3) { for (let k = 0; k < 400; k++) { const c = { x: 1 + Math.floor(Math.random() * (N - 2)), y: 1 + Math.floor(Math.random() * (N - 2)) }; if (!occupied(c) && Math.abs(c.x - body[0].x) + Math.abs(c.y - body[0].y) > minHead) return c; } return { x: 1, y: 1 }; }
-      function addFood() { const c = freeCell(); const r = Math.random(); food.push(Object.assign(c, { col: FLOWERS[Math.floor(Math.random() * FLOWERS.length)], kind: r < 0.05 ? "honey" : r < 0.1 ? "sun" : r < 0.22 ? "gold" : "plain", born: performance.now() })); }
+      function freeCell(minHead = 3) { for (let k = 0; k < 400; k++) { const c = { x: 1 + Math.floor(rnd() * (N - 2)), y: 1 + Math.floor(rnd() * (N - 2)) }; if (!occupied(c) && Math.abs(c.x - body[0].x) + Math.abs(c.y - body[0].y) > minHead) return c; } return { x: 1, y: 1 }; }
+      function addFood() { const c = freeCell(); const r = rnd(); food.push(Object.assign(c, { col: FLOWERS[Math.floor(rnd() * FLOWERS.length)], kind: api.twist === "gold" ? "gold" : r < 0.05 ? "honey" : r < 0.1 ? "sun" : r < 0.22 ? "gold" : "plain", born: performance.now() })); }
       function moveHive() { hive = freeCell(5); hive.born = performance.now(); }
       function reset() {
+        rnd = api.rng();
         body = [{ x: 6, y: 11 }, { x: 5, y: 11 }, { x: 4, y: 11 }]; dir = { x: 1, y: 0 }; queue = [];
         food = []; clouds = []; wasps = []; score = 0; over = false; stepT = 0; speed = 0.17; cloudT = 6; ready = 1.6; hive = null; pollen = 0; shield = 0; slowT = 0; season = 0; banked = 0;
         moveHive(); addFood(); addFood(); addFood(); api.score(0);
@@ -105,7 +106,7 @@
       function die(why) {
         over = true; overAt = performance.now(); GG.sfx("crash"); fx.shake(10); fx.flash("#ef4444");
         body.forEach(b => fx.burst({ x: cx(b), y: cy(b), n: 3, c: ["#facc15", "#1c1917", "#fff"], sp: 120, life: 0.7, size: 2.5 }));
-        if (score > best) { best = score; GG.store.set("bestBee", best); }
+        if (!api.twist && score > best) { best = score; GG.store.set("bestBee", best); }
         api.over(score);
       }
       api.loop((dt, t) => {
@@ -114,7 +115,7 @@
           slowT = Math.max(0, slowT - dt);
           stepT -= dt;
           if (stepT <= 0) {
-            stepT = speed * (slowT > 0 ? 1.6 : 1) * (season === 3 ? 0.88 : 1);
+            stepT = speed * (slowT > 0 ? 1.6 : 1) * (season === 3 ? 0.88 : 1) * (api.twist === "gold" ? 0.72 : 1); // daily twist: golden flowers, faster swarm
             if (queue.length) dir = queue.shift();
             let h = { x: body[0].x + dir.x, y: body[0].y + dir.y };
             if (h.x < 0 || h.y < 0 || h.x >= N || h.y >= N) { if (!hit("hedge")) { h = { x: (h.x + N) % N, y: (h.y + N) % N }; } }
@@ -143,7 +144,7 @@
             }
           }
           cloudT -= dt;
-          if (cloudT <= 0 && score >= 30) { cloudT = Math.max(2.5, (season >= 2 ? 6 : 9) - score / 80); const side = Math.random() < 0.5; clouds.push({ x: side ? -30 : W + 30, y: TOP + 30 + Math.random() * (H - TOP - 60), vx: (side ? 1 : -1) * (25 + Math.random() * 25 + score / 40), vy: (Math.random() - 0.5) * 20, r: 18 + Math.random() * 12 }); }
+          if (cloudT <= 0 && score >= 30) { cloudT = Math.max(2.5, (season >= 2 ? 6 : 9) - score / 80); const side = rnd() < 0.5; clouds.push({ x: side ? -30 : W + 30, y: TOP + 30 + rnd() * (H - TOP - 60), vx: (side ? 1 : -1) * (25 + Math.random() * 25 + score / 40), vy: (Math.random() - 0.5) * 20, r: 18 + Math.random() * 12 }); }
           for (const c of clouds) {
             c.x += c.vx * dt * (slowT > 0 ? 0.5 : 1); c.y += c.vy * dt; if (c.y < TOP + 20 || c.y > H - 20) c.vy *= -1;
             if (!over && !c.hit && Math.hypot(cx(body[0]) - c.x, cy(body[0]) - c.y) < c.r * 0.85) { c.hit = 1; hit("cloud"); }

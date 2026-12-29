@@ -48,7 +48,8 @@
   function restoreSaves(saves) { try { const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && isGameKey(k)) ks.push(k); } ks.forEach(k => localStorage.removeItem(k)); Object.entries(saves || {}).forEach(([k, v]) => { if (isGameKey(k)) localStorage.setItem(k, v); }); } catch (e) {} }
   const sameSaves = (a, b) => JSON.stringify(a || {}) === JSON.stringify(b || {});
 
-  const fresh = (name = "Guest") => ({ id: "guest", name, cause: "giving-green-fund", plays: {}, best: {}, xp: 0, playSeconds: 0, achievements: {}, joined: Date.now() });
+  const dayBefore = day => new Date(Date.parse(day) - 864e5).toISOString().slice(0, 10);
+  const fresh = (name = "Guest") => ({ last: {}, daily: null, id: "guest", name, cause: "giving-green-fund", plays: {}, best: {}, xp: 0, playSeconds: 0, achievements: {}, joined: Date.now() });
 
   class LocalProvider {
     constructor() {
@@ -73,7 +74,7 @@
       this.account = acc; store.set("account", acc);
       let me = Object.assign(fresh(acc.name), store.get(this.key(), {}), remote || {});
       if (guest && total(me.plays) === 0 && total(guest.plays) > 0) {
-        me = Object.assign(me, { plays: guest.plays, best: guest.best, xp: guest.xp, playSeconds: guest.playSeconds, achievements: guest.achievements, saves: guest.saves });
+        me = Object.assign(me, { plays: guest.plays, best: guest.best, xp: guest.xp, playSeconds: guest.playSeconds, achievements: guest.achievements, last: guest.last, daily: guest.daily, saves: guest.saves });
         store.del("me:guest");
       }
       me.id = acc.id; me.name = acc.name || me.name;
@@ -85,15 +86,38 @@
 
     // ---- player ----
     setName(n) { this.me.name = (n || "Guest").slice(0, 18); if (this.account) { this.account.name = this.me.name; store.set("account", this.account); } this.emit(); }
-    // A finished or abandoned session. Returns {xp, levelUp}
-    recordPlay(gameId, score, seconds) {
+    // A finished or abandoned session. Returns {xp, levelUp}. Daily challenge runs
+    // (daily = true) don't count as a best score, because some have a twist.
+    recordPlay(gameId, score, seconds, daily) {
       const m = this.me, before = levelOf(m.xp);
+      m.last = Object.assign({}, m.last, { [gameId]: Date.now() });
       m.plays[gameId] = (m.plays[gameId] || 0) + 1;
-      if (score != null && score > (m.best[gameId] || 0)) m.best[gameId] = score;
+      if (!daily && score != null && score > (m.best[gameId] || 0)) m.best[gameId] = score;
       m.playSeconds += Math.round(seconds || 0);
       const xp = xpForGame(score, seconds); m.xp += xp;
       this.check(); this.emit();
       return { xp, levelUp: levelOf(m.xp) > before ? levelOf(m.xp) : 0 };
+    }
+    // Games to go back to: latest first, then (for plays from before we kept dates) most played.
+    recent() {
+      const m = this.me, at = m.last || {};
+      return Object.keys(m.plays).sort((a, b) => (at[b] || 0) - (at[a] || 0) || m.plays[b] - m.plays[a]);
+    }
+    // Daily challenge result for a day like "2026-12-29". Keeps the day's best and the streak.
+    recordDaily(day, score) {
+      const d = this.me.daily;
+      if (d && d.day > day) return;
+      if (d && d.day === day) { if (score <= d.score) return; this.me.daily = Object.assign({}, d, { score }); }
+      else {
+        const streak = d && d.day === dayBefore(day) ? d.streak + 1 : 1;
+        this.me.daily = { day, score, streak, longest: Math.max(streak, d ? d.longest : 0) };
+      }
+      this.emit();
+    }
+    // {score, streak} as of that day; the streak survives until a whole day is missed.
+    daily(day) {
+      const d = this.me.daily, on = d && d.day === day;
+      return { score: on ? d.score : 0, streak: d && (on || d.day === dayBefore(day)) ? d.streak : 0, longest: d ? d.longest : 0 };
     }
     check() {
       ACH.forEach(a => { if (!this.me.achievements[a.id] && a.test(this.me)) { this.me.achievements[a.id] = Date.now(); this.unlockListeners.forEach(f => f(a)); } });

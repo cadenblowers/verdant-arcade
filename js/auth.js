@@ -15,6 +15,7 @@
 
   const auth = {
     mode: C.supabase && C.supabase.url ? "supabase" : "demo",
+    owner: false,   // true only for the site owner's account, who can read messages
     ready: false,
     onChange(fn) { listeners.push(fn); },
     emit() { listeners.forEach(f => f()); },
@@ -35,7 +36,7 @@
           if (data.session) await this.loadRemote(data.session.user);
           sb.auth.onAuthStateChange(async (ev, session) => {
             if (ev === "SIGNED_IN" && session) await this.loadRemote(session.user);
-            if (ev === "SIGNED_OUT") { D.signOutLocal(); this.emit(); }
+            if (ev === "SIGNED_OUT") { this.owner = false; D.signOutLocal(); this.emit(); }
             if (ev === "PASSWORD_RECOVERY") this.recovering = true, this.emit(), this.onRecovery && this.onRecovery();
           });
         } catch (e) { console.error("Supabase failed to load; falling back to demo accounts", e); this.mode = "demo"; }
@@ -62,6 +63,14 @@
     async google() { const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } }); if (error) throw error; },
     async updatePassword(password) { const { error } = await sb.auth.updateUser({ password }); if (error) throw error; this.recovering = false; },
     async gameBoard(game) { if (this.mode !== "supabase" || !sb) return null; const { data, error } = await sb.rpc("game_leaderboard", { game }); if (error) throw error; return data || []; },
+    // ---------- daily challenge ----------
+    async dailyBoard(day) { if (this.mode !== "supabase" || !sb) return null; const { data, error } = await sb.rpc("daily_board", { p_day: day }); if (error) throw error; return data || []; },
+    async submitDaily(day, score) { if (this.mode !== "supabase" || !sb || !D.signedIn()) return; const { error } = await sb.rpc("submit_daily", { p_day: day, p_score: score }); if (error) throw error; },
+    // ---------- messages from the contact page (the database only answers the site owner) ----------
+    async inbox() { const { data, error } = await sb.from("messages").select("*").order("created_at", { ascending: false }).limit(200); if (error) throw error; return data; },
+    async markMessage(id, read) { const { error } = await sb.from("messages").update({ read_at: read ? new Date().toISOString() : null }).eq("id", id); if (error) throw error; },
+    async deleteMessage(id) { const { error } = await sb.from("messages").delete().eq("id", id); if (error) throw error; },
+
     async resetPassword(email) { const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }); if (error) throw error; },
 
     async loadRemote(user) {
@@ -79,11 +88,15 @@
       }, 1500); };
       // upload right away, so progress carried over from playing as a guest is saved to the account
       D.saveGames(); D.sync(D.me);
+      // a daily score set as a guest goes on the board once they sign in
+      const today = new Date().toISOString().slice(0, 10), daily = D.daily(today);
+      if (daily.score) await this.submitDaily(today, daily.score).catch(e => console.warn("Daily score not sent", e));
+      this.owner = await sb.rpc("is_site_owner").then(r => r.data === true, () => false);
       this.emit();
     },
 
     async signOut() {
-      D.sync = null;
+      D.sync = null; this.owner = false;
       if (this.mode === "supabase" && sb) await sb.auth.signOut();
       D.signOutLocal(); this.emit();
     },
