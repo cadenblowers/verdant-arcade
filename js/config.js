@@ -65,6 +65,8 @@ GG.config = {
       id: "giving-green-fund", name: "Giving Green Fund", cause: "Climate", icon: "🌍", color: "#a78bfa",
       what: "An expert-run fund that re-grants to the highest-impact climate nonprofits it can find. Good default if you're unsure.",
       url: "https://www.givinggreen.earth/",
+      // Used with permission (Dec 29 2026). Their brand guide: full-color logo only on white or light backgrounds, never recolored, keep the clear space.
+      logo: "/img/charities/giving-green.png",
       checks: [
         ["ok", "Independent research evaluator, publishes methodology"],
         ["ok", "Publishes grant decisions"],
