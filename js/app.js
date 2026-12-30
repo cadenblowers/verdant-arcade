@@ -475,7 +475,8 @@ GG.ads = GG.ads || { mount() {}, checkBlocked(cb) { cb(true); }, adBreak(stage, 
     if ($("#view-profile").classList.contains("active")) renderProfile();
   }
   D.on(renderAll);
-  renderGrid($("#homeGrid"), GG.games.slice(0, 6), false);
+  // Emberglyph and Meadow Forager already have the big cards at the top.
+  renderGrid($("#homeGrid"), GG.games.filter(g => !["emberglyph", "meadow-forager"].includes(g.id)).slice(0, 6), false);
   D.onUnlock(a => setTimeout(() => toast(`${a.icon} Badge unlocked: ${a.title}`), 900));
   GG.auth.onChange(() => { renderAll(); if (current) return; if ($("#view-home").classList.contains("active")) renderHome(); if ($("#view-daily").classList.contains("active")) renderDaily(); if ($("#view-inbox").classList.contains("active")) renderInbox(); });
   GG.auth.init();
