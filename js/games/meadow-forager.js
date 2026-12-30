@@ -30,7 +30,7 @@
   GG.registerGame({
     id: "meadow-forager", title: "Meadow Forager", category: "Adventure", tags: ["adventure", "rpg", "pixel art", "zelda", "dungeon", "boss"],
     desc: "Pixel-art adventure: forage mushrooms, fight monsters, collect blessings, explore 5 biomes, caves and dungeons, and beat five bosses to relight the Hollow.",
-    w: 1, h: 1, frame: "games/meadow-forager/index.html",
+    w: 1, h: 1, frame: "games/meadow-forager/index.html", featured: true,
     howto: {
       goal: "Every level hides a treasure chest that only opens once you've picked every mushroom. Collect them all, reach the chest, and choose a new power each time you go deeper. A boss guards every 5th level, and the Gloom waits at level 25. Your run is saved at the start of every level.",
       touch: ["Drag anywhere to walk", "Tap ⚔ to swing your sword, or hold it and let go to spin", "Tap » to dash out of trouble"],
