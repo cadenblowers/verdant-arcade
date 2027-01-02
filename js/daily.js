@@ -36,8 +36,9 @@
   // Good games to try after each one. A new game works without a line here:
   // it falls back to games of the same category and with the same tags.
   const NEXT = {
-    "meadow-forager": ["emberglyph", "thornblade", "overgrowth"],
+    "meadow-forager": ["emberglyph", "duskmoss", "thornblade"],
     "emberglyph": ["meadow-forager", "rootbound", "blob-haven"],
+    "duskmoss": ["thornblade", "meadow-forager", "dead-acre"],
     "blob-haven": ["rewild", "emberglyph", "seed-drop"],
     "rewild": ["blob-haven", "seed-drop", "trail-rover"],
     "trail-rover": ["reef-rescue", "bee-line", "rewild"],
@@ -46,7 +47,7 @@
     "grove-guardians": ["rootwar", "wildfire-watch", "rootbound"],
     "rootbound": ["grove-guardians", "emberglyph", "rootwar"],
     "rootwar": ["grove-guardians", "rootbound", "wildfire-watch"],
-    "thornblade": ["overgrowth", "dead-acre", "meadow-forager"],
+    "thornblade": ["duskmoss", "overgrowth", "dead-acre"],
     "wildfire-watch": ["reef-rescue", "grove-guardians", "bee-line"],
     "reef-rescue": ["bee-line", "wildfire-watch", "trail-rover"],
     "bee-line": ["reef-rescue", "seed-drop", "wildfire-watch"],

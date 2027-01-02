@@ -19,6 +19,7 @@ js/games/engine.js      tiny game harness and helpers
 js/games/*.js           one file per game (11 so far; Seedling 2048 and Canopy Glide were retired in favour of Seed Drop, Blob Haven (cozy god-sim sandbox), Rewild (idle game) and Trail Rover). Add `howto` (goal, touch, keys, pad) and, for tap-based games, `pad: "cursor"` to get controller support. Set `fill: <short side>` to make a game fill the whole screen at any size (it reads `api.w` / `api.h` every frame), `featured: true` to list it first, and `ownEsc: true` if the game uses Escape itself
 games/meadow-forager/   Meadow Forager, a full game in its own page; it runs in an iframe and reports scores with postMessage
 games/emberglyph/       Emberglyph, the online world. Runs in an iframe like Meadow Forager. sim.js holds the rules, used by both the browser and the server
+games/duskmoss/         Duskmoss, a three-level side-scroller. Runs in an iframe like Meadow Forager. sim.js holds the rules, view.js the drawing, site.js the link to the site (scores and the sound button)
 worker/                 the Cloudflare Worker: keepalive.js (Supabase cron) and realm.js (Emberglyph's shared world, one Durable Object with its own database)
 supabase/schema.sql     database for going live (run once)
 supabase/functions/     delete-account function (lets players erase their data)
