@@ -67,7 +67,7 @@ ${sections([
   ["Account and privacy questions", { ul: ["<b>Forgot your password?</b> Choose Sign in, then Forgot password, and we will email you a reset link. Check your spam folder too.", "<b>Delete your account.</b> Open your <a href=\"/#profile\">profile</a> while signed in and choose Delete account. This erases your account, saved progress, daily scores and any messages you sent while signed in.", `<b>Something else about your data?</b> Email ${MAILTO}, from your account's email address if you have one.`] }],
   ["Before you write", `Many questions about how a game works are answered in its <a href="/guides/">guide</a>, and recent changes are on the <a href="/updates/">updates page</a>. If you use GitHub, you can also post on our <a href="${ISSUES}" target="_blank" rel="noopener">public feedback page ↗</a>.`]
 ])}</article>
-<script src="/js/config.js?v=rc1"></script>
+<script src="/js/config.js?v=rc2"></script>
 <script src="/js/contact.js?v=dc1"></script>`
   },
   {
