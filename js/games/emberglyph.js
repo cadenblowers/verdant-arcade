@@ -14,7 +14,7 @@
       touch: ["Drag anywhere to walk, or tap the ground", "Tap a monster to fight it, a person to talk", "Buttons on the right: attack, bolt, mend, cleave, potion, horse", "Pinch to zoom"],
       keys: ["WASD or arrows to walk · F to talk", "Space attack · 2 bolt · 3 mend · 4 cleave", "Q potion · R horse · B bag · M map · Enter chat"],
       pad: ["Left stick to walk · A to attack or talk", "X bolt · Y mend · B cleave · RB potion · LB horse", "View for the map · Menu for the menu"],
-      tips: ["Ride your horse between places: it is almost twice as fast", "Tap another player to invite them to a party of up to five", "Come back each day for a gift that grows for a week", "Sign in to the site and your character follows you to other devices"]
+      tips: ["Ride your horse between places: it is almost twice as fast", "Tap another player to invite them to a party of up to five", "Come back each day for a gift that grows for a week", "Lantern Night is the weekly game night: one hour with more events and better rewards. The first screen shows when the next one is", "Sign in to the site and your character follows you to other devices"]
     },
     thumb(ctx, w, h, t) {
       ctx.fillStyle = "#07080f"; ctx.fillRect(0, 0, w, h);

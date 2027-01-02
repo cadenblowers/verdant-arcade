@@ -179,23 +179,22 @@
       reset();
       function spawnWave() {
         wave++; banner = 1.6; const rnd = api.rng(wave), rand = (a, b) => a + rnd() * (b - a);
-        const swarm = api.twist === "swarm", swift = api.twist === "swift" ? 1.4 : 1; // daily twists
-        const boss = wave % (api.twist === "titans" ? 3 : 5) === 0;
+        const boss = wave % 5 === 0;
         if (boss) {
           const hp = 26 + wave * 2;
           foes.push({ id: eid++, kind: "titan", x: W / 2, y: 40, r: 34, hp, max: hp, sp: 38 + wave, hit: 0, kx: 0, ky: 0, cd: 3, tx: 0, ty: 1, spawnT: 0.5, boss: true });
           fx.shake(10); fx.burst({ x: W / 2, y: 40, n: 30, c: ["#65a30d", "#3f3a36", "#a3e635"], sp: 160, life: 0.8, size: 5 });
         }
-        const n = (boss ? 3 + wave / 2 : 4 + wave * 2) * (swarm ? 1.7 : 1);
+        const n = boss ? 3 + wave / 2 : 4 + wave * 2;
         for (let i = 0; i < n; i++) {
           const side = Math.floor(rnd() * 4);
           const x = side === 0 ? 30 : side === 1 ? W - 30 : rand(30, W - 30);
           const y = side === 2 ? 30 : side === 3 ? H - 30 : rand(30, H - 30);
           const r = rnd();
-          const kind = swarm ? "imp" : wave > 2 && r < 0.18 ? "brute" : wave > 3 && r < 0.36 ? "spitter" : "imp";
+          const kind = wave > 2 && r < 0.18 ? "brute" : wave > 3 && r < 0.36 ? "spitter" : "imp";
           const S = { imp: [12, 2, 95], brute: [20, 7, 55], spitter: [13, 3, 45] }[kind];
-          const hp = swarm ? 1 : S[1] + Math.floor(wave / 4);
-          foes.push({ id: eid++, kind, x, y, r: S[0], hp, max: hp, sp: (S[2] + wave * 2) * swift, hit: 0, kx: 0, ky: 0, cd: rand(1, 3), tx: 1, ty: 0, spawnT: 0.5 });
+          const hp = S[1] + Math.floor(wave / 4);
+          foes.push({ id: eid++, kind, x, y, r: S[0], hp, max: hp, sp: S[2] + wave * 2, hit: 0, kx: 0, ky: 0, cd: rand(1, 3), tx: 1, ty: 0, spawnT: 0.5 });
           fx.burst({ x, y, n: 10, c: ["#7c3aed", "#a78bfa", "#1e1b4b"], sp: 90, life: 0.6, size: 4 });
         }
       }
@@ -220,7 +219,7 @@
         if (hitAny) fx.shake(4);
         bolts = bolts.filter(b => { const hit = Math.hypot(b.x - p.x, b.y - p.y) < 58; if (hit) fx.burst({ x: b.x, y: b.y, n: 8, c: ["#86efac", "#fff"], sp: 120, life: 0.3, glow: true, size: 2 }); return !hit; });
       }
-      function dash() { if (p.dashCd > 0 || over) return; p.dash = 0.16; p.dashCd = api.twist === "swift" ? 0.45 : 0.9; p.inv = Math.max(p.inv, 0.25); fx.burst({ x: p.x, y: p.y + 10, n: 10, c: "rgba(187,247,208,.6)", sp: 80, life: 0.4, size: 5 }); }
+      function dash() { if (p.dashCd > 0 || over) return; p.dash = 0.16; p.dashCd = 0.9; p.inv = Math.max(p.inv, 0.25); fx.burst({ x: p.x, y: p.y + 10, n: 10, c: "rgba(187,247,208,.6)", sp: 80, life: 0.4, size: 5 }); }
       function hurt(n) { GG.sfx("hurt"); p.hp -= n; p.inv = 0.7; combo = 0; fx.shake(9); fx.flash("#ef4444"); fx.burst({ x: p.x, y: p.y, n: 12, c: ["#f87171", "#fecaca"], sp: 160, life: 0.4, size: 3 }); }
 
       const off = GG.pointer(canvas, api, {

@@ -4,24 +4,24 @@
   "changed": "2027-01-02T05:18:08Z"
  },
  "/guides/emberglyph/": {
-  "hash": "939db45d9fc2b223",
-  "changed": "2027-01-02T05:18:08Z"
+  "hash": "8b0807d71417b103",
+  "changed": "2027-01-02T05:24:49Z"
  },
  "/guides/duskmoss/": {
   "hash": "e0beb23526a39dc0",
   "changed": "2027-01-02T05:18:50Z"
  },
  "/guides/blob-haven/": {
-  "hash": "06b5335ff609558c",
-  "changed": "2027-01-02T05:22:32Z"
+  "hash": "666ccb740e805570",
+  "changed": "2026-12-29T23:44:12Z"
  },
  "/guides/rewild/": {
-  "hash": "7ff73842464a7f67",
-  "changed": "2027-01-02T05:22:32Z"
+  "hash": "0db25da0c51dae0d",
+  "changed": "2026-12-29T23:44:12Z"
  },
  "/guides/trail-rover/": {
-  "hash": "4cb608379417432c",
-  "changed": "2027-01-02T05:22:32Z"
+  "hash": "877f95bd16bae42d",
+  "changed": "2026-12-29T23:44:12Z"
  },
  "/guides/overgrowth/": {
   "hash": "d9170afbef76ee46",
@@ -31,29 +31,57 @@
   "hash": "ae7057eb5cebeea7",
   "changed": "2026-12-29T23:44:12Z"
  },
+ "/guides/grove-guardians/": {
+  "hash": "83af99deac8f0e27",
+  "changed": "2026-12-29T23:44:12Z"
+ },
+ "/guides/rootbound/": {
+  "hash": "45dee0130cb46e90",
+  "changed": "2026-12-29T23:44:12Z"
+ },
  "/guides/rootwar/": {
-  "hash": "a471e3c203f29479",
-  "changed": "2027-01-02T05:22:32Z"
+  "hash": "636823e4aae80166",
+  "changed": "2026-12-29T23:44:12Z"
  },
  "/guides/thornblade/": {
   "hash": "6c5ccbdf0ba23817",
   "changed": "2026-12-29T23:44:12Z"
  },
+ "/guides/wildfire-watch/": {
+  "hash": "ae3c12fd60f3cbba",
+  "changed": "2026-12-29T23:44:12Z"
+ },
+ "/guides/reef-rescue/": {
+  "hash": "c271fcf11cab49d5",
+  "changed": "2026-12-29T23:44:12Z"
+ },
+ "/guides/bee-line/": {
+  "hash": "d64fb101b1dc1aec",
+  "changed": "2026-12-29T23:44:12Z"
+ },
+ "/guides/seed-drop/": {
+  "hash": "2802d5cd61726d7a",
+  "changed": "2026-12-29T23:44:12Z"
+ },
  "/guides/": {
-  "hash": "75df893769213f80",
-  "changed": "2027-01-02T05:22:32Z"
+  "hash": "f8808abd415a6459",
+  "changed": "2027-01-02T05:18:08Z"
+ },
+ "/game-night/": {
+  "hash": "3de6c66d7c2b8dfb",
+  "changed": "2027-01-02T05:24:49Z"
  },
  "/about/": {
-  "hash": "9c86a1edf4a0c448",
-  "changed": "2027-01-02T05:22:32Z"
+  "hash": "ed6e4c55ca94be1f",
+  "changed": "2027-01-02T05:18:08Z"
  },
  "/giving/": {
   "hash": "90ea8fd552fc8c7b",
   "changed": "2026-12-30T01:49:39Z"
  },
  "/contact/": {
-  "hash": "2f814b4d0543138c",
-  "changed": "2027-01-02T05:22:32Z"
+  "hash": "88ea1f7ef67393b5",
+  "changed": "2027-01-02T05:18:08Z"
  },
  "/privacy/": {
   "hash": "4208ed6b485e94e8",
@@ -64,11 +92,11 @@
   "changed": "2027-01-01T21:14:08Z"
  },
  "/updates/": {
-  "hash": "2295e27ee0712b0d",
-  "changed": "2027-01-02T05:22:32Z"
+  "hash": "9f3bb7bcdd24e576",
+  "changed": "2027-01-02T05:24:49Z"
  },
  "/": {
-  "hash": "3a0870bbc288ca2c",
-  "changed": "2027-01-02T05:22:32Z"
+  "hash": "aeb80b2cb99a27d6",
+  "changed": "2027-01-02T05:24:49Z"
  }
 }

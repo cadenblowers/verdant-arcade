@@ -23,11 +23,17 @@
     ["explorer", "🧭", "Explorer", "Play every game in the library", m => GG.games && GG.games.every(g => m.plays[g.id])],
     ["regular", "🔁", "Regular", "Play 50 games", m => total(m.plays) >= 50],
     ["hour", "⏳", "Time Well Spent", "Play for 30 minutes in total", m => m.playSeconds >= 1800],
+    ["grove", "🌳", "Grove Keeper", "Score 1,000 in Grove Guardians", m => (m.best["grove-guardians"] || 0) >= 1000],
     ["blade", "⚔️", "Blightbane", "Score 500 in Thornblade", m => (m.best["thornblade"] || 0) >= 500],
     ["rts", "🏭", "Smog Breaker", "Win a game of Rootwar", m => (m.best["rootwar"] || 0) >= 1000],
+    ["reef", "🐢", "Reef Guardian", "Score 200 in Reef Rescue", m => (m.best["reef-rescue"] || 0) >= 200],
+    ["merge", "🌍", "World Builder", "Score 1,500 in Seed Drop", m => (m.best["seed-drop"] || 0) >= 1500],
     ["glide", "🚙", "Trailblazer", "Earn 30 stars in Trail Rover", m => (m.best["trail-rover"] || 0) >= 3000],
     ["survivor", "🌿", "Grove Restorer", "Survive 10 minutes in Overgrowth", m => (m.best["overgrowth"] || 0) >= 1000],
+    ["cards", "🃏", "Rootbound Hero", "Reach Act 2 in Rootbound", m => (m.best["rootbound"] || 0) >= 300],
     ["forager", "🍄", "Deep Delver", "Score 3,000 in Meadow Forager", m => (m.best["meadow-forager"] || 0) >= 3000],
+    ["bee", "🐝", "Queen Bee", "Score 200 in Bee Line", m => (m.best["bee-line"] || 0) >= 200],
+    ["fire", "🚒", "Smokejumper", "Score 300 in Wildfire Watch", m => (m.best["wildfire-watch"] || 0) >= 300],
     ["lvl5", "⭐", "Rising Star", "Reach level 5", m => levelOf(m.xp) >= 5]
   ].map(([id, icon, title, desc, test]) => ({ id, icon, title, desc, test }));
   function total(o) { return Object.values(o || {}).reduce((a, b) => a + b, 0); }

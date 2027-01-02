@@ -259,7 +259,7 @@
       }
     };
     apiRef = api;
-    const mood = game.music || { Action: "action", Strategy: "mystic", Idle: "puzzle", Arcade: "calm" }[game.category];
+    const mood = game.music || { Action: "action", Strategy: "mystic", Puzzle: "puzzle", Arcade: "calm" }[game.category];
     if (GG.audio && mood) GG.audio.music(mood);
     let inst = null;
     GG.current = game.id;

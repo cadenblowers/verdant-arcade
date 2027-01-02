@@ -9,6 +9,7 @@ import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 import { GUIDES, ORDER } from "./guides.mjs";
 import { PAGES, UPDATES } from "./pages.mjs";
+import { NIGHT } from "../games/emberglyph/night.js";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = f => fs.readFileSync(path.join(root, f), "utf8");
@@ -178,6 +179,18 @@ page({
   url: "/updates/", title: "What's new | Verdant Arcade", desc: "New games, improvements and fixes on Verdant Arcade, newest first.",
   body: `<article class="article"><h1>What's new</h1><p class="lead">New games, improvements and fixes, newest first.</p>${UPDATES.map(([d, items]) => `<h2><time datetime="${d}">${new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}</time></h2><ul>${items.map(x => `<li>${x}</li>`).join("")}</ul>`).join("\n")}</article>`
 });
+
+/* ---------- calendar file for the weekly game night ---------- */
+{
+  const two = n => String(n).padStart(2, "0"), local = new Date(Date.UTC(2026, 11, 27 + NIGHT.day, NIGHT.hour)), until = new Date(+local + NIGHT.minutes * 6e4); // December 27, 2026 was a Sunday
+  const z = d => `${d.getUTCFullYear()}${two(d.getUTCMonth() + 1)}${two(d.getUTCDate())}T${two(d.getUTCHours())}${two(d.getUTCMinutes())}00`;
+  if (NIGHT.zone !== "America/Los_Angeles") throw new Error("Update the time zone rules in the calendar file");
+  fs.writeFileSync(path.join(root, "game-night/lantern-night.ics"), ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Verdant Arcade//Game night//EN",
+    "BEGIN:VTIMEZONE", `TZID:${NIGHT.zone}`, "BEGIN:DAYLIGHT", "TZOFFSETFROM:-0800", "TZOFFSETTO:-0700", "TZNAME:PDT", "DTSTART:20070311T020000", "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU", "END:DAYLIGHT", "BEGIN:STANDARD", "TZOFFSETFROM:-0700", "TZOFFSETTO:-0800", "TZNAME:PST", "DTSTART:20071104T020000", "RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU", "END:STANDARD", "END:VTIMEZONE",
+    "BEGIN:VEVENT", "UID:lantern-night@verdantarcade.com", "DTSTAMP:20270101T000000Z", `DTSTART;TZID=${NIGHT.zone}:${z(local)}`, `DTEND;TZID=${NIGHT.zone}:${z(until)}`, `RRULE:FREQ=WEEKLY;BYDAY=${["SU", "MO", "TU", "WE", "TH", "FR", "SA"][NIGHT.day]}`,
+    `SUMMARY:${NIGHT.name} in Emberglyph`, "DESCRIPTION:Light the lanterns together: https://verdantarcade.com/play/emberglyph/", "URL:https://verdantarcade.com/game-night/",
+    "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${NIGHT.name} starts in 10 minutes`, "TRIGGER:-PT10M", "END:VALARM", "END:VEVENT", "END:VCALENDAR", ""].join("\r\n"));
+}
 
 /* ---------- guide list on the home page ---------- */
 const list = `<!-- guides:start (written by tools/build-pages.mjs) -->

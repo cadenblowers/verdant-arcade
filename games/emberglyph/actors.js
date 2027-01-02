@@ -151,6 +151,18 @@ export function bridge(R, x, z) {
 export function petal(R, e, t) { const y = .5 + Math.sin(t * 2 + e.x) * .06; R.stroke(e.x, 0, e.z, 0, y, 0, 1.6, [.3, .8, .5]); R.sprite(e.x, y, e.z, .62, G('*'), [.85, .95, 1], 1, 3); for (const [a, b] of [[-.2, .04], [.2, .04], [0, .22]]) R.sprite(e.x + a, y + b, e.z, .32, G('o'), [.6, .85, 1], .9, 3); R.sprite(e.x, y, e.z, 1.8, BLOB, [.25, .4, .7], .7, 3); }
 export { BLOB, RING, G };
 
+// ---- Lantern Night ----
+function paperLamp(R, x, y, z, t, k, lit = true) { // a small paper lantern in the air, k times its size
+  const m = at(x, y, z, Math.sin(t * .9 + x) * .3); R.solid('ball', on(m, 0, 0, 0), .3 * k, .38 * k, .3 * k, lit ? [1, .62, .25] : [.3, .3, .4], lit ? 1 : .1); R.solid('box', on(m, 0, .2 * k, 0), .16 * k, .05 * k, .16 * k, [.35, .2, .15]); R.solid('box', on(m, 0, -.2 * k, 0), .16 * k, .05 * k, .16 * k, [.35, .2, .15]);
+  if (lit) R.sprite(x, y, z, 1.5 * k, BLOB, [.6, .3, .08], .8, 3);
+}
+export function myLamps(R, e, t, n) { // one for each Lantern Night someone has been to, up to five
+  const up = 2.35 + (e.ride ? .8 : 0); for (let i = 0; i < n; i++) { const a = t * .5 + i * 6.283 / n; paperLamp(R, e.x + Math.cos(a) * .95, up + Math.sin(t * 1.6 + i * 2) * .12, e.z + Math.sin(a) * .6, t, .75); } R.light(e.x, 2, e.z + .4, 4, [.6, .36, .12]);
+}
+export function wellLamps(R, x, z, t, lit) { // the four that everyone lights together, hanging in front of the well
+  for (let i = 0; i < 4; i++) { const px = x + [-3, -1.1, 1.1, 3][i], pz = z + [1, 1.9, 1.9, 1][i]; paperLamp(R, px, 1.8 + Math.sin(t * 1.3 + i * 1.7) * .15, pz, t, 1.9, i < lit); if (i < lit) R.light(px, 1.6, pz + .4, 6, [1, .55, .18]); }
+}
+
 // ---- story things ----
 const BLUE = [.45, .75, 1];
 export function roll(R, p, t, step) { // the stone with every name on it, and one gap
