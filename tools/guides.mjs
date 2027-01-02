@@ -42,6 +42,23 @@ export const GUIDES = {
         { ul: ["Get on your horse for any long walk. It is almost twice as fast, and it costs nothing.", "Pull a fishing line only when the float goes right under. The small dips are nibbles.", "Mend heals other players too, so stand close to your friends when you use it.", "Tap another player to invite them to a party. Up to five people share job progress when they stay close.", "Visit every day. The gift by the well grows for seven days in a row, and every seventh day adds a Rare item.", "Sign in to Verdant Arcade before you start, and your character will follow you to your other devices."] }]
     ]
   },
+  "duskmoss": {
+    search: ["free action platformer", "Run, wall jump, dash and fight through ruins, a lava forge and a crystal cave. A free side-scroller for phone or computer, with boss tips."],
+    best: "running, climbing and learning a boss's moves", time: "about 5 to 10 minutes a level, saved at every rune stone",
+    intro: "Duskmoss is a side-scrolling action game with three large levels. You are a small figure in a red hood carrying the last lantern, and each level ends with a boss standing between you and the light.",
+    sections: [
+      ["The three levels", "You begin with a jump, a wall jump and a sword, and find two more abilities on the way. Finishing a level opens the next, and you can replay any level you have opened.",
+        { table: [["Level", "What is new", "Boss", "Relics"], ["Overgrown Ruins", "Wall jumping, a locked gate, and the dash", "Thornmother", "41"], ["Lava Forge", "Steam vents, lava, hammer guards, and the double jump", "Kilnmaster", "31"], ["Crystal Cave", "Bouncy mushrooms, ledges that crumble, and diving bats", "Stone Guardian", "42"]] }],
+      ["Moving well",
+        { ul: ["<b>Wall jump:</b> jump at a wall and you cling to it. Jump again to spring across to the next one. In a narrow shaft, keep jumping from side to side to climb.", "<b>Bounce:</b> hold down and strike while in the air. Hitting an enemy or spikes throws you back up, and gives you your dash and double jump again.", "<b>Dash:</b> works once in the air, and comes back when you land, jump off a wall or bounce.", "<b>Falling in water or on spikes</b> costs one of your five hearts and puts you back on the last safe ground."] }],
+      ["Finding the way", "The gate in the ruins needs a key. Climb the tower before it and follow the high path to find it. The gate in the forge has no keyhole: look for a lever on a ledge in the same hall and strike it."],
+      ["Beating the bosses", "All three get faster below half health. The Kilnmaster and the Stone Guardian also drop a healing orb when they reach it.",
+        { ul: ["<b>Thornmother</b> shakes just before she charges at where you are standing. Move, then strike while she drifts tired afterwards. Every third attack she calls two small thornseeds instead.", "<b>Kilnmaster</b> sends a wave along the floor when his hammer lands, so jump as it comes down. When he crouches to leap, run away from the spot where you were standing.", "<b>Stone Guardian</b> drops its fists, then rocks, then fires a beam, and rests after each round. Glowing marks on the floor show where rocks will land, so step between them. The first beam is low: stand on a ledge. The next is high: stay on the floor. Save your strikes for when its head sinks down to rest."] }],
+      ["How scoring works", "Your score is the best result from each level added together.",
+        { table: [["What", "Points"], ["Each relic", "100"], ["Every relic in a level", "1,000 extra"], ["Each enemy beaten", "50"], ["Each second under 10 minutes", "5"], ["Each fall", "50 taken away, up to 500"]] },
+        "Relics are worth more than speed, so explore first. Look above you: many are on high ledges you reach by wall jumping or bouncing."]
+    ]
+  },
   "blob-haven": {
     search: ["free god game in your browser", "Watch over an island of blobs with names, jobs, friends and grudges. A free god game for phone or computer, with a guide to helping them thrive."],
     best: "watching a tiny world run itself", time: "as long as you like, it saves as you go",
@@ -139,42 +156,6 @@ export const GUIDES = {
       ["Using the dash", "You cannot be hurt during a dash, and it recharges in just under a second. That makes it a way through danger as well as away from it. When the Titan's shockwave reaches you, dash through the ring instead of running from it."],
       ["Tips for a longer run",
         { ul: ["You have 10 hearts. Green leaves heal 2, and enemies drop them now and then. At full health, leave one on the ground until you need it.", "Leaves fade after 8 seconds. Plan your path past them.", "Beating a Titan heals 3 hearts and adds 250 points.", "Deal with spitters first. A few shots from the edge are worse than a crowd you can see.", "Keep circling. A cornered player has only one direction to dash."] }]
-    ]
-  },
-  "wildfire-watch": {
-    search: ["free firefighting game", "Put out forest fires before they spread, with eight drops of water and a shifting wind. A quick, free strategy game in your browser, with tips."],
-    best: "quick thinking under pressure", time: "2 to 5 minutes",
-    intro: "Wildfire Watch gives you 42 trees, eight drops of water and a wind that will not sit still. Put fires out early and the forest holds. Fall behind and it spreads.",
-    sections: [
-      ["How fire spreads", "A fire grows until it can jump to a neighbouring tree. The tree downwind is four times as likely to catch as any other, so the arrow at the top of the screen tells you where the next fire will be. The wind changes every 20 to 35 seconds."],
-      ["Managing your water", "The tank holds eight drops and refills by one a little faster than every 1.2 seconds. A small fire needs one drop and a large one needs two, so waiting doubles the cost.",
-        { ul: ["Put a fire out while it is small and you earn a Quick bonus: 15 points, rising to 35 as your streak grows. A late save earns 10.", "Do not tap trees that are not burning. It does nothing, and every second counts.", "If two fires are burning, take the one with trees downwind of it first."] }],
-      ["When it gets busy", "The rain cloud first drifts by after about 22 seconds and returns roughly every half minute. Tapping it soaks the whole forest. If only one small fire is burning, hold on for a few seconds so the rain puts out more, but do not let the cloud drift off the screen.",
-        "Burnt trees grow back, so a bad moment is not the end. The game finishes only when fewer than 40% of the trees are standing."]
-    ]
-  },
-  "reef-rescue": {
-    search: ["free ocean cleanup game", "Steer a small submarine, catch sinking litter and let the wildlife swim past. A free arcade game for phone or computer, with a guide and tips."],
-    best: "a relaxed arcade break", time: "2 to 6 minutes a dive",
-    intro: "In Reef Rescue you slide a small submarine along the sea floor, catching litter before it settles on the coral and letting the wildlife swim past.",
-    sections: [
-      ["How waves work", "The first wave needs 12 pieces of trash. Later waves need more, and everything falls faster. Clearing a wave repairs the reef by 15%, so a strong finish can rescue a poor start.",
-        { ul: ["Jellyfish arrive in wave 2. Catching one costs a heart, just like catching a fish or turtle.", "Oil drums arrive in wave 4. They count as three pieces and are worth far more, but do heavy damage if they land."] }],
-      ["Power-ups", { table: [["Item", "Effect"], ["Star", "A giant net for a short time"], ["Magnet", "Pulls trash towards you"], ["Bubble", "Forgives one wrong catch"], ["Hourglass", "Slows everything down"]] }],
-      ["Spending pearls", "Every dive earns pearls based on your score and how deep you went, so even a short run helps.",
-        { ul: ["Faster engine (25 pearls) and Wider net (30 pearls) are cheap and improve every catch.", "Tough coral (40 pearls) makes missed trash hurt the reef 15% less.", "An extra heart costs 80 pearls and is worth saving for.", "Protect your streak. Each catch in a row adds a point to the next, up to 15."] }]
-    ]
-  },
-  "bee-line": {
-    search: ["free snake-style bee game", "Grow a swarm, gather pollen and get it home to the hive before you crash. A free snake-style game in your browser, with a guide and tips."],
-    best: "quick games with a gamble in them", time: "2 to 5 minutes",
-    intro: "Bee Line takes the classic snake idea and adds a choice. Pollen is worth nothing until you bring it home to the hive, and the longer you wait, the more it is worth.",
-    sections: [
-      ["Bank it or risk it", "Each pollen you bank is worth 10 points, multiplied by the size of your swarm. A swarm of 10 doubles the value and a swarm of 20 triples it. If you crash first, all the pollen you are carrying is lost. The hive moves after each visit, so look for its new place before you set off."],
-      ["The four seasons", "Seasons change as you score, roughly every 220 points.",
-        { table: [["Season", "What changes"], ["Spring", "A gentle start"], ["Summer", "Wasps begin to patrol"], ["Autumn", "Pesticide clouds drift in more often"], ["Winter", "The swarm flies faster"]] }],
-      ["Tips",
-        { ul: ["Golden flowers give three pollen for one trip.", "Honey gives you a shield that survives one crash. Pick it up before a long run with a full load.", "A sunflower slows time for six seconds, which is a good moment to thread through a tight gap.", "Bank small loads in winter. With the swarm flying faster, a long detour is much harder to finish.", "Travel along the edges and leave the middle open, so your own swarm does not block the way home."] }]
     ]
   }
 };

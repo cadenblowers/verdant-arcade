@@ -52,7 +52,7 @@
   const seedsFor = total => Math.floor(Math.cbrt(total / 1e8));
 
   GG.registerGame({
-    id: "rewild", title: "Rewild", category: "Puzzle", tags: ["idle", "incremental", "clicker", "nature", "relaxing"],
+    id: "rewild", title: "Rewild", category: "Idle", tags: ["idle", "incremental", "clicker", "nature", "relaxing"],
     desc: "Bring a dead valley back to life. Tap to grow, then fill the land with moss, flowers, bees, trees, birds, deer, rivers and wolves, and watch it bloom. It keeps growing even while you're away.",
     w: 960, h: 600, fill: 620, minScale: 0.75, featured: true, pad: "cursor", music: "calm",
     howto: {

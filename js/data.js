@@ -25,12 +25,9 @@
     ["hour", "⏳", "Time Well Spent", "Play for 30 minutes in total", m => m.playSeconds >= 1800],
     ["blade", "⚔️", "Blightbane", "Score 500 in Thornblade", m => (m.best["thornblade"] || 0) >= 500],
     ["rts", "🏭", "Smog Breaker", "Win a game of Rootwar", m => (m.best["rootwar"] || 0) >= 1000],
-    ["reef", "🐢", "Reef Guardian", "Score 200 in Reef Rescue", m => (m.best["reef-rescue"] || 0) >= 200],
     ["glide", "🚙", "Trailblazer", "Earn 30 stars in Trail Rover", m => (m.best["trail-rover"] || 0) >= 3000],
     ["survivor", "🌿", "Grove Restorer", "Survive 10 minutes in Overgrowth", m => (m.best["overgrowth"] || 0) >= 1000],
     ["forager", "🍄", "Deep Delver", "Score 3,000 in Meadow Forager", m => (m.best["meadow-forager"] || 0) >= 3000],
-    ["bee", "🐝", "Queen Bee", "Score 200 in Bee Line", m => (m.best["bee-line"] || 0) >= 200],
-    ["fire", "🚒", "Smokejumper", "Score 300 in Wildfire Watch", m => (m.best["wildfire-watch"] || 0) >= 300],
     ["lvl5", "⭐", "Rising Star", "Reach level 5", m => levelOf(m.xp) >= 5]
   ].map(([id, icon, title, desc, test]) => ({ id, icon, title, desc, test }));
   function total(o) { return Object.values(o || {}).reduce((a, b) => a + b, 0); }

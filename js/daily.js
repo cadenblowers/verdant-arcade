@@ -9,12 +9,11 @@
  * ------------------------------------------------------------------ */
 (function () {
   const LIST = [
-    { game: "bee-line", name: "Same garden for everyone", rule: "Every player starts in the same garden today.", goals: [100, 250, 500] },
     { game: "thornblade", name: "Same waves for everyone", rule: "Every player faces the same enemies in the same places today.", goals: [250, 500, 1000] },
-    { game: "bee-line", twist: "gold", name: "Gold rush", rule: "Every flower is golden, but your swarm flies much faster.", goals: [150, 350, 700] },
-    { game: "wildfire-watch", name: "Same fires for everyone", rule: "Fires and wind follow the same pattern for every player today.", goals: [150, 300, 500] },
     { game: "thornblade", twist: "glass", name: "Glass blade", rule: "You only have 4 hearts, but every slash hits twice as hard.", goals: [200, 450, 900] },
-    { game: "wildfire-watch", twist: "dry", name: "Dry season", rule: "Your water tank holds 5 drops instead of 8.", goals: [120, 250, 450] }
+    { game: "thornblade", twist: "swarm", name: "Imp swarm", rule: "Far more enemies, but until the Rot Titan comes they are all imps that fall in one slash.", goals: [250, 500, 1000] },
+    { game: "thornblade", twist: "swift", name: "Quick feet", rule: "Enemies are much faster, but your dash is ready twice as soon.", goals: [200, 450, 900] },
+    { game: "thornblade", twist: "titans", name: "Titan hunt", rule: "The Rot Titan comes every third wave instead of every fifth.", goals: [250, 500, 1000] }
   ];
   const DAY = 864e5;
   const key = (t = Date.now()) => new Date(t).toISOString().slice(0, 10);
@@ -34,18 +33,16 @@
   // Good games to try after each one. A new game works without a line here:
   // it falls back to games of the same category and with the same tags.
   const NEXT = {
-    "meadow-forager": ["emberglyph", "thornblade", "overgrowth"],
-    "emberglyph": ["meadow-forager", "blob-haven", "overgrowth"],
+    "meadow-forager": ["emberglyph", "duskmoss", "thornblade"],
+    "duskmoss": ["thornblade", "meadow-forager", "dead-acre"],
+    "emberglyph": ["meadow-forager", "blob-haven", "duskmoss"],
     "blob-haven": ["rewild", "emberglyph", "rootwar"],
-    "rewild": ["blob-haven", "trail-rover", "bee-line"],
-    "trail-rover": ["reef-rescue", "bee-line", "rewild"],
+    "rewild": ["blob-haven", "trail-rover", "meadow-forager"],
+    "trail-rover": ["duskmoss", "rewild", "dead-acre"],
     "overgrowth": ["dead-acre", "thornblade", "meadow-forager"],
     "dead-acre": ["overgrowth", "thornblade", "rootwar"],
-    "rootwar": ["wildfire-watch", "blob-haven", "dead-acre"],
-    "thornblade": ["overgrowth", "dead-acre", "meadow-forager"],
-    "wildfire-watch": ["reef-rescue", "rootwar", "bee-line"],
-    "reef-rescue": ["bee-line", "wildfire-watch", "trail-rover"],
-    "bee-line": ["reef-rescue", "wildfire-watch", "trail-rover"]
+    "rootwar": ["blob-haven", "dead-acre", "overgrowth"],
+    "thornblade": ["duskmoss", "overgrowth", "dead-acre"]
   };
   // Three games like this one, ones they haven't played first.
   GG.playNext = function (id, plays = {}) {
