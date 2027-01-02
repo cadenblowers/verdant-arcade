@@ -116,31 +116,6 @@ export const GUIDES = {
         { ul: ["Red barrels explode. Shoot one when husks crowd around it, and stand well back.", "Follow the yellow arrow during a wave. It leads to a supply drop, a neighbour who will fight beside you, or the generator when the lights go out.", "Nothing can hurt you in the middle of a roll, so roll through a gap instead of backing into a corner.", "The barn has three doors, so it is a good place to hold as long as you keep a way out."] }]
     ]
   },
-  "grove-guardians": {
-    search: ["free tower defense game", "Defend your grove across eight stages with four tower families, a hero and spells. Free tower defense in your browser, with a strategy guide."],
-    best: "planning a defense and tuning it", time: "5 to 10 minutes a stage",
-    intro: "Grove Guardians is a tower defense game across eight stages. Smog creatures follow the road to your grove, and you hold them back with four families of towers, a hero you move yourself and two spells.",
-    sections: [
-      ["The four towers", "Each tower has three levels, then a choice of two final forms.",
-        { table: [["Tower", "Gold", "Good at", "Final forms"], ["Sprout Archers", "70", "Quick shots, hits flyers", "Thornstorm or Elder Pine"], ["Bramble Den", "80", "Soldiers who block the road", "Ent Wardens or Wolf Pack"], ["Mist Fern", "100", "Magic that slows, hits flyers", "Frost Lotus or Storm Fern"], ["Boulder Oak", "120", "Splash damage on the ground", "Seed Mortar or Pinecone Cluster"]] }],
-      ["Matching towers to enemies",
-        { ul: ["Oil Slugs ignore half of all physical damage. Mist Ferns use magic and cut straight through.", "Smog Priests are the opposite. They resist magic and heal their friends, so point archers at them.", "Soot Bats fly over soldiers and boulders. Keep at least one archer or mist tower near the end of the road.", "Bulldozers appear from stage 5 and cost three lives if they get through.", "The Smog Colossus on stage 8 costs all 20 lives, so nothing matters more than stopping it."] }],
-      ["Three-star runs", "You start with 20 lives. Finishing with 18 or more earns three stars, and 10 or more earns two. Stars buy permanent upgrades, and the Seed Fund (2 stars) is a strong first pick because it adds 80 gold at the start of every stage.",
-        "Selling a tower returns 60% of what you spent, so a wrong early choice is not a disaster. Seed Rain recharges in 60 seconds and Sapling Call in 30. Use them often instead of saving them."]
-    ]
-  },
-  "rootbound": {
-    search: ["free roguelike deckbuilder", "Climb a branching map, build a small, sharp deck and beat both bosses. A free roguelike card game in your browser, with a strategy guide."],
-    best: "card players who like hard choices", time: "20 to 40 minutes a run, saved as you go",
-    intro: "Rootbound is a deck-building game played one battle at a time. You climb a branching map, add a card after each win, and try to shape a small deck that can beat the boss at the top of both acts.",
-    sections: [
-      ["Three decks that work", "There are 26 cards. The strongest decks pick one idea and stick with it.",
-        { ul: ["Blight: stack it with Nettle Sting, Spore Cloud and Mycelium, then multiply it with Fungal Bloom. The Toadstool relic adds 1 to every Blight you apply.", "Block: Hedge Wall, Ironbark and Canopy keep you safe, and Wild Growth turns that Block into damage. Thornmail hurts anyone who attacks you.", "Strength: Photosynthesis adds to every hit, so pair it with cards that hit several times, such as Pine Volley (3 hits) and Wolf Pack (4 hits)."] }],
-      ["Reading a battle", "The icon above an enemy shows its next move, so you always know whether to attack or defend. Vulnerable targets take 50% more damage, and Weak ones deal 25% less. Blight hurts at the start of the enemy's turn, then drops by one, so it is best applied early."],
-      ["Picking your path",
-        { ul: ["You start with 72 health, 99 gold and the Dewdrop relic, which heals 6 after every battle. That makes easy early fights nearly free.", "Skipping a card is fine. A thin deck draws its best cards more often, and shops can remove weak ones.", "Elites are hard, but they are the way to grow stronger before a boss. Take one when your health is high.", "The Smokestack Titan (170 health) builds Strength, so end that fight quickly. The Black Tide (320 health) surges at half health, so keep Block ready."] }]
-    ]
-  },
   "rootwar": {
     search: ["free real-time strategy game", "Harvest sap, raise a forest army and shut down the Smog Works. A quick, free real-time strategy game in your browser, with a guide to winning."],
     best: "a quick strategy battle", time: "5 to 10 minutes a battle",
@@ -200,17 +175,6 @@ export const GUIDES = {
         { table: [["Season", "What changes"], ["Spring", "A gentle start"], ["Summer", "Wasps begin to patrol"], ["Autumn", "Pesticide clouds drift in more often"], ["Winter", "The swarm flies faster"]] }],
       ["Tips",
         { ul: ["Golden flowers give three pollen for one trip.", "Honey gives you a shield that survives one crash. Pick it up before a long run with a full load.", "A sunflower slows time for six seconds, which is a good moment to thread through a tight gap.", "Bank small loads in winter. With the swarm flying faster, a long detour is much harder to finish.", "Travel along the edges and leave the middle open, so your own swarm does not block the way home."] }]
-    ]
-  },
-  "seed-drop": {
-    search: ["free merge puzzle game", "Drop seeds, match them and grow from a sprout to a whole planet. A free merge puzzle with real physics for phone or computer, with tips."],
-    best: "a gentle puzzle that is hard to put down", time: "5 to 10 minutes",
-    intro: "Seed Drop is a merging puzzle with real physics. Drop two matching things together and they become the next one up, from a tiny sprout to a whole planet.",
-    sections: [
-      ["The growing order", "There are 11 steps: sprout, chestnut, blueberries, daisy, mushroom, apple, sunflower, cactus, pumpkin, tree and planet. Each is bigger than the one before, so the last few take up a large part of the planter. Later merges are worth far more points than early ones."],
-      ["Chains", "If one merge sets off another within about half a second, the points multiply: double for the second, triple for the third and so on. Arrange pieces in order of size, and one small drop can roll up the whole line."],
-      ["Tips",
-        { ul: ["Keep your largest piece in a corner and build downwards in size from there.", "Look at the next piece before you drop this one. Two drops planned together beat one good drop.", "Avoid burying small pieces under big ones. They are difficult to reach again.", "Pieces roll. Dropping one on the side of a round shape is a good way to nudge it into a gap.", "Crossing the dashed line does not end the game at once. You have about two seconds to make a merge that brings the pile down."] }]
     ]
   }
 };
