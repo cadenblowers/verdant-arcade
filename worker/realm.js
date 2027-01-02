@@ -2,6 +2,7 @@
 // player's connection, and keeps characters in its own small database.
 import { DurableObject } from 'cloudflare:workers';
 import { World, TICK, cleanName } from '../games/emberglyph/sim.js';
+import { nightAt } from '../games/emberglyph/night.js';
 
 const MAX_PLAYERS = 120, PER_ADDRESS = 20, IDLE = 15 * 60000, DAY = 864e5, GAG_AT = 3;
 
@@ -11,10 +12,13 @@ export class Realm extends DurableObject {
     this.sql = ctx.storage.sql;
     this.sql.exec('CREATE TABLE IF NOT EXISTS players (key TEXT PRIMARY KEY, name TEXT UNIQUE COLLATE NOCASE, data TEXT NOT NULL, seen INTEGER NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS reports (id INTEGER PRIMARY KEY, at INTEGER, who TEXT, about TEXT, key TEXT, said TEXT, by TEXT)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS notes (k TEXT PRIMARY KEY, v TEXT NOT NULL)'); // how far this week's Lantern Night has come
     this.sql.exec('CREATE INDEX IF NOT EXISTS reports_key ON reports (key, at)'); this.from = new Map();
     this.codes = new Map(); // short codes for moving a character to another device
     this.world = new World({
       onSave: (key, d) => this.save(key, d), top: () => this.top(), fast: () => this.fast(),
+      night: nightAt, onNight: n => this.sql.exec("INSERT OR REPLACE INTO notes (k, v) VALUES ('night', ?)", JSON.stringify(n)),
+      oldNight: () => { const r = this.sql.exec("SELECT v FROM notes WHERE k = 'night'").toArray()[0]; return r ? JSON.parse(r.v) : null; },
       onReport: r => { this.sql.exec('INSERT INTO reports (at, who, about, key, said, by) VALUES (?, ?, ?, ?, ?, ?)', Date.now(), r.from, r.about, r.key, JSON.stringify(r.said), r.by); for (const p of this.world.players.values()) if (p.key === r.key) p.gag = this.gagged(r.key); },
     });
     this.sockets = 0;

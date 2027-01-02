@@ -70,6 +70,11 @@ export const price = { blade: n => Math.round(40 * Math.pow(n + 1, 1.5)), coat: 
 export const SPILL_AT = [{ x: -12, z: 64 }, { x: -62, z: -12 }, { x: 82, z: 24 }, { x: -44, z: -68 }];
 const SPILL_EVERY = 900, SPILL_FOR = 360;
 
+// Lantern Night: for one hour a week everything people do lights four lanterns together. night.js says when.
+// One person can light all four in about half an hour. More people need more light, but less each.
+export const LAMPS = 4;
+const LAMP = 75, ENOUGH = 5, GREAT_AT = 50 * 60000, GREAT_TO = 57 * 60000, LAST_SPILL = 42 * 60000;
+
 const BAD = /(f+u+c+k|s+h+i+t|c+u+n+t|n+i+g+g|f+a+g+g|b+i+t+c+h|w+h+o+r+e|^r+a+p+(e|i(ng|st)))/i;
 const LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', '@': 'a', $: 's', '!': 'i' };
 const rude = s => BAD.test(s) || BAD.test(s.replace(/[013457@$!]/g, c => LEET[c]).replace(/[^a-z]/gi, ''));
@@ -91,8 +96,9 @@ const safe = p => ['village', 'foyer'].includes(regionAt(p.x, p.z)) || (p.x > LI
 
 export class World {
   // onSave(player key, plain data) is called now and then, and when someone leaves.
-  constructor({ onSave = () => {}, onReport = () => {}, top = null, fast = null, random = Math.random } = {}) {
-    Object.assign(this, { onSave, onReport, top, fast, random });
+  constructor({ onSave = () => {}, onReport = () => {}, top = null, fast = null, random = Math.random, night = null, onNight = () => {}, oldNight = () => null, now = Date.now } = {}) {
+    // night(ms) says when the next Lantern Night is. Without it there are none, as when playing alone.
+    Object.assign(this, { onSave, onReport, top, fast, random, night, onNight, oldNight, now }); this.lamps = null; this.nightCheck = 0;
     this.tide = null; this.tideAt = 240; this.spill = null; this.spillAt = 420;
     this.players = new Map(); this.mobs = new Map(); this.petals = new Map();
     this.time = 0; this.nextId = 1; this.events = [];
@@ -113,7 +119,7 @@ export class World {
       lvl: s.lvl || 1, xp: s.xp || 0, gold: s.gold ?? 10, potions: s.potions ?? 3, blade: s.blade || 0, coat: s.coat || 0,
       q: s.q || 0, qn: s.qn || 0, qon: !!s.qon, crown: !!s.crown, halo: !!s.halo, kills: s.kills || 0,
       bag: s.bag || [], gear: s.gear || [null, null, null], item: s.item || 1, party: null, asks: new Map(), said: [], reports: 0,
-      tale: s.tale || 0, end: s.end || 0, pages: s.pages || 0, fish: s.fish || FISH.map(() => 0), big: s.big || FISH.map(() => 0), rb: s.rb || 0, rod: !!s.rod, prize: s.prize || 0,
+      tale: s.tale || 0, end: s.end || 0, pages: s.pages || 0, fish: s.fish || FISH.map(() => 0), big: s.big || FISH.map(() => 0), rb: s.rb || 0, rod: !!s.rod, prize: s.prize || 0, night: s.night || 0, lampPts: s.lampPts || 0, lampGot: s.lampGot || 0, nights: s.nights || 0, lampAt: -999, told: false,
       meal: s.meal ? { k: s.meal[0], until: this.time + s.meal[1] } : null, lit: 0, soup: null, spilt: false, race: null, line: null,
       mount: false, act: 0, dead: 0, cds: {}, known: new Set(), combat: -99, day: s.day || 0, streak: s.streak || 0, gag: false, budget: 2, moved: 0, saveAt: this.time + SAVE_EVERY, chat: 4, msgs: 40, dirty: true,
     };
@@ -137,8 +143,8 @@ export class World {
     this.all({ t: 'sys', m: `${p.name} left.` });
   }
   save(p) {
-    const { name, look, lvl, xp, gold, potions, blade, coat, q, qn, qon, crown, halo, kills, bag, gear, item, tale, end, pages, fish, big, rb, rod, prize, day, streak } = p, back = regionAt(p.x, p.z) === 'unwritten' || (p.dead && p.x > LIB_X) ? LIB_SPAWN : p.dead ? SPAWN : p;
-    this.onSave(p.key, { v: 2, name, look, x: r2(back.x), z: r2(back.z), lvl, xp, gold, potions, blade, coat, q, qn, qon, crown, halo, kills, bag, gear, item, tale, end, pages, fish, big, rb, rod, prize, day, streak, meal: p.meal ? [p.meal.k, Math.round(p.meal.until - this.time)] : null });
+    const { name, look, lvl, xp, gold, potions, blade, coat, q, qn, qon, crown, halo, kills, bag, gear, item, tale, end, pages, fish, big, rb, rod, prize, day, streak, night, lampPts, lampGot, nights } = p, back = regionAt(p.x, p.z) === 'unwritten' || (p.dead && p.x > LIB_X) ? LIB_SPAWN : p.dead ? SPAWN : p;
+    this.onSave(p.key, { v: 2, name, look, x: r2(back.x), z: r2(back.z), lvl, xp, gold, potions, blade, coat, q, qn, qon, crown, halo, kills, bag, gear, item, tale, end, pages, fish, big, rb, rod, prize, day, streak, night, lampPts, lampGot, nights, meal: p.meal ? [p.meal.k, Math.round(p.meal.until - this.time)] : null });
     p.saveAt = this.time + SAVE_EVERY;
   }
   all(m, except) { for (const p of this.players.values()) if (p.id !== except) p.send(m); }
@@ -210,7 +216,7 @@ export class World {
       for (const c of list) { n -= c[0].w; if (n < 0) { pick = c; break; } }
       const [f, i] = pick, cm = Math.round(f.lo + (f.hi - f.lo) * this.random() ** 1.6), best = cm > p.big[i], first = !p.big[i];
       p.fish[i]++; if (best) p.big[i] = cm; this.ev(p.x, p.z, 'reel', p.id, 1); p.send({ t: 'fish', i, cm, best: best && !first, first });
-      this.count(p, 'fish'); this.gainXp(p, Math.round(8 + p.lvl * 5 + f.gold));
+      this.count(p, 'fish'); this.help(p, 1); this.gainXp(p, Math.round(8 + p.lvl * 5 + f.gold));
       if (first && p.big.every(b => b)) { p.gold += 500; this.give(p, p.lvl, 2); p.send({ t: 'sys', m: 'You have caught every kind of fish there is.', big: 1 }); }
       this.sendLog(p); return;
     }
@@ -239,7 +245,7 @@ export class World {
     if (r.i > GATES.length) { // back through the first gate
       const t = Math.round((this.time - r.at) * 10) / 10, won = MEDALS.filter(m => t <= m[1]).length, best = !p.rb || t < p.rb; if (best) p.rb = t; p.race = null; p.send({ t: 'race', s: t, best });
       if (won > p.prize) { const gold = (won - p.prize) * 150; p.prize = won; p.gold += gold; p.dirty = true; if (won === 3) this.give(p, p.lvl, 2); p.send({ t: 'sys', m: `${medal(t)} medal! Juno pays you ${gold} gold.`, big: 1 }); }
-      this.gainXp(p, 20 + p.lvl * 12); this.count(p, 'race'); this.save(p);
+      this.gainXp(p, 20 + p.lvl * 12); this.count(p, 'race'); this.help(p, 4); this.save(p);
     }
     this.sendLog(p);
   }
@@ -262,6 +268,49 @@ export class World {
     if (g.length === 1) { g[0].party = null; g[0].send({ t: 'party', m: [] }); }
   }
 
+  // ---- Lantern Night ----
+  nightTick() {
+    if (!this.night || this.time < this.nightCheck) return; this.nightCheck = this.time + 1;
+    const now = this.now(); let N = this.lamps;
+    if (!N || now >= N.end) {
+      if (N?.open && now - N.end < 60000) this.all({ t: 'sys', m: N.lit === LAMPS ? 'Lantern Night is over. All four lanterns are lit. See you next week!' : `Lantern Night is over, with ${N.lit} of ${LAMPS} lanterns lit. See you next week!`, big: 1 });
+      const { start, end } = this.night(now), old = this.oldNight(); // the server may have restarted in the middle
+      N = this.lamps = { start, end, lit: 0, glow: 0, great: false, open: false, soon: false, savedAt: this.time, ...(old?.start === start ? { lit: old.lit, glow: old.glow, great: old.great } : {}) };
+      for (const p of this.players.values()) { p.told = false; p.rosterAt = -99; }
+    }
+    if (now < N.start) { if (!N.soon && N.start - now < 600000) { N.soon = true; this.all({ t: 'sys', m: `Lantern Night begins in ${Math.ceil((N.start - now) / 60000)} min. Stay close!`, big: 1 }); } return; }
+    if (!N.open) { N.open = true; this.tideAt = Math.min(this.tideAt, this.time + 75); }
+    for (const p of this.players.values()) if (!p.told) { p.told = true; p.rosterAt = -99; p.send({ t: 'sys', m: N.lit === LAMPS ? 'It is Lantern Night, and all four lanterns are lit. Help a little to share the rewards.' : `It is Lantern Night! Whatever you do helps to light the lanterns. ${N.lit} of ${LAMPS} are lit.`, big: 1 }); }
+    this.tideAt = Math.min(this.tideAt, this.time + 420); this.spillAt = Math.min(this.spillAt, this.time + 540); // a busier hour than usual
+    if (this.time > N.savedAt + 30) this.keepNight();
+  }
+  keepNight() { const { start, lit, glow, great, kept } = this.lamps, s = `${lit} ${glow} ${great}`; this.lamps.savedAt = this.time; if (s === kept) return; this.lamps.kept = s; this.onNight({ start, lit, glow, great }); }
+  help(p, n) {
+    const N = this.lamps; if (!N?.open) return;
+    if (p.night !== N.start) Object.assign(p, { night: N.start, lampPts: 0, lampGot: 0 });
+    p.lampPts += n; p.lampAt = this.time;
+    if (N.lit < LAMPS) {
+      let busy = 0; for (const o of this.players.values()) if (this.time - o.lampAt < 240) busy++; // only people who are joining in
+      N.glow += n / (LAMP * (0.35 + 0.65 * busy));
+      if (N.glow >= 1) {
+        N.glow = 0; N.lit++; this.keepNight(); this.ev(-3.4, 1.2, 'lamp', 0);
+        this.all({ t: 'sys', m: N.lit === LAMPS ? 'All four lanterns are lit! Lanternrest has never been so bright.' : `Lantern ${N.lit} of ${LAMPS} is lit!`, big: 1 });
+        for (const o of this.players.values()) { o.rosterAt = -99; if (o !== p) this.lampPay(o); }
+      }
+    }
+    this.lampPay(p);
+  }
+  lampPay(p) { // anyone who has helped a little is paid for every lantern, even the ones lit before they came
+    const N = this.lamps; if (p.night !== N.start || p.lampPts < ENOUGH) return;
+    while (p.lampGot < N.lit) {
+      const k = ++p.lampGot, xp = Math.round(xpFor(p.lvl) * 0.15), gold = 30 + p.lvl * 10; p.gold += gold; p.potions = Math.max(p.potions, Math.min(20, p.potions + 2)); p.dirty = true;
+      p.send({ t: 'done', title: `Lantern ${k} of ${LAMPS}`, xp, gold, tale: 1 }); this.gainXp(p, xp);
+      if (k === 1) { p.nights++; this.redraw(p); p.send({ t: 'sys', m: p.nights > 1 ? `You have been to ${p.nights} Lantern Nights.` : 'A small lantern floats up beside you. It is yours to keep.', big: 1 }); }
+      if (k === 2) this.give(p, p.lvl, 1); if (k === LAMPS) this.give(p, p.lvl, 2);
+      this.save(p);
+    }
+  }
+
   // ---- the Spill ----
   spillTick() {
     const S = this.spill;
@@ -270,12 +319,13 @@ export class World {
       else if (this.time > S.until && !S.target) { this.ev(S.x, S.z, 'die', S.id); this.calm(S); this.mobs.delete(S.id); this.spill = null; this.spillAt = this.time + SPILL_EVERY; this.all({ t: 'sys', m: 'The Spill has soaked back into the ground.' }); }
       return;
     }
-    if (this.time < this.spillAt) return;
-    const at = SPILL_AT[Math.floor(this.random() * SPILL_AT.length)], l = [...this.players.values()].map(p => p.lvl).sort((a, b) => a - b), lvl = Math.max(2, Math.min(20, l[l.length >> 1] + 1));
-    const mhp = Math.round((18 + lvl * 20) * KINDS.spill.hp * (0.65 + 0.35 * Math.min(10, l.length))), id = 'mw' + this.nextId++, [x, z] = resolve(at.x, at.z, 0.9);
-    this.spill = { id, kind: 'spill', lvl, home: { x, z }, x, z, dir: 0, hp: mhp, mhp, act: 0, cd: 1, target: null, by: new Map(), dead: 0, wx: x, wz: z, wt: 0, wind: 0, roam: true, until: this.time + SPILL_FOR };
+    const N = this.lamps?.open ? this.lamps : null, late = N ? this.now() - N.start : 0, great = !!N && late >= GREAT_AT && late < GREAT_TO && !N.great; // the hour ends with a bigger one, close to the village
+    if (!great && (this.time < this.spillAt || (N && late > LAST_SPILL))) return;
+    const at = SPILL_AT[great ? 0 : Math.floor(this.random() * SPILL_AT.length)], l = [...this.players.values()].map(p => p.lvl).sort((a, b) => a - b), lvl = Math.max(2, Math.min(20, l[l.length >> 1] + 1));
+    const mhp = Math.round((18 + lvl * 20) * KINDS.spill.hp * (great ? 0.3 + 0.5 * Math.min(10, l.length) : 0.65 + 0.35 * Math.min(10, l.length))), id = 'mw' + this.nextId++, [x, z] = resolve(at.x, at.z, 0.9);
+    this.spill = { id, kind: 'spill', lvl, home: { x, z }, x, z, dir: 0, hp: mhp, mhp, act: 0, cd: 1, target: null, by: new Map(), dead: 0, wx: x, wz: z, wt: 0, wind: 0, roam: true, until: this.time + SPILL_FOR * (great ? 1.6 : 1), great, name: great ? 'The Great Spill' : undefined };
     this.mobs.set(id, this.spill);
-    this.all({ t: 'sys', m: `The Spill is rising in ${REGIONS[regionAt(x, z)].name}! It is on your map. Everyone who helps gets a reward.`, big: 1 });
+    this.all({ t: 'sys', m: `${great ? 'The Great Spill' : 'The Spill'} is rising in ${REGIONS[regionAt(x, z)].name}! It is on your map. Everyone who helps gets ${great ? 'two rewards' : 'a reward'}.`, big: 1 });
   }
 
   // ---- the Ink Tide: now and then ink creatures march on the village and everyone defends the well light ----
@@ -305,7 +355,7 @@ export class World {
       const won = T.light > 0;
       for (const g of alive) { this.ev(g.x, g.z, 'die', g.id); this.mobs.delete(g.id); }
       this.all({ t: 'sys', m: won ? 'The tide is broken. Lanternrest stands!' : 'The well light went out. The tide will be back.', big: 1 });
-      for (const id of T.by) { const p = this.players.get(id); if (!p) continue; const xp = Math.round((60 + p.lvl * 30) * (won ? 1 : 0.3)), gold = Math.round((20 + p.lvl * 8) * (won ? 1 : 0.3)); p.gold += gold; p.send({ t: 'done', title: won ? 'Ink Tide' : 'A brave try', xp, gold, tide: 1 }); this.gainXp(p, xp); if (won) this.give(p, p.lvl, 1); }
+      for (const id of T.by) { const p = this.players.get(id); if (!p) continue; const xp = Math.round((60 + p.lvl * 30) * (won ? 1 : 0.3)), gold = Math.round((20 + p.lvl * 8) * (won ? 1 : 0.3)); p.gold += gold; p.send({ t: 'done', title: won ? 'Ink Tide' : 'A brave try', xp, gold, tide: 1 }); this.gainXp(p, xp); if (won) this.give(p, p.lvl, 1); this.help(p, won ? 8 : 3); }
       this.tide = null; this.tideAt = this.time + TIDE_EVERY; this.all({ t: 'tide' });
     }
   }
@@ -415,14 +465,16 @@ export class World {
       const potion = this.random() < 0.12; if (potion && p.potions < 20) p.potions++;
       p.send({ t: 'loot', xp, gold, potion, x: r2(g.x), z: r2(g.z) });
       if (g.kind === 'boss') p.crown = true; if (g.kind === 'scribe') p.halo = true;
-      if (big) this.give(p, g.lvl, 2); else if (this.random() < (g.tide ? 0.06 : 0.14)) this.give(p, g.lvl);
-      this.gainXp(p, xp); this.count(p, g.kind); if (big) this.redraw(p);
+      if (big) { this.give(p, g.lvl, 2); if (g.great) this.give(p, p.lvl, 2); } else if (this.random() < (g.tide ? 0.06 : 0.14)) this.give(p, g.lvl);
+      this.gainXp(p, xp); this.count(p, g.kind); this.help(p, big ? 8 : 1); if (big) this.redraw(p);
     }
+    if (g.great && this.lamps) { this.lamps.great = true; this.keepNight(); }
     if (KINDS[g.kind].big) this.dropPages(true, g.id);
-    if (KINDS[g.kind].big && helpers.length) this.all({ t: 'sys', m: `${KINDS[g.kind].name} has fallen to ${helpers.map(p => p.name).join(', ')}.`, big: 1 });
+    if (KINDS[g.kind].big && helpers.length) this.all({ t: 'sys', m: `${g.name || KINDS[g.kind].name} has fallen to ${helpers.map(p => p.name).join(', ')}.`, big: 1 });
   }
   gainXp(p, n) {
     if (p.meal?.k === 2) n = Math.round(n * 1.25);
+    if (this.lamps?.open) n = Math.round(n * 1.25);
     p.xp += n; p.dirty = true;
     let up = false;
     while (p.lvl < MAX_LVL && p.xp >= xpFor(p.lvl)) { p.xp -= xpFor(p.lvl); p.lvl++; up = true; }
@@ -479,7 +531,7 @@ export class World {
         if (Math.floor(hp) !== Math.floor(p.hp) || Math.floor(mp) !== Math.floor(p.mp)) p.dirty = true;
         p.hp = hp; p.mp = mp;
         for (const f of this.petals.values()) if (!f.dead && dist(f, p) < 1.3) {
-          f.dead = this.time + 25; this.count(p, f.kind); p.gold += 2; p.dirty = true; this.ev(f.x, f.z, 'pick', p.id, f.kind);
+          f.dead = this.time + 25; this.count(p, f.kind); this.help(p, 0.5); p.gold += 2; p.dirty = true; this.ev(f.x, f.z, 'pick', p.id, f.kind);
         }
       }
       if (p.meal && this.time > p.meal.until) { p.meal = null; this.stats(p); this.sendLog(p); p.send({ t: 'sys', m: 'You are getting hungry again.' }); }
@@ -488,7 +540,7 @@ export class World {
       if (this.time > p.saveAt) this.save(p);
     }
     for (const f of this.petals.values()) if (f.dead && this.time > f.dead) f.dead = 0;
-    if (this.players.size) { this.tideTick(); this.spillTick(); for (const g of this.mobs.values()) this.think(g, dt); }
+    if (this.players.size) { this.nightTick(); this.tideTick(); this.spillTick(); for (const g of this.mobs.values()) this.think(g, dt); }
     for (const p of this.players.values()) this.snapshot(p);
     this.events.length = 0;
   }
@@ -574,11 +626,11 @@ export class World {
     const m = { t: 's', T: r2(this.time) }, n = [], u = [], seen = new Set();
     const see = (e, make) => { seen.add(e.id); if (!p.known.has(e.id)) { p.known.add(e.id); n.push(make()); } };
     for (const o of this.players.values()) if (dist(o, p) < VIEW) {
-      see(o, () => ({ id: o.id, k: 'player', n: o.name, l: o.lvl, look: o.look, crown: o.crown ? 1 : 0, halo: o.halo ? 1 : 0, pet: o.end, b: this.shine(o) }));
+      see(o, () => ({ id: o.id, k: 'player', n: o.name, l: o.lvl, look: o.look, crown: o.crown ? 1 : 0, halo: o.halo ? 1 : 0, pet: o.end, lamps: Math.min(5, o.nights), b: this.shine(o) }));
       u.push([o.id, r2(o.x), r2(o.z), o.dir, o.dead ? 9 : o.act + (o.mount ? 4 : 0), Math.ceil(o.hp / o.mhp * 100)]);
     }
     for (const g of this.mobs.values()) if (!g.dead && dist(g, p) < VIEW) {
-      see(g, () => ({ id: g.id, k: g.kind, n: KINDS[g.kind].name, l: g.lvl }));
+      see(g, () => ({ id: g.id, k: g.kind, n: g.name || KINDS[g.kind].name, l: g.lvl }));
       u.push([g.id, r2(g.x), r2(g.z), g.dir, g.act, Math.ceil(g.hp / g.mhp * 100)]);
     }
     for (const f of this.petals.values()) if (!f.dead && dist(f, p) < VIEW) see(f, () => ({ id: f.id, k: f.kind, ch: f.ch, x: r2(f.x), z: r2(f.z) }));
@@ -596,7 +648,7 @@ export class World {
     }
     if (this.time - (p.rosterAt ?? -99) > 4) {
       p.rosterAt = this.time;
-      m.on = { spill: this.spill && !this.spill.dead ? [Math.round(this.spill.x), Math.round(this.spill.z), this.spill.lvl] : 0, n: this.players.size, top: [...this.players.values()].sort((a, b) => b.lvl - a.lvl || b.xp - a.xp).slice(0, 12).map(o => [o.name, o.lvl]) };
+      const N = this.lamps; m.on = { night: N?.open ? [Math.max(0, Math.round((N.end - this.now()) / 1000)), N.lit, Math.floor(N.glow * 100), p.night === N.start ? p.lampGot : 0] : 0, spill: this.spill && !this.spill.dead ? [Math.round(this.spill.x), Math.round(this.spill.z), this.spill.lvl, this.spill.great ? 1 : 0] : 0, n: this.players.size, top: [...this.players.values()].sort((a, b) => b.lvl - a.lvl || b.xp - a.xp).slice(0, 12).map(o => [o.name, o.lvl]) };
     }
     p.send(m);
   }

@@ -4,8 +4,8 @@
   "changed": "2027-01-02T05:18:08Z"
  },
  "/guides/emberglyph/": {
-  "hash": "939db45d9fc2b223",
-  "changed": "2027-01-02T05:18:08Z"
+  "hash": "8b0807d71417b103",
+  "changed": "2027-01-02T05:26:45Z"
  },
  "/guides/duskmoss/": {
   "hash": "e0beb23526a39dc0",
@@ -43,6 +43,10 @@
   "hash": "75df893769213f80",
   "changed": "2027-01-02T05:22:32Z"
  },
+ "/game-night/": {
+  "hash": "3de6c66d7c2b8dfb",
+  "changed": "2027-01-02T05:26:45Z"
+ },
  "/about/": {
   "hash": "9c86a1edf4a0c448",
   "changed": "2027-01-02T05:22:32Z"
@@ -64,11 +68,11 @@
   "changed": "2027-01-01T21:14:08Z"
  },
  "/updates/": {
-  "hash": "2295e27ee0712b0d",
-  "changed": "2027-01-02T05:22:32Z"
+  "hash": "f57e4a51de62e498",
+  "changed": "2027-01-02T05:26:45Z"
  },
  "/": {
-  "hash": "3a0870bbc288ca2c",
-  "changed": "2027-01-02T05:22:32Z"
+  "hash": "ad17f4339924b8e8",
+  "changed": "2027-01-02T05:26:45Z"
  }
 }

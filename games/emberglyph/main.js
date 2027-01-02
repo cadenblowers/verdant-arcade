@@ -1,10 +1,11 @@
 import { Renderer } from './render.js';
-import { roll, lantern, page, gate, rod, pet, person, beast, mob, prop, library, ladder, letter, bridge, petal, LOOKS, G, RING, BLOB } from './actors.js';
+import { myLamps, wellLamps, roll, lantern, page, gate, rod, pet, person, beast, mob, prop, library, ladder, letter, bridge, petal, LOOKS, G, RING, BLOB } from './actors.js';
 import { MAP, NPCS, HALF, BRIDGE_Z, riverX, riverDist, pathDist, regionAt, REGIONS, resolve, PORTALS, ROOMS, LIB_X, flooded, LANTERNS, GATES, PAGE_AT, CALL, HALDEN, canFish } from './world.js';
 import { TALE, PAGES, scene, idle, after } from './story.js';
 import { World, SKILLS, questAt, giver, KINDS, price, WALK, RIDE, TICK, cleanName, MAX_LVL, FISH, MEALS, MEDALS, medal } from './sim.js';
 import { SLOTS, RARITY, describe, worth } from './items.js';
 import { Music } from './music.js';
+import { NIGHT, nightAt, nightWhen, span } from './night.js';
 
 const $ = id => document.getElementById(id);
 const el = (t, props = {}, ...kids) => { const e = Object.assign(document.createElement(t), props); e.append(...kids); return e; };
@@ -67,7 +68,7 @@ async function lost(why, hello) {
   back('The connection dropped and would not come back.');
 }
 let myLog = false;
-function back(why) { myLog = false; lines.clear(); party = []; tide = null; tideBar(); partyBars(); if (panel.open) panel.close(); retry = 0; link = null; me = null; myId = null; ents.clear(); $('game').hidden = true; $('title').hidden = false; $('err').textContent = why; $('play').disabled = false; }
+function back(why) { myLog = false; lines.clear(); party = []; tide = null; tideBar(); partyBars(); if (panel.open) panel.close(); retry = 0; link = null; me = null; myId = null; ents.clear(); $('game').hidden = true; $('title').hidden = false; nightTitle(); $('err').textContent = why; $('play').disabled = false; }
 
 function got(m) {
   if (m.t === 's') return snap(m);
@@ -92,6 +93,22 @@ function got(m) {
   else if (m.t === 'you') { $('myname').textContent = m.n; $('name').value = m.n; store.set('name', m.n); hello0.name = m.n; delete hello0.code; }
   else if (m.t === 'code') codePanel(m.c);
 }
+// ---------- Lantern Night, the weekly game night ----------
+let nightAtT = 0;
+function nightHud() { // in the corner while it is on, and for the hour before
+  const b = $('night'), N = roster.night, next = nightAt(), soon = !link?.solo && !N && !next.on && next.start - Date.now() < 3600000; b.hidden = !N && !soon; if (b.hidden) return;
+  b.firstElementChild.textContent = NIGHT.name; b.lastElementChild.textContent = soon ? `starts in ${span(next.start - Date.now())}` : N[1] >= 4 ? `all lit, ${span(N[0] * 1000)} left` : `${N[1]} of 4 lit, next ${N[2]}%`;
+}
+function nightTitle() { const n = nightAt(); $('when').textContent = n.on ? `${NIGHT.name} is on now, for ${span(n.end - Date.now())} more` : `${NIGHT.name}: ${nightWhen(n.start).replace(',', '')}`; }
+function nightPanel() { open(() => { const n = nightAt(), N = link && roster.night;
+  panel.replaceChildren(el('h2', { textContent: NIGHT.name }), para(n.on ? `On now, for ${span(n.end - Date.now())} more.` : `Next: ${nightWhen(n.start)}. That is in ${span(n.start - Date.now())}. It happens every week and lasts an hour.`),
+    ...(N ? [para(`${N[1]} of 4 lanterns lit.${N[1] < 4 ? ` The next one is at ${N[2]}%.` : ''} ${N[3] ? `You have been paid for ${N[3]}.` : 'Help a little to be paid for every lantern.'}`)] : []),
+    para('For one hour, everyone online lights four lanterns by the well together. Beating monsters, catching fish, riding laps and picking petals all add light. It works with one person and gets easier with friends.'),
+    para('Each lantern pays xp, gold and potions, and the second and fourth add gear. Help a little and you are paid for all of them, even if you come late. There is a quarter more xp all hour, the Ink Tide and the Spill come more often, and the Great Spill rises in Bell Meadow for the last ten minutes.'),
+    para('Your first night earns a small lantern that floats beside you for good, and four more nights add one each.', 'dim'),
+    ...(link?.solo || realm === 'solo' ? [para('It happens in the online world, not when you play alone.', 'dim')] : []),
+    el('a', { href: '/game-night/lantern-night.ics', target: '_blank', rel: 'noopener', textContent: 'Add it to your calendar' }), closeB()); }); panel.scrollTop = 0; }
+$('when').onclick = nightPanel; $('night').onclick = nightPanel; nightTitle(); setInterval(() => { if (!$('title').hidden) nightTitle(); else if (link) nightHud(); }, 20000);
 const SHOUTS = ['Hello!', 'Over here!', 'Thank you!', 'Help!', 'Follow me!', 'Well done!', 'Boss fight?', 'Goodbye!'];
 let askT, hello0 = {};
 $('yes').onclick = () => { if (asker) link?.send({ t: 'yes', g: asker.id }); $('ask').hidden = true; }; $('no').onclick = () => { $('ask').hidden = true; };
@@ -103,7 +120,7 @@ function snap(m) {
   for (const id of m.g || []) { ents.delete(id); if (target === id) target = null; }
   for (const [id, x, z, dir, act, hp] of m.u) { const e = ents.get(id); if (!e) continue; e.act = act; e.hp = hp; e.buf.push([m.T, x, z, dir]); if (e.buf.length > 12) e.buf.shift(); if (e.x === undefined) { e.x = x; e.z = z; e.dir = dir; } }
   if (m.me) { const was = me; me = m.me; if (me.hp <= 0) dead = true; else if (dead && me.hp > 0) dead = false; hud(was); }
-  if (m.on) roster = m.on; if (m.tide) { tide = m.tide; tideBar(); }
+  if (m.on) { roster = m.on; nightAtT = clock; nightHud(); } if (m.tide) { tide = m.tide; tideBar(); }
   for (const e of m.e || []) event(e);
 }
 const where = id => id === myId ? you : ents.get(id);
@@ -111,6 +128,7 @@ function event([k, id, a, b, c, d]) {
   if (k === 'pool') { fx.push({ k: 'warn', x: a, z: b, t: clock, d, r: c }); return sound('warn', { x: a, z: b }); }
   if (k === 'splash') { fx.push({ k: 'ring', x: a, z: b, t: clock, d: .45, r: c, c: [.7, .4, 1] }); for (let i = 0; i < 16; i++) fx.push({ k: 'bit', x: a, z: b, y: .1, vx: Math.random() * 6 - 3, vy: 3 + Math.random() * 3, vz: Math.random() * 6 - 3, t: clock, d: .8, g: 'QWERTY?&'[i % 8], c: [.75, .5, 1] }); return sound('hit', { x: a, z: b }); }
   if (k === 'dim') { sound('hit', { x: -3.4, z: 1.2 }); for (let i = 0; i < 8; i++) fx.push({ k: 'bit', x: -3.4, z: 1.2, y: 1, vx: Math.random() * 4 - 2, vy: 3, vz: Math.random() * 4 - 2, t: clock, d: .7, g: '*', c: [1, .7, .3] }); return; }
+  if (k === 'lamp') { sound('level'); for (let i = 0; i < 30; i++) fx.push({ k: 'bit', x: -3.4 + Math.cos(i) * 2, z: 1.2 + Math.sin(i) * 2, y: .5, vx: 0, vy: 2.5, vz: 0, up: 1, t: clock + i * .03, d: 1.2, g: '*', c: [1, .7, .3] }); return; }
   if (k === 'line') { lines.set(id, { x: a, z: b, s: '', t: clock }); return sound('swing', { x: a, z: b }); }
   if (k === 'nib' || k === 'bite') { const f = lines.get(id); if (!f) return; f.s = k; f.t = clock; if (id === myId) { sound(k === 'bite' ? 'coin' : 'swing'); if (k === 'bite') try { navigator.vibrate?.(90); } catch { /* not allowed */ } } return; }
   if (k === 'reel') { lines.delete(id); return; }
@@ -323,7 +341,7 @@ function playerPanel(e) { const mate = party.some(o => o[0] === e.id); open(() =
 function menu() { open(() => panel.replaceChildren(el('h2', { textContent: link.solo ? 'Playing alone' : `${roster.n} in the world` }), ...(link.solo ? [para('This world is running on your device. Your progress is saved in this browser.', 'dim')] : roster.top.map(([n, l]) => el('div', { className: 'row' }, el('span', { textContent: n }), el('span', { textContent: 'level ' + l })))),
   el('div', { className: 'shouts' }, ...SHOUTS.map((t, i) => btn(t, () => { link.send({ t: 'e', i }); panel.close(); }))),
   ...(link.solo && !me.crown && /[?&]test\b/.test(location.search) ? [btn('Skip ahead to the library, at level 12', () => { link.skip(); panel.close(); })] : []),
-  btn('Journal', journal), btn('Hall of fame', () => link.send({ t: 'top' })), ...(party.length ? [btn('Leave your party', () => { link.send({ t: 'quit' }); panel.close(); })] : []),
+  btn(NIGHT.name, nightPanel), btn('Journal', journal), btn('Hall of fame', () => link.send({ t: 'top' })), ...(party.length ? [btn('Leave your party', () => { link.send({ t: 'quit' }); panel.close(); })] : []),
   btn(hush ? 'Turn world chat on' : 'Turn world chat off', () => { hush = !hush; store.set('hush', hush ? '1' : '0'); menu(); }),
   btn(quiet ? 'Turn sounds on' : 'Turn sounds off', () => { quiet = !quiet; store.set('quiet', quiet ? '1' : '0'); menu(); }), btn(music.off ? 'Turn music on' : 'Turn music off', () => { music.toggle(); store.set('nomusic', music.off ? '1' : '0'); menu(); }),
   ...(link.solo ? [] : [btn('Move character to another device', () => link.send({ t: 'code' }))]),
@@ -342,7 +360,7 @@ function mapPanel() { if (you.x > LIB_X) return libraryMap(); open(() => {
     for (let j = 0; j < N; j += 9) for (let i = 0; i < N; i += 7) { const wx = i / N * HALF * 2 - HALF, wz = j / N * HALF * 2 - HALF, g = regionAt(wx, wz), s = ch[g]; const w = riverDist(wx, wz) < 3.5, pa = pathDist(wx, wz) < 1.8; m.fillStyle = w ? '#5a86e6' : pa ? '#8b7f86' : col[g]; m.fillText(w ? '~' : pa ? ':' : s[(i * 7 + j * 3) % s.length], i, j + 8); } 
     m.font = '700 22px "Sofia Sans Extra Condensed",sans-serif'; m.textAlign = 'center'; m.lineWidth = 5; m.strokeStyle = '#080a14'; m.fillStyle = '#fff'; for (const [t, a, b] of [['Lanternrest', 0, -14], ['Bell Meadow', 8, 62], ['Rosebriar', -74, 26], ['Hollow Wood', 84, 34], ['Cairnfield', -52, -66], ["The King's Ring", 0, -108]]) { m.strokeText(t, P(a), P(b)); m.fillText(t, P(a), P(b)); } }
   x.drawImage(mapImg, 0, 0); const dot = (a, b, f, r) => { x.fillStyle = f; x.strokeStyle = '#000'; x.lineWidth = 3; x.beginPath(); x.arc(P(a), P(b), r, 0, 7); x.stroke(); x.fill(); };
-  const g = questSpot(); for (const [n, h] of NAMED) { x.font = '700 17px "Sofia Sans Extra Condensed",sans-serif'; x.textAlign = 'center'; x.lineWidth = 4; x.strokeStyle = '#080a14'; x.fillStyle = '#ffe9b8'; const q = NPCS.find(p => p.key === n), M = you.x > LIB_X; if (M === q.x > LIB_X) { x.strokeText(h, MX(q.x, M), MZ(q.z, M)); x.fillText(h, MX(q.x, M), MZ(q.z, M)); } } const g2 = taleSpot(); if (g2) { x.strokeStyle = '#ffd98a'; x.lineWidth = 3; x.beginPath(); x.arc(MX(g2.x, you.x > LIB_X), MZ(g2.z, you.x > LIB_X), 16, 0, 7); x.stroke(); } if (g) { x.strokeStyle = '#ff8a3c'; x.lineWidth = 3; x.beginPath(); x.arc(P(g.x), P(g.z), 11, 0, 7); x.stroke(); } for (const o of party) if (o[0] !== myId && o[4] < LIB_X) dot(o[4], o[5], '#5cc9a7', 6); if (tide) dot(-3.4, 1.2, '#ff5a6a', 8); if (roster.spill) { const [a, b, l] = roster.spill; dot(a, b, '#a06bff', 10); x.font = '700 20px "Sofia Sans Extra Condensed",sans-serif'; x.lineWidth = 4; x.strokeStyle = '#080a14'; x.fillStyle = '#d9c2ff'; x.strokeText(`The Spill, level ${l}`, P(a), P(b) - 15); x.fillText(`The Spill, level ${l}`, P(a), P(b) - 15); } dot(you.x, you.z, '#fff', 6);
+  const g = questSpot(); for (const [n, h] of NAMED) { x.font = '700 17px "Sofia Sans Extra Condensed",sans-serif'; x.textAlign = 'center'; x.lineWidth = 4; x.strokeStyle = '#080a14'; x.fillStyle = '#ffe9b8'; const q = NPCS.find(p => p.key === n), M = you.x > LIB_X; if (M === q.x > LIB_X) { x.strokeText(h, MX(q.x, M), MZ(q.z, M)); x.fillText(h, MX(q.x, M), MZ(q.z, M)); } } const g2 = taleSpot(); if (g2) { x.strokeStyle = '#ffd98a'; x.lineWidth = 3; x.beginPath(); x.arc(MX(g2.x, you.x > LIB_X), MZ(g2.z, you.x > LIB_X), 16, 0, 7); x.stroke(); } if (g) { x.strokeStyle = '#ff8a3c'; x.lineWidth = 3; x.beginPath(); x.arc(P(g.x), P(g.z), 11, 0, 7); x.stroke(); } for (const o of party) if (o[0] !== myId && o[4] < LIB_X) dot(o[4], o[5], '#5cc9a7', 6); if (tide) dot(-3.4, 1.2, '#ff5a6a', 8); if (roster.spill) { const [a, b, l, big] = roster.spill, name = big ? 'The Great Spill' : 'The Spill'; dot(a, b, '#a06bff', 10); x.font = '700 20px "Sofia Sans Extra Condensed",sans-serif'; x.lineWidth = 4; x.strokeStyle = '#080a14'; x.fillStyle = '#d9c2ff'; x.strokeText(`${name}, level ${l}`, P(a), P(b) - 15); x.fillText(`${name}, level ${l}`, P(a), P(b) - 15); } dot(you.x, you.z, '#fff', 6);
   panel.replaceChildren(el('h2', { textContent: 'Map' }), para('White dot: you. Green dots: your party. Orange ring: your job. Gold ring: the story. Purple dot: the Spill, when it is about.', 'dim'), c, closeB()); }); }
 $('bmap').onclick = mapPanel; $('bmenu').onclick = menu; $('quest').onclick = () => { if (!me) return; const q = questAt(me.q); open(() => panel.replaceChildren(el('h2', { textContent: me.qon ? q.title : 'No task yet' }), para(me.qon ? q.text : giver(me.q).x > LIB_X ? 'Someone is calling from the bottom of the well in Lanternrest. Stand beside it and climb down.' : 'Maren, the elder, is standing by the well in Lanternrest. Tap Maren to talk.'), closeB())); }; $('talk').onclick = () => talk();
 $('say').addEventListener('submit', e => { e.preventDefault(); const v = $('msg').value.trim(); if (v && link) link.send({ t: 'c', m: v }); $('msg').value = ''; $('msg').blur(); });
@@ -417,7 +435,7 @@ const faces = {}, DRESS = {
   lamplighter: { cloak: [.95, .7, .25], coat: [.5, .42, .4], scale: .82, weapon: 0, lantern: 1 }, fisher: { cloak: [.2, .5, .55], coat: [.4, .55, .5], hat: 'brim', weapon: 0 }, hermit: { cloak: [.45, .3, .35], coat: [.6, .5, .5], hat: 'hood', weapon: 0 },
   rider: { cloak: [.9, .3, .3], coat: [.75, .7, .6], weapon: 0 }, halden: { cloak: [.35, .25, .6], coat: [.7, .68, .8], weapon: 0 } };
 const HORSE = { c: [.62, .62, .7], hair: [1, 1, 1] };
-function hero(e, t) { const c = LOOKS[e.look || 0]; if ((e.act || 0) === 9) return; if (e.pet) pet(R, e, t, e.pet); if (e.ride) { beast(R, e, t, { ...HORSE, cloth: [c[0] * .35 + .1, c[1] * .35 + .1, c[2] * .6 + .3] }); } person(R, e, t, { cloak: c, weapon: 1 + (e.b || 0), crown: e.crown }); if (e.halo) for (let i = 0; i < 7; i++) { const a = t * .9 + i * .9; R.sprite(e.x + Math.cos(a) * .75, (e.ride ? 2.9 : 2.1) + Math.sin(a * 2) * .12, e.z + Math.sin(a) * .5, .28, G('written'[i]), [1, .85, .5], .9, 3); } }
+function hero(e, t) { const c = LOOKS[e.look || 0]; if ((e.act || 0) === 9) return; if (e.pet) pet(R, e, t, e.pet); if (e.lamps) myLamps(R, e, t, e.lamps); if (e.ride) { beast(R, e, t, { ...HORSE, cloth: [c[0] * .35 + .1, c[1] * .35 + .1, c[2] * .6 + .3] }); } person(R, e, t, { cloak: c, weapon: 1 + (e.b || 0), crown: e.crown }); if (e.halo) for (let i = 0; i < 7; i++) { const a = t * .9 + i * .9; R.sprite(e.x + Math.cos(a) * .75, (e.ride ? 2.9 : 2.1) + Math.sin(a * 2) * .12, e.z + Math.sin(a) * .5, .28, G('written'[i]), [1, .85, .5], .9, 3); } }
 
 let last = performance.now(), slow = 0, frames = 0;
 function frame(now) {
@@ -433,9 +451,10 @@ function frame(now) {
   const hw = R.w / 2 / R.S + 5, hh = R.h / 2 / R.S / .7 + 7, seen = p => Math.abs(p.x - cam.x) < hw && p.z - cam.z > -hh && p.z - cam.z < hh;
   for (const p of MAP.props) if (seen(p)) { if (p.t === 'roll') roll(R, p, t, L.tale); else if (p.x > LIB_X) library(R, p, t); else prop(R, p, t); } if (live) for (const q of doors()) if (seen(q)) ladder(R, q.x, q.z + (q.need ? 0 : .6), t); if (seen({ x: riverX(BRIDGE_Z), z: BRIDGE_Z })) bridge(R, riverX(BRIDGE_Z), BRIDGE_Z);
   if (live) { LANTERNS.forEach((q, i) => { if (seen(q)) lantern(R, q, t, L.tale > 3 || (L.tale === 3 && i < L.lit)); }); for (const q of missing()) if (seen(q)) page(R, q, t); GATES.forEach((q, i) => { if (seen(q)) gate(R, q, t, L.race && L.race.i % GATES.length === i, i + 1); }); for (const [id, f] of lines) { const e = where(id); if (e?.x !== undefined) rod(R, e, f, t); } }
+  if (live && roster.night && seen({ x: -3.4, z: 1.2 })) wellLamps(R, -3.4, 1.2, t, roster.night[1]);
   for (const n of people()) if (seen(n)) { const face = Math.hypot(you.x - n.x, you.z - n.z) < 5 ? Math.atan2(you.x - n.x, you.z - n.z) : n.dir; const nd = faces[n.id] = turn(faces[n.id] ?? n.dir, face, .06); person(R, { x: n.x, z: n.z, dir: nd }, t, DRESS[n.key] || n.key === 'librarian' ? { cloak: [.75, .55, .3], coat: [.45, .6, .62], hat: 'brim', weapon: 0, lantern: 1 } : n.key === 'elder' ? { cloak: [.5, .45, .85], coat: [.8, .8, .95], hat: 'hood', weapon: 0, lantern: 1 } : { coat: [.7, .45, .3], hat: 'brim', weapon: 0 }); }
   const st = skew === null ? 0 : now / 1000 + skew - .22;
-  for (const [id, e] of ents) { if (id === myId) { you.look = e.look; you.b = e.b; you.crown = e.crown; you.halo = e.halo; you.pet = e.pet; continue; } if (e.k === 'letter') { letter(R, e, t); continue; } if (e.k === 'petal') { petal(R, e, t); continue; } tween(e, st, dt); e.swing = Math.max(0, e.swing - dt * 3.4); if (e.x === undefined || !seen(e)) continue;
+  for (const [id, e] of ents) { if (id === myId) { you.look = e.look; you.b = e.b; you.crown = e.crown; you.halo = e.halo; you.pet = e.pet; you.lamps = e.lamps; continue; } if (e.k === 'letter') { letter(R, e, t); continue; } if (e.k === 'petal') { petal(R, e, t); continue; } tween(e, st, dt); e.swing = Math.max(0, e.swing - dt * 3.4); if (e.x === undefined || !seen(e)) continue;
     if (e.k === 'player') { e.ride = e.act >= 4 && e.act < 9; hero(e, t); R.pushers.push([e.x, e.z, .9]); } else { e.top = mob(R, e, t); if (e.k !== 'wisp' && you.x < LIB_X) R.pushers.push([e.x, e.z, KINDS[e.k].big ? 2.2 : .9]); if (e.flash > t) R.light(e.x, 1.4, e.z, 2.5, [2.4, 2.2, 2]); } }
   if (live ? myId : true) { you.ride = live ? me?.mount : true; if (!live) { you.look = look; } if (!dead) hero(you, t); R.pushers.unshift([you.x, you.z, you.ride ? 1.5 : 1]); R.light(you.x, 2, you.z + .6, 6.5, [.5, .47, .5]); }
   const T = foe(target); if (T && live) R.sprite(T.x, .03, T.z, (KINDS[T.k].big ? 5 : 2) + Math.sin(t * 5) * .1, RING, [1, .35, .35], .9, 3); if (goal && !goal.npc) R.sprite(goal.x, .03, goal.z, .8, RING, [.8, .9, 1], .6, 3);
