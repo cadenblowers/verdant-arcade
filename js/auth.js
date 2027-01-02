@@ -11,7 +11,69 @@
 (function () {
   const C = GG.config, D = GG.data, S = GG.store;
   const SB_URL = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js";
+  const ROBOT_URL = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
   let sb = null, listeners = [];
+
+  // ---------- "not a robot" check (Cloudflare Turnstile) ----------
+  // Supabase checks the token on sign-up, sign-in and password reset. Each token works once.
+  const robot = {
+    id: null, el: null, token: "", failed: false, waiting: [],
+    settle(token) { this.token = token; this.failed = !token; this.waiting.splice(0).forEach(f => f()); },
+    async mount(el) {
+      if (this.id !== null) { try { window.turnstile.remove(this.id); } catch (e) {} }
+      this.id = null; this.el = el; this.token = ""; this.failed = false;
+      if (!el) return;
+      try {
+        if (!window.turnstile) await (this.loading = this.loading || loadScript(ROBOT_URL));
+        if (this.el !== el) return;   // the form changed while the script was loading
+        this.id = window.turnstile.render(el, {
+          sitekey: C.supabase.robotCheckKey, theme: "dark", size: el.clientWidth < 300 ? "compact" : "flexible",
+          callback: t => this.settle(t),
+          "expired-callback": () => { this.token = ""; },
+          "error-callback": () => { this.settle(""); return true; },
+          "unsupported-callback": () => this.settle("")
+        });
+      } catch (e) { this.loading = null; if (this.el === el) this.settle(""); }
+    },
+    // Hands over the token and starts a fresh check for the next try. If the check can't
+    // run in this browser we send the request without one and let Supabase decide.
+    async take() {
+      if (!this.el) return undefined;
+      if (!this.token && !this.failed) await Promise.race([new Promise(r => this.waiting.push(r)), new Promise(r => setTimeout(r, 8000))]);
+      if (!this.token && !this.failed) throw new Error("Please finish the robot check above, then try again.");
+      const t = this.token || undefined;
+      this.token = "";
+      return t;
+    },
+    reset() { if (this.id !== null) { this.token = ""; this.failed = false; try { window.turnstile.reset(this.id); } catch (e) {} } }
+  };
+  // Runs one Supabase sign-in call with a robot check token.
+  async function checked(call) {
+    const captchaToken = await robot.take();
+    const { data, error } = await call(captchaToken);
+    if (!error) return data;
+    robot.reset();
+    if (error.code === "captcha_failed" || /captcha/i.test(error.message)) throw new Error("The robot check didn't go through. Refresh the page and try again. If you use an ad blocker, turn it off for this site first.");
+    throw error;
+  }
+
+  // Has this password been in a known data leak? Only the first 5 characters of its
+  // SHA-1 hash are sent, so the service never learns the password. If the service can't
+  // be reached, the password is allowed.
+  async function leaked(password) {
+    try {
+      const buf = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(password));
+      const hash = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+      const stop = new AbortController(), t = setTimeout(() => stop.abort(), 4000);
+      try {
+        const r = await fetch("https://api.pwnedpasswords.com/range/" + hash.slice(0, 5), { signal: stop.signal });
+        return r.ok && (await r.text()).split("\n").some(l => { const [end, n] = l.trim().split(":"); return end === hash.slice(5) && +n > 0; });
+      } finally { clearTimeout(t); }
+    } catch (e) { return false; }
+  }
+  async function refuseLeaked(password) {
+    if (await leaked(password)) throw new Error("That password has appeared in a data leak on another website, so it's easy to guess. Please choose a different one.");
+  }
 
   const auth = {
     mode: C.supabase && C.supabase.url ? "supabase" : "demo",
@@ -55,13 +117,13 @@
 
     // ---------- real accounts ----------
     async signUp({ nickname, email, password }) {
-      const { data, error } = await sb.auth.signUp({ email, password, options: { data: { nickname, is_13_plus: true }, emailRedirectTo: location.origin + location.pathname } });
-      if (error) throw error;
+      await refuseLeaked(password);
+      const data = await checked(captchaToken => sb.auth.signUp({ email, password, options: { data: { nickname, is_13_plus: true }, emailRedirectTo: location.origin + location.pathname, captchaToken } }));
       return data.session ? "signed-in" : "check-email";
     },
-    async signIn({ email, password }) { const { error } = await sb.auth.signInWithPassword({ email, password }); if (error) throw error; },
+    async signIn({ email, password }) { await checked(captchaToken => sb.auth.signInWithPassword({ email, password, options: { captchaToken } })); },
     async google() { const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } }); if (error) throw error; },
-    async updatePassword(password) { const { error } = await sb.auth.updateUser({ password }); if (error) throw error; this.recovering = false; },
+    async updatePassword(password) { await refuseLeaked(password); const { error } = await sb.auth.updateUser({ password }); if (error) throw error; this.recovering = false; },
     async gameBoard(game) { if (this.mode !== "supabase" || !sb) return null; const { data, error } = await sb.rpc("game_leaderboard", { game }); if (error) throw error; return data || []; },
     // ---------- daily challenge ----------
     async dailyBoard(day) { if (this.mode !== "supabase" || !sb) return null; const { data, error } = await sb.rpc("daily_board", { p_day: day }); if (error) throw error; return data || []; },
@@ -71,7 +133,9 @@
     async markMessage(id, read) { const { error } = await sb.from("messages").update({ read_at: read ? new Date().toISOString() : null }).eq("id", id); if (error) throw error; },
     async deleteMessage(id) { const { error } = await sb.from("messages").delete().eq("id", id); if (error) throw error; },
 
-    async resetPassword(email) { const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }); if (error) throw error; },
+    async resetPassword(email) { await checked(captchaToken => sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname, captchaToken })); robot.reset(); },
+    // Shows the robot check in el, or clears it when there is nowhere to show it.
+    robotCheck(el) { return robot.mount(this.mode === "supabase" && C.supabase.robotCheckKey ? el : null); },
 
     async loadRemote(user) {
       const { data: prof } = await sb.from("profiles").select("*").eq("id", user.id).maybeSingle();

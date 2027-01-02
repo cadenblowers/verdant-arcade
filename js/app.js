@@ -312,8 +312,8 @@ GG.ads = GG.ads || { mount() {}, checkBlocked(cb) { cb(true); }, adBreak(stage, 
       <select class="field" id="aYear" required><option value="">Year</option>${Array.from({ length: 100 }, (_, i) => `<option>${y - i}</option>`).join("")}</select></div>
       <p class="note" style="font-size:12px;margin:6px 0 0">We only use this to check you're old enough for an account. We don't store your birthday.</p>`;
   };
-  function openAuth(t = "signup") { tab = t; renderAuth(); $("#authModal").classList.add("open"); setTimeout(() => { const f = $("#authForm input, #authForm select"); f && f.focus(); }, 50); }
-  function closeAuth() { $("#authModal").classList.remove("open"); }
+  function openAuth(t = "signup") { tab = t; $("#authModal").classList.add("open"); renderAuth(); setTimeout(() => { const f = $("#authForm input, #authForm select"); f && f.focus(); }, 50); }
+  function closeAuth() { $("#authModal").classList.remove("open"); A.robotCheck(null); }
   $("#authClose").onclick = closeAuth;
   $("#authModal").addEventListener("click", e => { if (e.target.id === "authModal" || e.target.hasAttribute("data-close")) closeAuth(); });
   $("#authTabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; renderAuth(); } });
@@ -322,7 +322,8 @@ GG.ads = GG.ads || { mount() {}, checkBlocked(cb) { cb(true); }, adBreak(stage, 
   A.onRecovery = () => { tab = "newpass"; renderAuth(); $("#authModal").classList.add("open"); };
   function renderAuth() {
     $$("#authTabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
-    const real = A.mode === "supabase", f = $("#authForm");
+    const real = A.mode === "supabase", f = $("#authForm"), robotBox = real && C.supabase.robotCheckKey ? `<div id="aRobot" style="margin-top:14px;min-height:65px"></div>` : "";
+    A.robotCheck(null);
     if (tab === "newpass") {
       $("#authTitle").textContent = "Choose a new password";
       f.innerHTML = `<label class="lbl" for="aNew">New password (8+ characters)</label><input class="field" id="aNew" type="password" minlength="8" required autocomplete="new-password"><div class="err" id="aErr"></div><button class="btn btn-primary" style="width:100%;margin-top:6px" type="submit">Save password</button>`;
@@ -340,13 +341,13 @@ GG.ads = GG.ads || { mount() {}, checkBlocked(cb) { cb(true); }, adBreak(stage, 
         <p class="note warn" style="font-size:12px;margin:6px 0 0">⚠️ Please double-check your email. You'll use it to sign in, and if it has a typo we can't recover your account.</p>
         <label class="lbl" for="aPass">Password (8+ characters)</label><input class="field" id="aPass" type="password" minlength="8" required autocomplete="new-password">` : ""}
         ${birthFields()}
-        <div class="err" id="aErr"></div>
+        ${robotBox}<div class="err" id="aErr"></div>
         <button class="btn btn-primary" style="width:100%;margin-top:6px" type="submit">Create account</button>
         ${real ? (C.supabase.google ? `<div class="divider">or</div><button type="button" class="btn btn-google" id="aGoogle">Continue with Google</button>` : "") : `<p class="note warn" style="font-size:12px;margin-top:10px">Prototype: accounts are saved on this device until the database is switched on. No email or password is needed yet.</p>`}`;
     } else if (real) {
       f.innerHTML = `<label class="lbl" for="aEmail">Email</label><input class="field" id="aEmail" type="email" required autocomplete="email">
         <label class="lbl" for="aPass">Password</label><input class="field" id="aPass" type="password" required autocomplete="current-password">
-        <div class="err" id="aErr"></div>
+        ${robotBox}<div class="err" id="aErr"></div>
         <button class="btn btn-primary" style="width:100%;margin-top:6px" type="submit">Sign in</button>
         <button type="button" class="btn btn-ghost btn-sm" id="aForgot" style="margin-top:8px">Forgot password?</button>
         ${C.supabase.google ? `<div class="divider">or</div><button type="button" class="btn btn-google" id="aGoogle">Continue with Google</button>` : ""}`;
@@ -355,6 +356,7 @@ GG.ads = GG.ads || { mount() {}, checkBlocked(cb) { cb(true); }, adBreak(stage, 
       f.innerHTML = list.length ? `<p class="note">Accounts on this device:</p><div class="acct-list">${list.map(a => `<button type="button" class="btn btn-ghost" style="justify-content:flex-start" data-switch="${esc(a.id)}">🌿 ${esc(a.name)}</button>`).join("")}</div>`
         : `<p class="note">No accounts on this device yet. <a href="#" id="toSignup">Create one</a>.</p>`;
     }
+    A.robotCheck($("#aRobot"));
     const g = $("#aGoogle");
     if (g) g.onclick = async () => {
       if (tab === "signup" && !ageCheck()) return;
@@ -394,7 +396,7 @@ GG.ads = GG.ads || { mount() {}, checkBlocked(cb) { cb(true); }, adBreak(stage, 
         await A.signIn({ email: $("#aEmail").value.trim(), password: $("#aPass").value });
         closeAuth(); toast("Welcome back, " + D.me.name);
       }
-    } catch (ex) { err.textContent = ex.message || "Something went wrong. Try again."; if (btn) { btn.disabled = false; btn.textContent = tab === "signup" ? "Create account" : "Sign in"; } }
+    } catch (ex) { err.textContent = ex.message || "Something went wrong. Try again."; if (btn) { btn.disabled = false; btn.textContent = tab === "newpass" ? "Save password" : tab === "signup" ? "Create account" : "Sign in"; } }
   });
 
   function levelUp(n) {

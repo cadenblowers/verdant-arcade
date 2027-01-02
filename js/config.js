@@ -18,7 +18,11 @@ GG.config = {
   // Accounts. Leave blank for device-only demo accounts. Fill both in (from
   // Supabase → Project Settings → API) to switch on real accounts. The anon key
   // is safe to publish; Row Level Security in schema.sql protects the data.
-  supabase: { emails: true, google: false, url: "https://lnjfvgvrhcrpamcyqjgz.supabase.co", anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxuamZ2Z3ZyaGNycGFtY3lxamd6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2NTE5NzQsImV4cCI6MjExMzIyNzk3NH0.4wqDybxhzjfSdR0xr8HBEYCivEEz1DMW4nPbhOWSraw" },
+  // robotCheckKey is the public "site key" of the Cloudflare Turnstile widget. Blank means
+  // no robot check. The matching secret key goes only in Supabase, under Authentication >
+  // Bot and Abuse Protection, never here. Fill this in BEFORE switching the check on
+  // there, and switch it off there BEFORE blanking this, or nobody can sign in.
+  supabase: { robotCheckKey: "0x4AAAAAAHNW9zmAW_Vup6ua", emails: true, google: false, url: "https://lnjfvgvrhcrpamcyqjgz.supabase.co", anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxuamZ2Z3ZyaGNycGFtY3lxamd6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2NTE5NzQsImV4cCI6MjExMzIyNzk3NH0.4wqDybxhzjfSdR0xr8HBEYCivEEz1DMW4nPbhOWSraw" },
 
   // Ad provider. "off" shows no ads and no empty boxes. Switch to "adsense"
   // after Google approves the site, and fill in the client + slot ids.
