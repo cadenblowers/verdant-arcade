@@ -17,11 +17,11 @@
   // ---------- "not a robot" check (Cloudflare Turnstile) ----------
   // Supabase checks the token on sign-up, sign-in and password reset. Each token works once.
   const robot = {
-    id: null, el: null, token: "", failed: false, waiting: [],
+    id: null, el: null, token: "", failed: false, asking: false, waiting: [],
     settle(token) { this.token = token; this.failed = !token; this.waiting.splice(0).forEach(f => f()); },
     async mount(el) {
       if (this.id !== null) { try { window.turnstile.remove(this.id); } catch (e) {} }
-      this.id = null; this.el = el; this.token = ""; this.failed = false;
+      this.id = null; this.el = el; this.token = ""; this.failed = this.asking = false;
       if (!el) return;
       try {
         if (!window.turnstile) await (this.loading = this.loading || loadScript(ROBOT_URL));
@@ -29,6 +29,8 @@
         this.id = window.turnstile.render(el, {
           sitekey: C.supabase.robotCheckKey, theme: "dark", size: el.clientWidth < 300 ? "compact" : "flexible",
           callback: t => this.settle(t),
+          "before-interactive-callback": () => { this.asking = true; },
+          "after-interactive-callback": () => { this.asking = false; },
           "expired-callback": () => { this.token = ""; },
           "error-callback": () => { this.settle(""); return true; },
           "unsupported-callback": () => this.settle("")
@@ -36,16 +38,16 @@
       } catch (e) { this.loading = null; if (this.el === el) this.settle(""); }
     },
     // Hands over the token and starts a fresh check for the next try. If the check can't
-    // run in this browser we send the request without one and let Supabase decide.
+    // run or hangs in this browser we send the request without one and let Supabase decide.
     async take() {
       if (!this.el) return undefined;
       if (!this.token && !this.failed) await Promise.race([new Promise(r => this.waiting.push(r)), new Promise(r => setTimeout(r, 8000))]);
-      if (!this.token && !this.failed) throw new Error("Please finish the robot check above, then try again.");
+      if (!this.token && this.asking) throw new Error("Please finish the robot check above, then try again.");
       const t = this.token || undefined;
       this.token = "";
       return t;
     },
-    reset() { if (this.id !== null) { this.token = ""; this.failed = false; try { window.turnstile.reset(this.id); } catch (e) {} } }
+    reset() { if (this.id !== null) { this.token = ""; this.failed = this.asking = false; try { window.turnstile.reset(this.id); } catch (e) {} } }
   };
   // Runs one Supabase sign-in call with a robot check token.
   async function checked(call) {
