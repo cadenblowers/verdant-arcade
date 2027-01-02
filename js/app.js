@@ -171,7 +171,7 @@ GG.ads = GG.ads || { mount() {}, checkBlocked(cb) { cb(true); }, adBreak(stage, 
     list.innerHTML = rows.map(r => { const g = gameById(r.game); return `<div class="panel msg ${r.read_at ? "" : "new"}" data-id="${r.id}">
       <div class="note"><b>${KIND[r.kind] || "Message"}</b>${g ? " · " + esc(g.title) : ""} · ${new Date(r.created_at).toLocaleString()}</div>
       <p>${esc(r.body)}</p>${r.device ? `<div class="note">${esc(r.device)}</div>` : ""}
-      <div class="ab-btns">${r.reply_to ? `<a class="btn btn-primary btn-sm" href="mailto:${encodeURIComponent(r.reply_to)}?subject=${encodeURIComponent("Your message to Verdant Arcade")}">Reply by email</a>` : ""}<button class="btn btn-ghost btn-sm" data-read="${r.read_at ? "" : 1}">${r.read_at ? "Mark as new" : "Mark as read"}</button><button class="btn btn-ghost btn-sm" data-del>Delete</button></div></div>`; }).join("") || `<div class="empty">No messages yet.</div>`;
+      <div class="ab-btns">${r.reply_to ? `<a class="btn btn-primary btn-sm" href="https://mail.google.com/mail/?authuser=verdantarcade@gmail.com&view=cm&fs=1&to=${encodeURIComponent(r.reply_to)}&su=${encodeURIComponent("Your message to Verdant Arcade")}" target="_blank" rel="noopener">Reply by email</a>` : ""}<button class="btn btn-ghost btn-sm" data-read="${r.read_at ? "" : 1}">${r.read_at ? "Mark as new" : "Mark as read"}</button><button class="btn btn-ghost btn-sm" data-del>Delete</button></div></div>`; }).join("") || `<div class="empty">No messages yet.</div>`;
   }
   $("#inboxList").addEventListener("click", async e => {
     const b = e.target.closest("button"), m = e.target.closest(".msg"); if (!b || !m) return;
