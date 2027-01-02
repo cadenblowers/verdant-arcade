@@ -9,14 +9,11 @@
  * ------------------------------------------------------------------ */
 (function () {
   const LIST = [
-    { game: "seed-drop", name: "Same seeds for everyone", rule: "Every player gets the same seeds in the same order today.", goals: [500, 1000, 2000] },
-    { game: "thornblade", twist: "glass", name: "Glass blade", rule: "You only have 4 hearts, but every slash hits twice as hard.", goals: [200, 450, 900] },
-    { game: "bee-line", name: "Same garden for everyone", rule: "Every player starts in the same garden today.", goals: [100, 250, 500] },
-    { game: "wildfire-watch", twist: "dry", name: "Dry season", rule: "Your water tank holds 5 drops instead of 8.", goals: [120, 250, 450] },
-    { game: "seed-drop", twist: "full", name: "Crowded planter", rule: "The planter starts with four plants already in it.", goals: [500, 1000, 2000] },
     { game: "thornblade", name: "Same waves for everyone", rule: "Every player faces the same enemies in the same places today.", goals: [250, 500, 1000] },
-    { game: "bee-line", twist: "gold", name: "Gold rush", rule: "Every flower is golden, but your swarm flies much faster.", goals: [150, 350, 700] },
-    { game: "wildfire-watch", name: "Same fires for everyone", rule: "Fires and wind follow the same pattern for every player today.", goals: [150, 300, 500] }
+    { game: "thornblade", twist: "glass", name: "Glass blade", rule: "You only have 4 hearts, but every slash hits twice as hard.", goals: [200, 450, 900] },
+    { game: "thornblade", twist: "swarm", name: "Imp swarm", rule: "Far more enemies, but until the Rot Titan comes they are all imps that fall in one slash.", goals: [250, 500, 1000] },
+    { game: "thornblade", twist: "swift", name: "Quick feet", rule: "Enemies are much faster, but your dash is ready twice as soon.", goals: [200, 450, 900] },
+    { game: "thornblade", twist: "titans", name: "Titan hunt", rule: "The Rot Titan comes every third wave instead of every fifth.", goals: [250, 500, 1000] }
   ];
   const DAY = 864e5;
   const key = (t = Date.now()) => new Date(t).toISOString().slice(0, 10);
@@ -37,21 +34,15 @@
   // it falls back to games of the same category and with the same tags.
   const NEXT = {
     "meadow-forager": ["emberglyph", "duskmoss", "thornblade"],
-    "emberglyph": ["meadow-forager", "rootbound", "blob-haven"],
     "duskmoss": ["thornblade", "meadow-forager", "dead-acre"],
-    "blob-haven": ["rewild", "emberglyph", "seed-drop"],
-    "rewild": ["blob-haven", "seed-drop", "trail-rover"],
-    "trail-rover": ["reef-rescue", "bee-line", "rewild"],
-    "overgrowth": ["dead-acre", "thornblade", "grove-guardians"],
-    "dead-acre": ["overgrowth", "thornblade", "grove-guardians"],
-    "grove-guardians": ["rootwar", "wildfire-watch", "rootbound"],
-    "rootbound": ["grove-guardians", "emberglyph", "rootwar"],
-    "rootwar": ["grove-guardians", "rootbound", "wildfire-watch"],
-    "thornblade": ["duskmoss", "overgrowth", "dead-acre"],
-    "wildfire-watch": ["reef-rescue", "grove-guardians", "bee-line"],
-    "reef-rescue": ["bee-line", "wildfire-watch", "trail-rover"],
-    "bee-line": ["reef-rescue", "seed-drop", "wildfire-watch"],
-    "seed-drop": ["bee-line", "rewild", "reef-rescue"]
+    "emberglyph": ["meadow-forager", "blob-haven", "duskmoss"],
+    "blob-haven": ["rewild", "emberglyph", "rootwar"],
+    "rewild": ["blob-haven", "trail-rover", "meadow-forager"],
+    "trail-rover": ["duskmoss", "rewild", "dead-acre"],
+    "overgrowth": ["dead-acre", "thornblade", "meadow-forager"],
+    "dead-acre": ["overgrowth", "thornblade", "rootwar"],
+    "rootwar": ["blob-haven", "dead-acre", "overgrowth"],
+    "thornblade": ["duskmoss", "overgrowth", "dead-acre"]
   };
   // Three games like this one, ones they haven't played first.
   GG.playNext = function (id, plays = {}) {

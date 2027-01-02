@@ -450,7 +450,8 @@ GG.ads = GG.ads || { mount() {}, checkBlocked(cb) { cb(true); }, adBreak(stage, 
   const MOVED = { tracker: "/giving/", impact: "/giving/", charities: "/giving/", why: "/giving/", help: "/about/", privacy: "/privacy/" };
   function route() {
     const h = (location.hash || "#home").slice(1);
-    if (h.startsWith("play-")) { if (!current) openGame(h.slice(5)); return; }
+    // A link to a game we no longer have falls through to the home page.
+    if (h === "play-daily" || (h.startsWith("play-") && gameById(h.slice(5)))) { if (!current) openGame(h.slice(5)); return; }
     if (current) closeGame();
     if (MOVED[h]) { location.replace(MOVED[h]); return; }
     const v = $("#view-" + h) ? h : "home";

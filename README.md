@@ -16,7 +16,7 @@ tools/                  guides.mjs + pages.mjs hold the text of the guide and in
 js/daily.js             daily challenge list and rules, and which games to suggest next
 js/contact.js           the message box on the contact page
 js/games/engine.js      tiny game harness and helpers
-js/games/*.js           one file per game (11 so far; Seedling 2048 and Canopy Glide were retired in favour of Seed Drop, Blob Haven (cozy god-sim sandbox), Rewild (idle game) and Trail Rover). Add `howto` (goal, touch, keys, pad) and, for tap-based games, `pad: "cursor"` to get controller support. Set `fill: <short side>` to make a game fill the whole screen at any size (it reads `api.w` / `api.h` every frame), `featured: true` to list it first, and `ownEsc: true` if the game uses Escape itself
+js/games/*.js           one file per game (retired games are in the git history; `_redirects` sends their old addresses to the home page). Add `howto` (goal, touch, keys, pad) and, for tap-based games, `pad: "cursor"` to get controller support. Set `fill: <short side>` to make a game fill the whole screen at any size (it reads `api.w` / `api.h` every frame), `featured: true` to list it first, and `ownEsc: true` if the game uses Escape itself
 games/meadow-forager/   Meadow Forager, a full game in its own page; it runs in an iframe and reports scores with postMessage
 games/emberglyph/       Emberglyph, the online world. Runs in an iframe like Meadow Forager. sim.js holds the rules, used by both the browser and the server
 js/night.js             shows the next Emberglyph game night on the home page and /game-night/. Its day and time are set in games/emberglyph/night.js
